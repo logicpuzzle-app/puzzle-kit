@@ -163,6 +163,9 @@ function editGridExtent(state: PuzzleStore, newGrid: GridConfig): Partial<Puzzle
   };
   const answer = retainMarks(retained.answer, state.puzzle.answer);
   const puzzle = problem === retained.problem && answer === retained.answer ? retained : { ...retained, problem, answer };
+  if (state.currentSchemaId === null && state.workspaceInputs &&
+      !state.workspaceInputs.canResize({ grid, topology, useTopology: state.useTopology, puzzle }))
+    return { gridChangeBlocked: true };
   const liveElements = new Set([puzzle.problem, puzzle.answer].flatMap(layer =>
     Object.values(layer).flatMap(collection => collection && typeof collection === 'object' ? Object.keys(collection) : [])));
   return { grid, topology, puzzle,

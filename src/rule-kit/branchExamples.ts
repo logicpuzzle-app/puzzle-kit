@@ -107,7 +107,7 @@ export function branchTitle(branch: BranchExample, english: boolean) {
   return (english ? conditions[branch.condition].enName : branch.node.name) + ' #' + branch.number;
 }
 
-export type ProgramSource = readonly Constraint[] | Pick<InstalledProgram, 'constraints' | 'branch' | 'board'>;
+export type ProgramSource = readonly Constraint[] | Pick<InstalledProgram, 'constraints' | 'branch' | 'board' | 'inputs'>;
 
 export function programInput(source: ProgramSource) {
   if (!('constraints' in source)) return { constraints: source };

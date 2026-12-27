@@ -1,0 +1,229 @@
+import { rectangularBounds, sizeIssue } from '../../constraints/helpers/boardBounds.js';
+import { structuralKey, type Constraint } from '../sets.js';
+import type { CellSample, ProgramBoardPlan } from '../boardPlan.js';
+import signatures from './profiles.json' with { type: 'json' };
+
+export interface InputProfile {
+  genre: string;
+  operator: string;
+  tools: string[];
+  layer: string;
+  fields?: string[];
+  minimum?: Record<string, number | undefined>;
+  rim?: boolean;
+  corners?: boolean;
+}
+export type Mark = string | number | null;
+export type Location = 'cells' | 'borders' | 'edgeClues' | 'vertexClues' | 'outside';
+export type Parameter = string | number | boolean | string[] | number[];
+export type Fields = Record<string, Parameter>;
+export interface InputSettings {
+  /** Optional arrays can be missing or present and empty in the provider format. */
+  arrays: Exclude<Location, 'cells'>[];
+  corners?: true;
+  values: Fields;
+}
+export interface ClueMark {
+  field: Exclude<Location, 'borders'>;
+  value: string | number;
+}
+
+export interface InputBoard {
+  h: number;
+  w: number;
+  cells: Mark[];
+  borders?: number[];
+  edgeClues?: Mark[];
+  vertexClues?: Mark[];
+  outside?: Mark[];
+  [field: string]: Mark[] | Parameter | undefined;
+}
+export type BoardWithGenre = InputBoard & { genre: string };
+export type Palette = [string, string][];
+export type AnswerLayer = 'line' | 'border' | 'shade' | 'value';
+export interface NumericInput {
+  min: number;
+  max?: number;
+  format?: 'direction' | 'series' | 'depth' | 'paired';
+  symbols?: string[];
+  slots?: string[];
+  slotMax?: number[];
+}
+export interface Vocabulary {
+  valueMax?: (board: BoardWithGenre) => number;
+  valueMin?: number;
+  emptyValue?: boolean;
+  zeroIsNumber?: boolean;
+  rimLines?: boolean;
+  tools?: Partial<Record<AnswerLayer, Palette | ((board: BoardWithGenre) => Palette)>>;
+  labels?: Record<string, string>;
+  combineClue?: (prior: Mark, value: Mark, board: BoardWithGenre) => Mark;
+  canPlace?: (board: BoardWithGenre, field: Location, index: number, value: Mark) => boolean;
+  arrowDirections?: Record<string, { glyph: string; name: string }>;
+  numberMax?: (board: BoardWithGenre) => number;
+  arrowNumberMax?: number;
+  editorNumberRange?: (tool: string, range: [number, number]) => [number, number] | undefined;
+  editorValue?: (tool: string, field: (name: string) => {
+    value: string; valueAsNumber: number; setCustomValidity: (reason: string) => void; reportValidity: () => boolean;
+  }) => Mark | undefined;
+}
+export type Answers = Record<string, (number | null)[]>;
+
+/** Supplied only by the trusted installation. Never looked up by a name, URL
+ * or script from an imported catalog, draft or board file. */
+export interface InputModule {
+  revision: string;
+  fresh(id: string, h: number, w: number): BoardWithGenre;
+  profile(board: BoardWithGenre): unknown;
+  initial(board: BoardWithGenre, layers: string[]): Answers;
+  validPuzzle(board: BoardWithGenre, spec: object): boolean;
+  genreOptions(id: string, board: BoardWithGenre): Vocabulary;
+  numberInput(tool: string): NumericInput | null;
+  toolValue(tool: string, n: number, direction: string, letter: string, fields: string[]): Mark;
+  clueLabel(spec: { id: string }, tool: string, board: BoardWithGenre): string;
+  markIcon(tool: string, id: string, board: BoardWithGenre): string;
+  boardContent(board: BoardWithGenre, answers: Answers): string;
+  viewBox(board: BoardWithGenre): string;
+  center(board: BoardWithGenre, slot: number, vertex?: boolean): [number, number];
+  outsideSpaces(board: BoardWithGenre): { center: [number, number]; mid: [number, number] }[];
+}
+
+const functions: (keyof Omit<InputModule, 'revision'>)[] = [
+  'fresh', 'profile', 'initial', 'validPuzzle', 'genreOptions', 'numberInput', 'toolValue',
+  'clueLabel', 'markIcon', 'boardContent', 'viewBox', 'center', 'outsideSpaces',
+];
+export function installedInputs(module: unknown, revision: unknown): module is InputModule {
+  const api = module as Partial<InputModule> | undefined;
+  return typeof revision === 'string' && /^[a-f0-9]{64}$/.test(revision) &&
+    api?.revision === revision && functions.every(name => typeof api[name] === 'function');
+}
+
+const profiles = new Map<string, InputProfile>(signatures.map(p => [p.operator, p]));
+
+// Only names in the installed tool vocabulary have these prefixes. Entity
+// keys are opaque and are always resolved independently by inputTargets.
+const locationsByTool = [
+  ['edge-', 'edgeClues'], ['vertex-', 'vertexClues'], ['outside-', 'outside'],
+] as const;
+
+export function locationOf(tool: string): Location {
+  if (tool === 'region') return 'borders';
+  return locationsByTool.find(([prefix]) => tool.startsWith(prefix))?.[1] ?? 'cells';
+}
+
+export function sharedEditor(operator: string) {
+  const entry = profiles.get(operator);
+  if (!entry) return;
+  const { tools } = entry;
+  const profile: Record<string, string[] | true> = {};
+  if (tools.includes('region')) profile.regions = true;
+  if (entry.corners) profile.outsideCorners = true;
+  for (const [prefix] of locationsByTool) {
+    const name = prefix.slice(0, -1);
+    const kinds = tools.filter(t => t.startsWith(prefix)).map(t => t.slice(prefix.length));
+    if (kinds.length) profile[name + 'Clue'] = kinds;
+  }
+  return { tools, profile };
+}
+
+export function sharedProfile(constraints: readonly Constraint[]) {
+  const relation = constraints.find(c => c.type === 'relation');
+  const spec = relation && profiles.get(relation.operator);
+  if (!spec || constraints.length !== spec.tools.length + 2 ||
+      !constraints.some(c => c.type === 'output' && c.layer === spec.layer) ||
+      !spec.tools.every(t => constraints.some(c => c.type === 'tool' && c.tool === t))) return;
+  return spec;
+}
+
+export const locations = ['cells', 'borders', 'edgeClues', 'vertexClues', 'outside'] as const;
+export function inputSizes(spec: InputProfile, h: number, w: number) {
+  const profile = sharedEditor(spec.operator)!.profile;
+  const edges = h * (w - 1) + w * (h - 1);
+  return {
+    cells: h * w, borders: profile.regions ? edges : undefined,
+    edgeClues: profile.edgeClue ? edges : undefined,
+    vertexClues: profile.vertexClue ? (h + 1) * (w + 1) : undefined,
+    outside: profile.outsideClue ? 2 * (h + w) + (spec.corners ? 4 : 0) : undefined,
+  };
+}
+
+function token(v: unknown) {
+  return v === null || (Number.isSafeInteger(v) && (v as number) >= -2147483648 && (v as number) <= 2147483647) ||
+    typeof v === 'string' && v.length > 0 && v.length <= 128 && !/[<>&"']/u.test(v) && [...v].every(c => c.charCodeAt(0) >= 32);
+}
+function parameter(v: unknown) {
+  if (Array.isArray(v)) return v.length <= 2500 &&
+    Array.from(v).every(x => (typeof x === 'number' || typeof x === 'string') && typeof x === typeof v[0] && token(x));
+  return typeof v === 'boolean' || v !== null && token(v);
+}
+export function boardData(spec: InputProfile, raw: unknown): InputBoard | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return;
+  const board = raw as InputBoard;
+  const { h, w, cells } = board;
+  if (sizeIssue(rectangularBounds, h, w) || !Array.isArray(cells)) return;
+  const sizes = inputSizes(spec, h, w);
+  for (const [k, v] of Object.entries(board)) {
+    if (k === 'h' || k === 'w') continue;
+    if (!Object.hasOwn(sizes, k)) {
+      if (!spec.fields?.includes(k) || !parameter(v)) return;
+      continue;
+    }
+    const n = sizes[k as Location];
+    if (n === undefined || !Array.isArray(v) ||
+        (v.length !== n && !(k === 'outside' && spec.corners && v.length === n - 4))) return;
+    if (!Array.from(v).every(k === 'borders' ? x => x === 0 || x === 1 : token)) return;
+  }
+  return board;
+}
+
+export function acceptedBoard(api: InputModule, spec: InputProfile, raw: unknown): BoardWithGenre {
+  const data = boardData(spec, raw);
+  if (!data) throw Error('Invalid input fields');
+  const board = { ...data, genre: spec.genre };
+  const descriptor = { id: spec.genre, tools: spec.tools, layers: [spec.layer], variants: [] };
+  const options = api.genreOptions(spec.genre, board);
+  if (structuralKey(api.profile(board)) !== structuralKey(sharedEditor(spec.operator)!.profile) ||
+      !!options.rimLines !== !!spec.rim || !api.validPuzzle(board, descriptor))
+    throw Error('Invalid board for installed inputs');
+  const { canPlace } = options;
+  if (canPlace) for (const field of locations) {
+    if (field !== 'borders' && board[field]?.some((v, i) => v !== null && !canPlace(board, field, i, v)))
+      throw Error('Invalid clue location');
+  }
+  return board;
+}
+
+/** A matching declaration is insufficient if the installed layer no longer
+ * lines up with the advertised edges, exits or cells. */
+export function initialLayer(api: InputModule, spec: InputProfile, board: BoardWithGenre) {
+  const { h, w } = board;
+  const count = spec.layer === 'line' || spec.layer === 'border'
+    ? (h - 1) * w + h * (w - 1) + (spec.rim ? 2 * (h + w) : 0) : h * w;
+  const fixed = api.initial(board, [spec.layer])[spec.layer];
+  if (!Array.isArray(fixed) || fixed.length !== count || !Array.from(fixed).every(
+    v => v === null || Number.isInteger(v) && v >= 0 && v <= 65535,
+  )) throw Error('Incompatible answer layer');
+  return fixed;
+}
+
+export function sampleData(sample: CellSample): InputBoard {
+  return { ...sample.inputFields, h: sample.h, w: sample.w, cells: sample.cells };
+}
+
+export function inputPlan(shared: InputProfile, raw?: unknown): ProgramBoardPlan | undefined {
+  const { layer, operator } = shared;
+  const plan = {
+    shared, relation: operator, bounds: rectangularBounds, region: shared.tools.includes('region'),
+    outside: shared.tools.some(t => locationOf(t) === 'outside'), typedEdges: false, areaArrow: false,
+    clusterSize: false, fixed: [], marks: [], vertices: [],
+  };
+  const data = boardData(shared, raw);
+  let sample: CellSample | undefined;
+  if (data) {
+    const { h, w, cells, ...inputFields } = data;
+    sample = { h, w, cells, inputFields };
+  }
+  if (layer === 'line' || layer === 'border') return { ...plan, sample, answer: 'path', path: layer, edgeCrosses: true };
+  if (layer === 'shade') return { ...plan, sample, answer: 'shade' };
+  if (layer === 'value') return { ...plan, sample, answer: 'number', digits: { min: 0, marks: [] } };
+}

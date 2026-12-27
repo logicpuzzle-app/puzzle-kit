@@ -1,3 +1,4 @@
+import { installedInputs } from '../rule-kit/shared/profile';
 import type { ProgramBoardPlan } from '../rule-kit/boardPlan';
 import { nativeShape } from '../rule-kit/nativeProgram';
 import { combineRuleRuntimes, runtimeFamily, readRuleRuntime, structuralKey, type InstalledProgram, type RuleRuntime, type RuntimeFamily } from '../lib/rule-kit';
@@ -66,18 +67,32 @@ export function createRuntimeLoader(providers: readonly RuntimeFamily[]) {
       return { runtime: last.runtime, complete: true };
     }
     cached = undefined;
+    let hasVocabulary = true;
     const parts: RuleRuntime[] = [], sources: string[] = [];
     for (const [i, result] of results.entries()) {
       if (result.status !== 'fulfilled') continue;
       try {
-        parts.push(readRuleRuntime(JSON.parse(result.value), puzzleKitHost, families[i]));
+        const data = JSON.parse(result.value);
+        let inputs;
+        if (families[i] === 'engine' && data?.inputs !== undefined) {
+          // Fixed same-origin pack path. A missing or stale vocabulary only
+          // affects boards requiring it, never the rest of the catalog.
+          if (typeof data.inputs === 'string' && /^[a-f0-9]{64}$/.test(data.inputs)) {
+            const url = '/rule-engine/kit/inputs.js?v=' + data.inputs;
+            const module: unknown = await import(/* @vite-ignore */ url).catch(() => undefined);
+            if (installedInputs(module, data.inputs)) inputs = module;
+          }
+          if (!inputs) hasVocabulary = false;
+        }
+        parts.push(readRuleRuntime(data, puzzleKitHost, families[i], inputs));
         sources.push(result.value);
       } catch {
         // A bad optional pack must not hide a valid one.
         continue;
       }
     }
-    const complete = parts.length === families.length;
+    signal.throwIfAborted();
+    const complete = hasVocabulary && parts.length === families.length;
     const runtime = parts.length ? combineRuleRuntimes(parts, puzzleKitHost) : undefined;
     if (complete && runtime && sources.every(s => s.length <= maxBytes)) cached = { sources, runtime };
     return { runtime, complete };

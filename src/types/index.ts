@@ -395,6 +395,8 @@ export interface NumberElement {
 export type SymbolSize = 'largest' | 'large' | 'medium' | 'small' | number;
 
 export interface SymbolElement {
+  /** A typed value from a locally installed input vocabulary. */
+  ruleClue?: import('../rule-kit/shared/profile.js').ClueMark;
   id: string;
   /** Scoped placement reference; legacy untyped targets must resolve uniquely. */
   cellId: string;

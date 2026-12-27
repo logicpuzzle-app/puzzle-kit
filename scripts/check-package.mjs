@@ -17,6 +17,7 @@ const documents = new Set([
 const ruleData = new Set([
   'dist-lib/rule-kit/branchConditions.json',
   'dist-lib/rule-kit/relationProfiles.json',
+  'dist-lib/rule-kit/shared/profiles.json',
 ]);
 
 function checkContents(paths) {

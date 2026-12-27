@@ -1,3 +1,6 @@
+import { inputContext, inputProjection } from './shared/board';
+import { structuralKey } from './sets';
+import { readAnswer } from './shared/answer';
 import { isFaceFormat } from '../constraints/helpers/faceMesh.js';
 import { cellAlphabet } from './valueReadings.js';
 import { lineMarker, wallDigitMax } from '../constraints/helpers/wallColors';
@@ -34,6 +37,14 @@ export function checkProjection(source: ProgramSource, board: Board, op: CheckMo
   const b = lattice(context);
   if (!b || b.h !== request.puzzle.h || b.w !== request.puzzle.w ||
       b.rows.some(row => row.length !== b.w) || b.cells.size !== b.h * b.w) throw Error('Incomplete board');
+  if (plan.shared) {
+    const live = inputProjection(inputContext(board), plan.shared, 'constraints' in source ? source.inputs : undefined);
+    // The worker uses grid IDs. Answers still use the current board's
+    // own IDs. Both projections must describe exactly the same problem.
+    if (structuralKey(live.data) !== structuralKey(request.puzzle)) throw Error('Mismatched rule board');
+    const { state } = readAnswer(live.layout, board.puzzle.answer, op);
+    return { rows: b.rows, request: { ...request, op, state } };
+  }
   const { cells, path } = answerInputs(plan);
   const answer = board.puzzle.answer;
   const allowed: (keyof typeof answer)[] = cells ? [cells] : [];

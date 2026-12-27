@@ -365,6 +365,11 @@ export interface ConstraintSlice {
   workspaceList?: import('../../constraints/helpers/boardLists').BoardList;
   workspaceCount?: import('../../constraints/helpers/boardCounts').BoardCount;
   workspaceClusterSize?: boolean;
+  workspaceInputs?: {
+    fresh(rows: number, cols: number): import('../../rule-kit/shared/profile.js').InputSettings;
+    clearProblem(): boolean;
+    canResize(next: Pick<PuzzleStore, 'grid' | 'topology' | 'useTopology' | 'puzzle'>): boolean;
+  };
   // Current puzzle schema ID (null = no preset selected)
   currentSchemaId: string | null;
   setCurrentSchemaId: (schemaId: string | null) => void;

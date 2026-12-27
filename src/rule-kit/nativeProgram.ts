@@ -1,3 +1,4 @@
+import { inputProjection } from './shared/board';
 import { faceMesh, isFaceFormat } from '../constraints/helpers/faceMesh.js';
 import { hexRoomTargets } from '../constraints/helpers/hexRoomBorders.js';
 import { pairWindows, panelAt } from '../constraints/helpers/gridWindows.js';
@@ -28,7 +29,7 @@ import { matchingOutputs, pathActions } from './answerLayers.js';
 import { areaArrowKey } from './areaArrow';
 import { isBoundaryTool, isVertexTool } from './cluePlan.js';
 import { projectBoundaryClues } from './edgeClues';
-import type { BoundaryClue, GridConfig, PuzzleElements } from '../types';
+import type { GridConfig, PuzzleElements } from '../types';
 import { restoreSolution, type NativeLayer } from './programResult';
 import { createEmptyElements } from '../store/slices/elements/state';
 import { projectVertexClues } from './vertexClues';
@@ -63,7 +64,7 @@ export type ProgramProblem = RuleParameters & {
   background?: boolean[];
   borders?: number[]; outside?: Clue[]; vertexClues?: Clue[];
   boundaryRuns?: BoundaryRuns;
-  edgeClues?: (BoundaryClue | null)[];
+  edgeClues?: Clue[];
 };
 const layers = new Set(['shade', 'value', ...Object.keys(pathActions)]);
 export const nativeLayer = (layer: string): layer is NativeLayer => layers.has(layer);
@@ -86,6 +87,11 @@ export function nativeShape(constraints: readonly Constraint[]) {
   const plan = needsRing ? boardPlan(constraints) : undefined;
   const relation = constraints.some(c => c.type === 'relation') ? boardForRelation(constraints) : undefined;
   if (needsRing && !plan?.ring) return null;
+  if (relation?.shared) {
+    const { shared } = relation;
+    if (!nativeLayer(shared.layer)) return null;
+    return { tools: new Set(shared.tools), outputs: new Set([shared.layer]), numberedRooms: false, lamps: false };
+  }
   for (const c of constraints) {
     if (c.type === 'tool') {
       if (isRingInput(c.tool)) {
@@ -143,6 +149,12 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   const plan = relationPlan ?? boardPlan(constraints);
   if (plan && !fitsBoard(plan.bounds, grid)) throw Error('Unsupported board size or shape');
   const ctx = { grid, topology: null, referenceMode: 'grid' as const, puzzle: { problem, answer: createEmptyElements() } };
+  if (plan?.shared) {
+    const view = inputProjection(ctx, plan.shared, 'constraints' in source ? source.inputs : undefined);
+    const puzzle: ProgramProblem = view.data;
+    return { plan, result: view.result, request: { op: 'analyze', constraints, puzzle },
+      answerCells: puzzle.cells, limits: undefined };
+  }
   const b = requireBoard(lattice(ctx));
   const { h, w, rows } = b;
   if (rows.some(row => row.length !== w) || b.cells.size !== h * w) throw Error('Incomplete rectangular board');

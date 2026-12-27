@@ -1,0 +1,141 @@
+import type { InputView } from './actions';
+import { locationOf, type Mark } from './profile';
+export { locationOf } from './profile';
+
+export interface Choice {
+  tool: string;
+  values: string[];
+  direction: string;
+  wall: string;
+}
+export const cardinals = {
+  up: { glyph: '↑', name: '上' }, right: { glyph: '→', name: '右' },
+  down: { glyph: '↓', name: '下' }, left: { glyph: '←', name: '左' },
+};
+
+export function clueTools({ api, spec, board }: InputView) {
+  const options = api.genreOptions(spec.genre, board);
+  return spec.tools.filter(tool => {
+    if (board.shape === 'classic' && locationOf(tool) === 'vertexClues') return false;
+    if (spec.fields?.includes('pieceSize') && /^[A-Z]$/.test(tool))
+      return options.canPlace?.(board, 'cells', 0, tool) ?? true;
+    return true;
+  });
+}
+
+export function directions(view: InputView) {
+  return view.api.genreOptions(view.spec.genre, view.board).arrowDirections ?? cardinals;
+}
+
+export function numberRange(view: InputView, tool: string) {
+  const { board, api } = view;
+  const n = api.numberInput(tool);
+  if (!n || n.format === 'series') return;
+  const options = api.genreOptions(board.genre, board);
+  let max = n.max ?? board.cells.length;
+  if (tool === 'number' || tool === 'number-zero') max = options.numberMax?.(board) ?? max;
+  if (tool === 'arrow-number') max = options.arrowNumberMax ?? max;
+  const bounds: [number, number] = [view.spec.minimum?.[tool] ?? n.min, max];
+  return options.editorNumberRange?.(tool, bounds) ?? bounds;
+}
+
+const multi: Record<string, string[]> = {
+  compass: ['arm-0', 'arm-1', 'arm-2', 'arm-3'],
+  fraction: ['frac-top', 'frac-bottom'],
+  lengths: ['room-lengths'], kana: ['kana-letter'], 'goal-count': ['symbol-count'],
+};
+function parts(tool: string) {
+  if (tool.startsWith('uto-')) return tool === 'uto-gray' ? ['uto-area-a'] : ['uto-area-a', 'uto-area-b'];
+  return Object.hasOwn(multi, tool) ? multi[tool] : undefined;
+}
+export function valueLabels(view: InputView, tool: string, en: boolean) {
+  const range = numberRange(view, tool);
+  if (range) return [en ? 'Number' : '数字'];
+  if (tool === 'letter' || tool === 'outside-letter') return [en ? 'Letter' : '文字'];
+  if (tool === 'compass') return ['↑','→','↓','←'];
+  if (tool === 'fraction') return en ? ['Numerator', 'Denominator'] : ['分子', '分母'];
+  if (tool === 'goal-count') return [en ? 'Count' : '個数'];
+  if (tool === 'kana') return [en ? 'Kana' : '仮名'];
+  if (tool.startsWith('uto-')) return (en ? ['Area 1', 'Area 2'] : ['面積1', '面積2']).slice(0, parts(tool)!.length);
+  const n = view.api.numberInput(tool);
+  if (n?.format === 'series' || tool === 'lengths') {
+    if (en && tool === 'outside-track-counts') return ['Cross', 'Tee', 'Straight', 'Bend'];
+    if (en && tool === 'sum-dots') return ['Sum', 'Dots'];
+    return n?.slots ?? [en ? 'Sequence' : '数列'];
+  }
+  return [];
+}
+
+export function chooseClue(view: InputView, tool: string): Choice {
+  const range = numberRange(view, tool);
+  const values = valueLabels(view, tool, false).map(() => {
+    if (range) return String(Math.max(range[0], 1));
+    if (tool === 'letter' || tool === 'outside-letter') return 'A';
+    if (tool === 'kana') return 'ア';
+    if (tool === 'compass' || tool.startsWith('uto-')) return '';
+    return '1';
+  });
+  return { tool, values, direction: Object.keys(directions(view))[0], wall: 'wall' };
+}
+
+/** The provider's typed input functions need only the named fields of the
+ * current tool. No editor document, selectors or event handlers are used. */
+export function clueValue(view: InputView, choice: Choice, previous: Mark): Mark | undefined {
+  const { board, spec, api } = view;
+  const { tool, direction, wall } = choice;
+  if (!spec.tools.includes(tool)) return;
+  if (tool === 'region') return previous === 1 ? null : 1;
+  const fields = choice.values.map(v => v.trim().normalize('NFKC'));
+  const range = numberRange(view, tool);
+  const n = fields[0] ? Number(fields[0]) : NaN;
+  if (range && (!Number.isInteger(n) || n < range[0] || n > range[1])) return;
+  const options = api.genreOptions(spec.genre, board);
+  const named: Record<string, string> = {
+    rows: String(board.h), cols: String(board.w), direction, num: fields[0], 'castle-color': wall,
+  };
+  parts(tool)?.forEach((key, i) => { named[key] = fields[i] ?? ''; });
+  const custom = options.editorValue?.(tool, key => {
+    const value = named[key] ?? '';
+    const valueAsNumber = value ? Number(value) : NaN;
+    let error = '';
+    return { value, valueAsNumber, setCustomValidity: reason => { error = reason; },
+      reportValidity: () => !error && (key === 'kana-letter' || key === 'room-lengths' ||
+        (key !== 'symbol-count' && !value) || Number.isInteger(valueAsNumber) && valueAsNumber >= 0) };
+  });
+  const raw = custom === undefined ? api.toolValue(tool, n, direction, fields[0]?.toUpperCase(), fields) : custom;
+  if (raw == null || typeof raw === 'number' && !Number.isSafeInteger(raw)) return;
+  const merged = locationOf(tool) === 'cells' && options.combineClue ? options.combineClue(previous, raw, board) : raw;
+  return merged === previous ? null : merged;
+}
+
+export function answerChoices(view: InputView, english: boolean): [number, string][] {
+  const { api, spec, board, layout } = view;
+  const options = api.genreOptions(spec.genre, board);
+  if (layout.choices) return layout.choices.map(([v, text]) => [Number(v), english ? answerEnglish(text) : text]);
+  if (layout.categorical) {
+    const min = options.valueMin ?? (options.zeroIsNumber ? 0 : 1);
+    const digits = Array.from({ length: Math.min(9, layout.max) - min + 1 },
+      (_, i): [number, string] => [min + i, String(min + i)]);
+    if (min && options.emptyValue) digits.push([0, english ? 'Blank' : '空き']);
+    return digits;
+  }
+  if (layout.layer === 'shade') return [[1, english ? 'Shade' : '黒く塗る'], [0, english ? 'White dot' : '白い点']];
+  return [[1, layout.layer === 'line' ? (english ? 'Line' : '線') : (english ? 'Border' : '境界線')], [0, '×']];
+}
+
+const terms: Record<string, string> = {
+  空き: 'Blank', 空きマス: 'Blank', 横棒: 'Horizontal', 縦棒: 'Vertical', 十字: 'Cross', 丸: 'Circle', 三角: 'Triangle',
+  四角: 'Square', 駒なし: 'No piece', 向きなし: 'No direction', 横はしご: 'Horizontal', 縦はしご: 'Vertical',
+  電球なし: 'No bulb', 赤の電球: 'Red bulb', 緑の電球: 'Green bulb', 青の電球: 'Blue bulb',
+  木を倒す: 'Fell tree', 倒さない辺: 'No tree', '順方向 ↘': 'Forward ↘', '逆方向 ↖': 'Reverse ↖',
+  '＼ 右下がり': '↘', '／ 右上がり': '↗', '× 斜線なし': '× No slash',
+  ハートの上: 'Heart top', クラブの上: 'Club top', 尖った上: 'Pointed top', 尖った底: 'Pointed base', 茎のある底: 'Stem',
+  上が開くＴ字: 'T ↑', 右が開くＴ字: 'T →', 下が開くＴ字: 'T ↓', 左が開くＴ字: 'T ←',
+  '枕・右に足元': 'Pillow →', '足元・左に枕': '← Feet', '足元・右に枕': 'Feet →',
+  '枕・左に足元': '← Pillow', '足元・下に枕': 'Feet ↓', '枕・上に足元': '↑ Pillow',
+  上矢印: '↑', 右矢印: '→', 下矢印: '↓', 左矢印: '←', 通路: 'Aisle', 笑顔: 'Smile', 困り顔: 'Frown',
+};
+export function answerEnglish(text: string) {
+  if (Object.hasOwn(terms, text)) return terms[text];
+  return text.replace(/([＋−])極/u, '$1').replace(/([♔-♟↑↗→↘↓↙←↖])︎? .+/u, '$1');
+}

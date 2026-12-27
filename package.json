@@ -37,6 +37,7 @@
     "!dist-lib/solver/adapters/{heyawake,mashu,nurikabe,slitherlink,yajilin}.*",
     "dist-lib/rule-kit/branchConditions.json",
     "dist-lib/rule-kit/relationProfiles.json",
+    "dist-lib/rule-kit/shared/profiles.json",
     "public/solver-kit/**",
     "README.md",
     "THIRD_PARTY_NOTICES.md",
