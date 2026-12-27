@@ -25,7 +25,7 @@ import { INPUT_MODE_ICONS } from './RibbonIcons';
 
 const markIcons = new Map<string, string>([
   ['joint-dot', '●'], ['room-arrow', '↑'], ['abc-letter', 'A'], ['forest', '▲'], ['tint', '◇'], ['water', '≋'], ['energy', 'ϟ'], ['piece', 'L'], ['lengths', '1?'],
-  ['division-hole', '■'], ['division-gray', '▨'], ['point-circle', '○'], ['point-black', '●'], ['point-gray', '◍'], ['point-white', '○'],
+  ['division-hole', '■'], ['division-gray', '▨'], ['balloon-gray', '▨'], ['point-circle', '○'], ['point-black', '●'], ['point-gray', '◍'], ['point-white', '○'],
   ['pencil-up', '▲'], ['pencil-down', '▼'], ['pencil-left', '◀'], ['pencil-right', '▶'],
   ['maze-start', 'S'], ['maze-goal', 'G'], ['maze-circle', '○'], ['maze-triangle', '△'], ['maze-both', 'S/G'],
   ['guide-star', '★'], ['guide-up', '↑'], ['guide-down', '↓'], ['guide-left', '←'], ['guide-right', '→'],
@@ -39,6 +39,17 @@ interface ToolModeSelectorProps {
   currentMode: InputMode;
   /** Callback when mode is changed */
   onModeChange: (mode: InputMode) => void;
+}
+
+function SeparateString({ edit }: { edit: boolean }) {
+  const { t } = useTranslation();
+  const separate = usePuzzleStore(s => s.puzzle.problem.ruleParameters?.separateString ?? false);
+  const setSeparate = usePuzzleStore(s => s.setSeparateString);
+  if (!edit) return <span className="text-sm">{t(separate ? 'balloon.separate' : 'balloon.touch')}</span>;
+  return <label className="inline-flex items-center gap-1.5 py-1 text-sm">
+    <input type="checkbox" checked={separate} onChange={event => setSeparate(event.target.checked)} />
+    {t('balloon.separate')}
+  </label>;
 }
 
 function FloorLimit({ edit }: { edit: boolean }) {
@@ -123,6 +134,7 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
   const rim = entryRim(entry);
   const clue = usePuzzleStore(s => fillProfile(s.currentSchemaId)?.clue);
   const edit = usePuzzleStore(s => s.activeLayer === 'problem' && !s.isPlayerMode);
+  const balloon = usePuzzleStore(s => s.currentSchemaId === 'balloon');
   const floors = usePuzzleStore(s => s.currentSchemaId === 'bdwalk');
   const outside = edit && fillOutside(clue);
   const placement = fillPlacement(clue);
@@ -211,6 +223,7 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
       {outside === 'line-count' && <LineHint store={store} reading={outside} countLabel={t('fill.' + clue)} />}
       {outside === 'stream-runs' && <LineHint store={store} reading={outside} countLabel={t('fill.runs')} />}
       {outside === 'outside-runs' && <LineHint store={store} runs />}
+      {balloon && <SeparateString edit={edit} />}
       {floors && <FloorLimit edit={edit} />}
       {fillQuota(clue) && <Quota stars={clue === 'stars'} edit={edit} />}
 

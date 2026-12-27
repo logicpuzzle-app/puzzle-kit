@@ -281,6 +281,16 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       }
       const spec = layer === 'problem' && num.position === 'center' ?
         (currentSchemaId === null ? workspaceNumbers?.problem : presetClues) : undefined;
+      if (spec && currentSchemaId === 'balloon') {
+        // A string begins at the center. Keep its first stroke visible
+        // without running it through the area or the question mark.
+        elements.push(<text key={num.id} data-balloon-area={num.value}
+          x={center.x} y={center.y} textAnchor="middle" dominantBaseline="central"
+          fontWeight="bold" fontSize={cellSize * Math.min(.64, 1.26 / num.value.length)}
+          fill="#171717" stroke="#fff" paintOrder="stroke" strokeLinejoin="round"
+          strokeWidth={cellSize * .095}>{num.value}</text>);
+        return;
+      }
       if (spec?.clueFrame === 'floor') {
         const mark = stopClue(num.value);
         const lift = lifts.find(key => key === num.value);
