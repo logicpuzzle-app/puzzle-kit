@@ -97,7 +97,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
   // Some cell symbols are themselves endpoints. Keep them above the
   // solver's path just as they are above the player's strokes.
   const mirrors = currentSchemaId === 'reflect';
-  const clueOnTop = tileProfile(currentSchemaId) === 'slant' || currentSchemaId === null && (isSolverMode && !!workspaceSymbolReading ||
+  const clueOnTop = currentSchemaId === 'nanameguri' || tileProfile(currentSchemaId) === 'slant' || currentSchemaId === null && (isSolverMode && !!workspaceSymbolReading ||
     workspaceGeometry === 'diagonal' || workspaceGeometry === 'marked-pairs');
 
   // Trial mode opacity for current answer layer:

@@ -262,6 +262,10 @@ const samples = new Map<string, Sample>([
       null, null, null, 'unused', null,
       'unused', null, null, null, null,
     ] }],
+  ['nanameguri', { h: 5, w: 5,
+    cells: [null, null, null, null, null, null, null, null, 'slash', 'slash', null, 'slash', null, 'slash', null, null, 'backslash', 'backslash', null, null, null, null, 'slash', null, null],
+    borders: [1, 1, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0],
+  }],
   ['country', { h: 4, w: 4,
     cells: [
       4, null, null, null,
@@ -728,6 +732,12 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
     if ((provider === 'doubleback' || provider === 'ringring') && value === 'unused') {
       if (!state.addSurface({ layer: 'problem', cellId: common.cellId, color: common.color }))
         throw Error('Unavailable blocked cell');
+      continue;
+    }
+    if (provider === 'nanameguri') {
+      if (value !== 'slash' && value !== 'backslash' || !state.addSymbol({ ...common, size: 'large',
+        pointType: 'cell', rotation: 0, symbolType: value === 'slash' ? 'diagonal-slash' : 'diagonal-backslash' }))
+        throw Error('Unavailable diagonal boundary');
       continue;
     }
     if (provider === 'moonsun') {
