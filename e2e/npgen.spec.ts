@@ -99,6 +99,19 @@ test('edits problems, hint patterns, and fixed numbers on the GUI board', async 
   ).toBeVisible();
 });
 
+async function reopenXml(page: Page) {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Export result XML' }).click(),
+  ]);
+  const chunks = [];
+  for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+  await page.locator('input[type="file"][accept*="xml"]').setInputFiles({
+    name: 'saved.xml', mimeType: 'application/xml', buffer: Buffer.concat(chunks),
+  });
+  await expect(page.getByText(/Result: Not judged/)).toBeVisible();
+}
+
 async function importXmlPattern(page: Page) {
   await openNPGenerator(page);
   const fixture = resolve(
@@ -156,19 +169,27 @@ test('solves an imported XML puzzle with multiple constraint groups', { tag: '@d
   );
   await page.locator('input[type="file"][accept*="xml"]').setInputFiles(fixture);
 
+  await expect(page.getByText(/Result: Not judged/)).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Column constraints' })).not.toBeChecked();
   await expect(page.getByRole('checkbox', { name: 'Row constraints' })).not.toBeChecked();
-  await expect(page.getByRole('textbox', { name: /Constraint group/ })).toHaveCount(2);
+  const groups = page.getByRole('textbox', { name: /Constraint group/ });
+  await expect(groups).toHaveCount(2);
+  const original = await groups.evaluateAll(items => items.map(item => (item as HTMLTextAreaElement).value));
 
   await page.getByRole('button', { name: 'Solve / evaluate', exact: true }).click();
   await expect(page.getByText(/Result: Unique solution/)).toBeVisible({
     timeout: 30_000,
   });
+  await reopenXml(page);
+  await expect(groups).toHaveCount(2);
+  expect(await groups.evaluateAll(items => items.map(item => (item as HTMLTextAreaElement).value))).toEqual(original);
+  await expect(page.getByRole('button', { name: 'Copy SudokuPad URL' })).toBeDisabled();
 });
 
 test('previews, evaluates and applies the implicit 6x6 XML as 3-wide blocks', { tag: '@production' }, async ({ page }) => {
   await openNPGenerator(page);
   await page.locator('input[type="file"][accept*="xml"]').setInputFiles(resolve('e2e/fixtures/xml-six.xml'));
+  await expect(page.getByText(/Result: Not judged/)).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Blocks', exact: true })).toHaveValue('rectangle');
   await expect(page.getByRole('spinbutton', { name: 'Block width' })).toHaveValue('3');
   await expect(page.getByRole('spinbutton', { name: 'Block height' })).toHaveValue('2');
@@ -182,6 +203,13 @@ test('previews, evaluates and applies the implicit 6x6 XML as 3-wide blocks', { 
   await expect(page.getByRole('button', { name: 'Copy SudokuPad URL' })).toBeEnabled();
   await page.getByRole('button', { name: 'Solve / evaluate', exact: true }).click();
   await expect(page.getByText(/Result: Unique solution/)).toBeVisible();
+  await reopenXml(page);
+  await expect(page.getByRole('combobox', { name: 'Blocks', exact: true })).toHaveValue('custom');
+  await expect(page.getByRole('textbox', { name: /Constraint group/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Copy SudokuPad URL' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Solve / evaluate', exact: true }).click();
+  await expect(page.getByText(/Result: Unique solution/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copy SudokuPad URL' })).toBeEnabled();
   await page.getByRole('button', { name: 'Apply problem + solution' }).click();
   await expect(page.getByRole('heading', { name: 'NPGenerator 2007' })).toBeHidden();
   const saved = await savePuzzleFile(page);

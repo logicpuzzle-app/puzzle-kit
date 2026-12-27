@@ -78,6 +78,11 @@ exposes solve/evaluate, pattern generation, symmetric random generation,
 benchmarking, all solver-method and uniqueness switches, difficulty bounds,
 forbidden numbers, sizes 2–25, rectangular/random/custom blocks, diagonal
 constraints, deterministic seeds, and NPGenerator XML import/export.
+An imported file is marked **Not judged** until you run an evaluation.
+XML export preserves the primary block, additional constraint groups, hidden
+digits and initial solution seed. Kit reopens the serialized matrices with
+the bundled WebAssembly reader before downloading. SudokuPad export is
+unavailable when extra constraint groups are present.
 
 The checked-in Wasm artifact is rebuilt from the verified Rust port with:
 

@@ -32,6 +32,9 @@ import {
 } from '../../npgen/sudokupad';
 import { NPGeneratorGridEditor } from './NPGeneratorGridEditor';
 
+type DialogResult = NpgenEngineResult &
+  Pick<NpgenXmlPuzzle, 'size' | 'initialSeed' | 'hidden' | 'hasHint'>;
+
 interface NPGeneratorDialogProps {
   isOpen: boolean;
   onClose: () => void;
@@ -118,7 +121,7 @@ export const NPGeneratorDialog: React.FC<NPGeneratorDialogProps> = ({
   const [blocksText, setBlocksText] = useState('');
   const [additionalGroupTexts, setAdditionalGroupTexts] = useState<string[]>([]);
   const [xmlComment, setXmlComment] = useState('');
-  const [result, setResult] = useState<NpgenEngineResult | null>(null);
+  const [result, setResult] = useState<DialogResult | null>(null);
   const [includeSudokuPadSolution, setIncludeSudokuPadSolution] =
     useState(false);
   const [busy, setBusy] = useState(false);
@@ -245,7 +248,20 @@ export const NPGeneratorDialog: React.FC<NPGeneratorDialogProps> = ({
                 controller.signal,
                 setProgress,
               );
-      setResult(value);
+      if (controller.signal.aborted) return;
+      // Export the inputs of this specific result, even if the selected
+      // operation or editable pattern changes before the download.
+      const sameProblem = operation === 'solve' && result?.size === prepared.size &&
+        result.problem.every((n, i) => n === problemGrid[i]);
+      const useSeed = operation === 'generate' && initialSeedGrid.some(n => n !== 0);
+      setResult({
+        ...value,
+        size: prepared.size,
+        pattern: sameProblem ? result.pattern : value.pattern,
+        hidden: sameProblem ? result.hidden : operation === 'generate' ? hiddenGrid : emptyGrid(prepared.size),
+        initialSeed: sameProblem ? result.initialSeed : useSeed ? initialSeedGrid : [],
+        hasHint: sameProblem ? result.hasHint : true,
+      });
     } catch (reason) {
       if (!(reason instanceof DOMException && reason.name === 'AbortError')) {
         setError(reason instanceof Error ? reason.message : String(reason));
@@ -337,15 +353,14 @@ export const NPGeneratorDialog: React.FC<NPGeneratorDialogProps> = ({
       if (parsed.problem.length !== cells || !inspectSudokuLayout(cells, blockLabels)) {
         throw Error(t('npgen.error.regions'));
       }
-      const groups = Array.from({ length: parsed.groupCount }, (_, index) =>
+      const additionalGroups = Array.from({ length: parsed.groupCount }, (_, index) =>
         parsed.groupLabels.slice(index * cells, (index + 1) * cells),
       );
-      const additionalGroups = parsed.defaultBlock ? groups : groups.slice(1);
       setOptions({
         ...options,
         ...regular.options,
         blockLabels,
-        additionalGroupLabels: additionalGroups.flat(),
+        additionalGroupLabels: parsed.groupLabels,
         vertical: parsed.vertical,
         horizontal: parsed.horizontal,
         diagonal: parsed.diagonal,
@@ -365,13 +380,17 @@ export const NPGeneratorDialog: React.FC<NPGeneratorDialogProps> = ({
         parsed.defaultBlock ? '' : formatNpgenGrid(parsed.blockLabels, parsed.size),
       );
       setResult({
+        size: parsed.size,
         pattern: parsed.pattern,
+        hidden: parsed.hidden,
+        initialSeed: parsed.initialSeed,
+        hasHint: parsed.hasHint,
         problem: parsed.problem,
         solution: parsed.solution,
         blockLabels,
         groupLabels: parsed.groupLabels,
         difficulty: parsed.difficulty,
-        answerKind: 'unique',
+        answerKind: 'not-judged',
         vertical: parsed.vertical,
         horizontal: parsed.horizontal,
         diagonal: parsed.diagonal,
@@ -393,23 +412,20 @@ export const NPGeneratorDialog: React.FC<NPGeneratorDialogProps> = ({
       const value = await runNpgenWorker<{ xml: string }>({
         type: 'format-xml',
         puzzle: {
-          size: options.size,
+          size: result.size,
           pattern: result.pattern,
-          hidden:
-            operation === 'generate'
-              ? hiddenGrid
-              : new Array(options.size * options.size).fill(0),
+          hidden: result.hidden,
           problem: result.problem,
           solution: result.solution,
           blockLabels: result.blockLabels,
           groupLabels: result.groupLabels,
-          groupCount: result.groupLabels.length / (options.size * options.size),
-          initialSeed: [],
+          groupCount: result.groupLabels.length / (result.size * result.size),
+          initialSeed: result.initialSeed,
           difficulty: Math.trunc(result.difficulty),
           vertical: result.vertical,
           horizontal: result.horizontal,
           diagonal: result.diagonal,
-          hasHint: true,
+          hasHint: result.hasHint,
           comment: xmlComment,
           defaultBlock: result.defaultBlock,
         },
@@ -417,7 +433,7 @@ export const NPGeneratorDialog: React.FC<NPGeneratorDialogProps> = ({
       const url = URL.createObjectURL(new Blob([value.xml], { type: 'application/xml' }));
       const link = document.createElement('a');
       link.href = url;
-      link.download = `npgen-${options.size}x${options.size}.xml`;
+      link.download = `npgen-${result.size}x${result.size}.xml`;
       link.click();
       URL.revokeObjectURL(url);
     } catch (reason) {
@@ -492,6 +508,7 @@ export const NPGeneratorDialog: React.FC<NPGeneratorDialogProps> = ({
                   max={25}
                   className="input-office w-full"
                   value={options.size}
+                  disabled={busy}
                   onChange={(event) => resize(Number(event.target.value))}
                 />
               </Field>
@@ -652,7 +669,7 @@ export const NPGeneratorDialog: React.FC<NPGeneratorDialogProps> = ({
                 </div>
               ))}
             </div>
-            <button type="button" className="btn-office w-full" onClick={readCurrentBoard}>
+            <button type="button" className="btn-office w-full" onClick={readCurrentBoard} disabled={busy}>
               {t('npgen.readBoard', 'Read current puzzle-kit board')}
             </button>
 
@@ -868,7 +885,7 @@ export const NPGeneratorDialog: React.FC<NPGeneratorDialogProps> = ({
                 <div className="grid grid-cols-2 gap-2 mb-2 text-sm">
                   <div className="bg-gray-50 border p-2">
                     {t('npgen.difficulty', 'Difficulty')}:{' '}
-                    {Number.isNaN(result.difficulty)
+                    {!Number.isFinite(result.difficulty) || result.difficulty < 0
                       ? '—'
                       : formatDifficulty(result.difficulty, t)}
                   </div>
@@ -877,7 +894,7 @@ export const NPGeneratorDialog: React.FC<NPGeneratorDialogProps> = ({
                   </div>
                 </div>
                 <NPGeneratorGridEditor
-                  size={options.size}
+                  size={result.size}
                   values={result.problem}
                   mode="readonly"
                   label={t('npgen.resultGrid', 'Generated problem')}
