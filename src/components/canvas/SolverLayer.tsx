@@ -1,3 +1,5 @@
+import { cellArea } from './cellArea';
+import { CellPaint } from './CellPaint';
 import { PencilTip } from './PencilTip';
 import { CellSign } from './RoomSignIcon';
 import { entryProfile, fillProfile, numberedLineProfile } from '../../constraints/inputProfile';
@@ -67,15 +69,16 @@ export const SolverLayer: React.FC = () => {
     if (pointsOnly) return <PointMarks marks={solverResult.surfaces ?? {}} color={lineColor} />;
     const clue = fillProfile(currentSchemaId)?.clue;
     Object.values(solverResult.surfaces || {}).forEach((surface: SurfaceElement) => {
+      const area = cellArea(surface.cellId, { grid, useTopology, topology });
+      if (!area) return;
+      const { center } = area;
       if (surface.displayMode === 'dot') {
-        const center = resolveBoardPoint(surface.cellId, 'cell', { grid, useTopology, topology })?.position;
-        if (center) elements.push(<circle key={surface.id} cx={center.x} cy={center.y}
+        elements.push(<circle key={surface.id} cx={center.x} cy={center.y}
           r={cellSize * 0.09} fill={lineColor} data-solver-dot="" />);
         return;
       }
       if (clue && fillPlacement(clue)) {
-        const center = resolveBoardPoint(surface.cellId, 'cell', { grid, useTopology, topology })?.position;
-        if (center) elements.push(<FillPlacement key={surface.id} clue={clue} center={center} size={cellSize} color={lineColor} />);
+        elements.push(<FillPlacement key={surface.id} clue={clue} center={center} size={cellSize} color={lineColor} />);
         return;
       }
       // The usual translucent highlight would erase the distinction
@@ -84,40 +87,11 @@ export const SolverLayer: React.FC = () => {
         surface.color === wallColors[2] ? 'gray' : undefined);
       const paint = wall ? { fill: surface.color, fillOpacity: 1, 'data-wall-color': wall } :
         { fill: surfaceColor, fillOpacity: surfaceOpacity };
-      // In topology mode, use cell center and polygon
-      if (activeTopology) {
-        const cell = activeTopology.cells.get(surface.cellId);
-        if (!cell || cell.boundaryVertices.length < 3 || cell.boundaryVertices.some(id => !activeTopology.vertices.has(id))) return;
-        const points = cell.boundaryVertices.map(id => {
-          const { x, y } = activeTopology.vertices.get(id)!.position;
-          return `${x},${y}`;
-        }).join(' ');
-        elements.push(<polygon key={surface.id} points={points} {...paint} stroke="none" />);
-        return;
-      }
-
-      // Standard square grid
-      const index = getCellIndexById(surface.cellId, grid);
-      if (!index) return;
-      const [topLeft] = getCellCorners(index.row, index.col, grid);
-      const x = topLeft.x;
-      const y = topLeft.y;
-
-      elements.push(
-        <rect
-          key={surface.id}
-          x={x}
-          y={y}
-          width={cellSize}
-          height={cellSize}
-          {...paint}
-          stroke="none"
-        />
-      );
+      elements.push(<CellPaint key={surface.id} area={area} size={cellSize} {...paint} stroke="none" />);
     });
 
     return elements;
-  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, surfaceColor, surfaceOpacity, workspaceWallColors, pointsOnly, lineColor, useTopology, topology, currentSchemaId]);
+  }, [isSolverMode, solverResult, grid, cellSize, surfaceColor, surfaceOpacity, workspaceWallColors, pointsOnly, lineColor, useTopology, topology, currentSchemaId]);
 
   const lines = useMemo(() => {
     if (!isSolverMode || !solverResult) return null;

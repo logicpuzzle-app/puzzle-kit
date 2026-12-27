@@ -1,4 +1,5 @@
-import { resolveBoardPoint } from '../../utils/lineReferences';
+import { cellArea } from './cellArea';
+import { CellPaint } from './CellPaint';
 import { fillPlacement } from '../../constraints/schemas/coloring';
 import { FillPlacement } from './FillPlacement';
 import { clueNumbers, fillProfile } from '../../constraints/inputProfile';
@@ -9,9 +10,7 @@ import { PointMarks } from './PointMarks';
 import { VertexSurfaceLayer } from './VertexSurfaceLayer';
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
-import { getCellCenter, getCellIndexById } from '../../utils/gridUtils';
 import type { SurfaceElement, DataLayerType } from '../../types';
-import type { TopologyVertex } from '../../utils/gridTopology';
 
 interface SurfaceLayerProps {
   layer: DataLayerType;
@@ -67,96 +66,18 @@ export const SurfaceLayer: React.FC<SurfaceLayerProps> = ({ layer }) => {
     if (pointsOnly) return <PointMarks marks={layer === 'answer' ? surfacesData : undefined} />;
     const clue = layer === 'answer' ? fillProfile(currentSchemaId)?.clue : undefined;
     return Object.values(surfacesData).map((surface: SurfaceElement) => {
-      // Check if this surface should be displayed as a dot
-      const isDot = surface.displayMode === 'dot';
-      if (!isDot && clue && fillPlacement(clue)) {
-        const center = resolveBoardPoint(surface.cellId, 'cell', { grid, useTopology, topology })?.position;
-        return center ? <FillPlacement key={surface.id} clue={clue} center={center} size={cellSize} /> : null;
+      const area = cellArea(surface.cellId, { grid, useTopology, topology });
+      if (!area) return null;
+      if (surface.displayMode === 'dot') {
+        const offset = offsets.get(surface.cellId);
+        return <circle key={surface.id}
+          cx={area.center.x + (offset?.[0] ?? 0) * cellSize}
+          cy={area.center.y + (offset?.[1] ?? 0) * cellSize}
+          r={cellSize * DOT_SIZE_RATIO} fill={DOT_COLOR} />;
       }
-      const dotRadius = cellSize * DOT_SIZE_RATIO;
-      const offset = isDot ? offsets.get(surface.cellId) : undefined;
-      const dx = (offset?.[0] ?? 0) * cellSize, dy = (offset?.[1] ?? 0) * cellSize;
-
-      // In topology mode, render as polygon or dot using vertex positions
-      if (useTopology && topology) {
-        const cell = topology.cells.get(surface.cellId);
-        if (!cell) return null;
-
-        // Keep the answer dot in its own cell.
-        if (isDot) {
-          // Calculate centroid of the cell
-          const vertices = cell.boundaryVertices
-            .map(vId => topology.vertices.get(vId))
-            .filter((v): v is TopologyVertex => v !== undefined);
-
-          if (vertices.length === 0) return null;
-
-          const centroid = vertices.reduce(
-            (acc, v) => ({ x: acc.x + v.position.x, y: acc.y + v.position.y }),
-            { x: 0, y: 0 }
-          );
-          centroid.x /= vertices.length;
-          centroid.y /= vertices.length;
-
-          return (
-            <circle
-              key={surface.id}
-              cx={centroid.x + dx}
-              cy={centroid.y + dy}
-              r={dotRadius}
-              fill={DOT_COLOR}
-            />
-          );
-        }
-
-        // For shade, render as polygon
-        const points = cell.boundaryVertices
-          .map(vId => topology.vertices.get(vId))
-          .filter((v): v is TopologyVertex => v !== undefined)
-          .map(v => `${v.position.x},${v.position.y}`)
-          .join(' ');
-
-        if (!points) return null;
-
-        return (
-          <polygon
-            key={surface.id}
-            points={points}
-            fill={surface.color}
-          />
-        );
-      }
-
-      // Standard mode
-      const index = getCellIndexById(surface.cellId, grid);
-      if (!index) return null;
-
-      const center = getCellCenter(index.row, index.col, grid);
-
-      // Keep the answer dot in its own cell.
-      if (isDot) {
-        return (
-          <circle
-            key={surface.id}
-            cx={center.x + dx}
-            cy={center.y + dy}
-            r={dotRadius}
-            fill={DOT_COLOR}
-          />
-        );
-      }
-
-      // For shade, render as rectangle
-      return (
-        <rect
-          key={surface.id}
-          x={center.x - cellSize / 2}
-          y={center.y - cellSize / 2}
-          width={cellSize}
-          height={cellSize}
-          fill={surface.color}
-        />
-      );
+      if (clue && fillPlacement(clue))
+        return <FillPlacement key={surface.id} clue={clue} center={area.center} size={cellSize} />;
+      return <CellPaint key={surface.id} area={area} size={cellSize} fill={surface.color} />;
     });
   }, [currentSchemaId, pointsOnly, layer, surfacesData, isVisible, grid, cellSize, useTopology, topology, offsets]);
 
