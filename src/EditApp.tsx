@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import './i18n';
 import { PuzzleCanvas } from './components/canvas';
 import { ToolModeSelector } from './components/toolbar/ToolModeSelector';
+import { answerKeypad, clueKeypad } from './constraints/inputProfile';
+import { NumberInputPanel } from './components/panels/properties/NumberInputPanel';
 import { SurfaceTargetControl } from './components/panels/properties/SurfaceTargetControl';
 import { FloatingNumberPad } from './components/panels/FloatingNumberPad';
 import { GridSettingsDialog, TextInputDialog, StorageErrorDialog } from './components/dialogs';
@@ -13,6 +15,7 @@ import { useModalStore, useModalStoreApi } from './store/modalStoreContext';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useStorageErrorHandler } from './hooks/useStorageErrorHandler';
 import { LocalPuzzleSession } from './components/LocalPuzzleSession';
+import { useMediaQuery } from './hooks/useMediaQuery';
 import { useBoardViewport } from './hooks/useBoardViewport';
 import { useMenuState } from './hooks/useMenuState';
 import { useTextSymbolDialog } from './hooks/useTextSymbolDialog';
@@ -221,12 +224,22 @@ function EditApp({ temporary = false, drawingTools, compactSolver = false }: Edi
     }
   }, [store, puzzlinkType, showAlert, t]);
 
+  // A result with no answer (e.g. an impossible puzzle) still occupies the solver panel.
+  const showSolver = isSolving || isSolverMode || solverStatus !== null;
+  const entry = answerKeypad(currentSchemaId) || (activeLayer === 'problem' && clueKeypad(currentSchemaId));
+  const inlineEntry = entry && !showSolver && activeModes.includes('number') &&
+    (currentInputMode === 'number' || currentInputMode === 'auto' || currentInputMode === 'direc');
   const showNumberPad = useNumberPadVisibility({
     currentTool: toolSettings.currentTool,
     currentInputMode,
   });
 
-  useBoardViewport(canvasWrapperRef, temporary, showNumberPad);
+  // Reserve space for the keys on narrow screens. A floating panel would
+  // cover the very cells the user needs to select, even on a 2×2 board.
+  const narrow = useMediaQuery('(max-width: 899px), (max-height: 520px)');
+  const showKeys = showNumberPad && !entry && !showSolver && (!temporary || !workspaceInlineNumbers && !!numberSelection);
+  const dockKeys = narrow && !drawingTools && (toolSettings.numberInputMode ?? 'number') === 'number';
+  useBoardViewport(canvasWrapperRef, temporary, showNumberPad || !!entry, narrow);
 
   const editMenus = useMemo<EditMenu[]>(() => [
     {
@@ -378,7 +391,7 @@ function EditApp({ temporary = false, drawingTools, compactSolver = false }: Edi
     undo,
   ]);
 
-  const solverPanel = isSolving || isSolverMode || solverStatus ? (
+  const solverPanel = showSolver ? (
     <div className="rounded-sm border border-office-border bg-white px-3 py-2">
       <SolverPanel />
     </div>
@@ -586,19 +599,23 @@ function EditApp({ temporary = false, drawingTools, compactSolver = false }: Edi
                 currentMode={currentInputMode as InputMode}
                 onModeChange={(mode) => setInputMode(mode)}
               />
-              <SurfaceTargetControl compact />
+              {inlineEntry && <NumberInputPanel inline />}
+              {!entry && <SurfaceTargetControl compact />}
             </div>
           ) : (
             <div className="text-xs text-office-text-secondary">
               {t('constraint.noPreset')}
             </div>
           ))}
+          {showKeys && dockKeys && <div className="mt-2 max-h-[30vh] overflow-y-auto">
+            <NumberInputPanel docked />
+          </div>}
         </footer>
       </div>
 
       <FloatingNumberPad
-        show={showNumberPad && (!temporary || !workspaceInlineNumbers && !!numberSelection && !isSolving && !isSolverMode)}
-        alignRight={temporary}
+        show={showKeys && !dockKeys}
+        alignRight
         rootRef={rootRef}
         anchorRef={canvasWrapperRef}
         title={t('tool.number', 'Number')}

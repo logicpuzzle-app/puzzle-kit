@@ -38,8 +38,8 @@ export function applyGridCellExclusions(topology: GridTopology, grid: GridConfig
 }
 
 /** Materialize a pre-snapshot Grid file once, including its restorable hidden cells. */
-export function createGridReferenceTopology(grid: GridConfig): GridTopology {
+export function createGridReferenceTopology(grid: GridConfig, generate = gridConfigToTopology): GridTopology {
   grid = normalizeTriangleColumns(grid, false);
   const full = { ...grid, voidCells: undefined, disabledCells: undefined, outboardCells: undefined };
-  return applyGridCellExclusions(applyTopologyPreset(gridConfigToTopology(full), { preset: 'square', intensity: 0.5 }), grid);
+  return applyGridCellExclusions(applyTopologyPreset(generate(full), { preset: 'square', intensity: 0.5 }), grid);
 }

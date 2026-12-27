@@ -1,4 +1,8 @@
-# Vendored solver debugging information
+# Archived solver debugging information
+
+This directory preserves the verified historical 0.2.1 artifacts and source
+maps. The editor and package now use the SDK in `public/solver-kit/`. Nothing
+in this directory is imported by the application or shipped to the browser.
 
 These artifacts come from `@logicpuzzle-app/solver-kit` 0.2.1, from
 [solver-kit revision 1cc612c](https://github.com/logicpuzzle-app/solver-kit/tree/1cc612c528544c88796b42c4d03cb7a7bb0ce7a7),

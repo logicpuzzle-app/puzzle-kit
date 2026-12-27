@@ -74,6 +74,12 @@ it('migrates scoped annotations, genre data and trial snapshots without changing
   expect(store.getState().puzzle).toEqual(grid.puzzle);
   grid.rejectTrial();
   expect(Object.values(store.getState().puzzle.answer.surfaces).map(s => s.cellId)).toEqual(['cell-0-1']);
+  grid.undo();
+  expect(store.getState()).toMatchObject({ useTopology: true, trialStage: 0, trialStack: [] });
+  expect(store.getState().puzzle.answer).toEqual(before.trialStack[0]);
+  grid.redo();
+  expect(store.getState()).toMatchObject({ useTopology: false, trialStage: 0, trialStack: [] });
+  expect(store.getState().puzzle.answer).toEqual(grid.trialStack[0]);
 });
 
 it('maps relative Grid references and exclusions across a retained margin edit, then restores older input history', () => {
