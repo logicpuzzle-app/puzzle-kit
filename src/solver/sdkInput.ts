@@ -8,6 +8,8 @@ import { castleClues, pipeClues, pipeTypes } from '../constraints/helpers/wallPi
 import { boxClues, directedClues } from '../constraints/helpers/directedClues';
 import { arrowPuzzles } from '../constraints/schemas/arrowClues';
 import { circleClues, hasCirclePaths } from '../constraints/helpers/circlePaths';
+import { jointLayout } from '../constraints/helpers/kouchoku';
+import { jointLabels } from '../utils/vertexClueSymbols';
 import { tileById } from '../constraints/schemas/tilePuzzles';
 import { tileClues } from '../constraints/helpers/tileClues';
 import { numberedLineById } from '../constraints/schemas/numberedLines';
@@ -44,7 +46,7 @@ const existing = new Map<string, PuzzlinkType>([
   ['simpleloop', 'simpleloop'], ['nanro', 'nanro'],
 ]);
 const additional = ['sudoku', 'kakuro', 'hitori', 'hashikake', 'shikaku',
-  'fillomino', 'numlin', 'simplegako', 'tapa', 'nonogram'];
+  'fillomino', 'numlin', 'simplegako', 'tapa', 'nonogram', 'kouchoku'];
 export const sdkProviders = new Set([...existing.keys(), ...additional, ...arrowPuzzles.map(p => p.pid), ...numberedLineById.keys(), ...coloringById.keys(), ...entryById.keys(), ...divisionById.keys(), ...roomLoopById.keys(), ...terrainById.keys(), ...tileById.keys()]);
 const roomProviders = new Set(['heyawake', 'ayeheya', 'akichi', 'lits', 'norinori', 'nanro']);
 const noNumbers = new Set(['mashu', 'lits', 'norinori', 'simpleloop', 'kakuro', 'nonogram']);
@@ -53,7 +55,7 @@ const allowUnknown = new Set(['litherslink', 'nuriloop', 'nurikabe', 'nurimisaki
   'slither', 'lightup', 'cbanana', 'shikaku', 'fillomino', 'hashikake']);
 
 export class UnsupportedSolverInput extends Error {
-  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze' | 'manualRegions' | 'manualSlalom' | 'manualPencil' | 'manualFloors' | 'manualGolf' | 'manualCastle' | 'manualBoxes' | 'manualFirefly' | 'manualHebi';
+  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze' | 'manualRegions' | 'manualSlalom' | 'manualPencil' | 'manualFloors' | 'manualGolf' | 'manualCastle' | 'manualJoints' | 'manualBoxes' | 'manualFirefly' | 'manualHebi';
   constructor(reason: UnsupportedSolverInput['reason'] = 'unsupportedInput') {
     super(reason === 'manualRegions' ? 'Draw a diagonal or separate the board into regions for automatic solving.' :
       reason === 'manualPencil' ? 'Pencils with a printed zero require manual checking.' :
@@ -61,6 +63,7 @@ export class UnsupportedSolverInput extends Error {
       reason === 'manualSlalom' ? 'The gate orders cannot be placed on separate black posts.' :
       reason === 'manualGolf' ? 'Automatic solving needs a number on every ball.' :
       reason === 'manualCastle' ? 'Add a white wall or a positive segment count for automatic solving.' :
+      reason === 'manualJoints' ? 'Add a dot or a letter for automatic solving.' :
       reason === 'manualBoxes' ? 'The SDK cannot encode forbidden squares on a box route.' :
       reason === 'manualFirefly' ? 'Automatic solving requires a dot on every firefly.' :
       reason === 'manualHebi' ? 'Automatic solving requires a printed number on at least one wall.' :
@@ -548,6 +551,28 @@ export function solverKitUrl(pid: string, grid: GridConfig, input: PuzzleElement
   const problem = mergeDirectionalCluesIntoNumbersForLayer(input);
   const b = lattice({ grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' });
   requireInput(b && b.cells.size === b.w * b.h && b.rows.every(row => row.length === b.w));
+  if (pid === 'kouchoku') {
+    const layout = jointLayout({ grid, topology: null, referenceMode: 'grid', puzzle: { problem: input, answer: createEmptyElements() } });
+    requireInput(layout);
+    // solver-kit 1.15 reports an empty board as a unique empty solution.
+    if (!layout.marked.size) throw new UnsupportedSolverInput('manualJoints');
+    // Digits are zero-based lengths of empty stretches of intersections.
+    let body = '', blanks = 0;
+    const flush = () => {
+      if (blanks) body += String(blanks - 1);
+      blanks = 0;
+    };
+    for (const n of layout.marks) {
+      if (n < 0) {
+        if (++blanks === 10) flush();
+      } else {
+        flush();
+        body += n === 0 ? '.' : jointLabels[n].toLowerCase();
+      }
+    }
+    flush();
+    return 'https://puzz.link/p?kouchoku/' + b.w + '/' + b.h + '/' + body;
+  }
   if (pid === 'slalom') {
     const course = slalomCourse(b, problem);
     requireInput(course && course.cells.filter(c => c === 'start').length === 1);

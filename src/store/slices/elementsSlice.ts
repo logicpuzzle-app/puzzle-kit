@@ -42,7 +42,7 @@ import { divisionStrokes } from '../../constraints/helpers/divisionLayout';
 import { terrainProfile, numberedLineProfile, tileProfile, divisionProfile, entryProfile, fillProfile, fixedFillNumber, givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
 import { tileOptions, tileValue } from '../../constraints/helpers/answerTiles';
 import { samePair } from '../../utils/endpointPairs';
-import { markedSegment, vertexMark, vertexTargets } from '../../constraints/helpers/markedVertices';
+import { joinsVertices, markedSegment, vertexMark, vertexTargets } from '../../constraints/helpers/markedVertices';
 import { getLitsBorders, litsBorderKey } from '../../constraints/helpers/litsBorders';
 import { isBlackSurface, lattice } from '../../constraints/helpers/lattice';
 import { findLineByReferences, resolveLinePoints, resolveBoardPoint } from '../../utils/lineReferences';
@@ -188,7 +188,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   };
   const ruleWorkspace = () => get().currentSchemaId === null && !!get().workspaceBounds;
   const tilePuzzle = () => tileProfile(get().currentSchemaId);
-  const geometry = () => tilePuzzle() === 'slant' ? 'diagonal' : ruleWorkspace() ? get().workspaceGeometry : undefined;
+  const geometry = () => get().currentSchemaId === 'kouchoku' ? 'kouchoku' : tilePuzzle() === 'slant' ? 'diagonal' : ruleWorkspace() ? get().workspaceGeometry : undefined;
   const cellAnswers = () => {
     const tile = tilePuzzle();
     return tile ? tileOptions(tile).map(t => t.symbol as string) :
@@ -610,9 +610,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       } else applyClues(addition);
       return id;
     }
-    if (geometry()) {
-      if (geometry() !== 'marked-pairs') return '';
-      const targets = vertexTargets(state, 'marked-pairs');
+    const geometryKind = geometry();
+    if (geometryKind) {
+      if (!joinsVertices(geometryKind)) return '';
+      const targets = vertexTargets(state, geometryKind);
       if (!targets) return '';
       const key = markedSegment(element, targets.marked);
       if (key === undefined) return '';
@@ -1408,7 +1409,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       applyClues(previous ? createBatchAction([createRemoveSymbolAction(id, previous), add], 'Replace vertex clue') : add);
       return id;
     }
-    if (kind && (kind === 'marked-pairs' || tileValue(kind, element) === undefined || !liveCell(element.cellId))) return '';
+    if (kind && (kind === 'marked-pairs' || kind === 'kouchoku' || tileValue(kind, element) === undefined || !liveCell(element.cellId))) return '';
     if (element.layer === 'problem' && overlay() && element.pointType !== 'cell') return '';
     if (element.layer === 'answer' && pointType === 'cell' && fixedCell(element.cellId)) return '';
     const reading = get().currentSchemaId === null ? get().workspaceSymbolReading : undefined;
@@ -1585,8 +1586,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       ], 'Remove number site'));
       return;
     }
-    if (element && layer === 'problem' && geometry() === 'marked-pairs') {
-      const targets = vertexTargets(state, 'marked-pairs');
+    const shape = geometry();
+    if (element && layer === 'problem' && shape && joinsVertices(shape)) {
+      const targets = vertexTargets(state, shape);
       if (!targets?.marked.has(element.cellId)) return;
       const incident = Object.values(state.puzzle.answer.lines).filter(line =>
         (line.from === element.cellId || line.to === element.cellId) && markedSegment(line, targets.marked) !== undefined);

@@ -19,6 +19,8 @@ import { roomLoopById } from '../constraints/schemas/roomLoops';
 import { neighborCounts } from '../algorithms/slots';
 import { circleClue } from '../utils/circleClues';
 import { pairedSigns, signNames } from '../constraints/helpers/roomSigns';
+import { jointLayout } from '../constraints/helpers/kouchoku';
+import { pair, PairSet } from '../utils/endpointPairs';
 import { blockEntry, entryById, sparseEntry } from '../constraints/schemas/numberEntries';
 import { entryClues, entryMax } from '../constraints/helpers/entryClues';
 import { divisionLayout } from '../constraints/helpers/divisionLayout';
@@ -32,7 +34,8 @@ import type { GridConfig, PuzzleElements } from '../types';
 import { solverSlots } from './gridSlots';
 import type { SolveResult } from './types';
 
-type Item = { x: number; y: number; color: string; item: string | { kind: string; data: string } };
+type ToVertex = { kind: 'lineTo'; destX: number; destY: number; data?: never };
+type Item = { x: number; y: number; color: string; item: string | ToVertex | { kind: string; data: string } };
 type Board = { width: number; height: number; data: Item[] };
 type XY = [number, number];
 interface Raw {
@@ -528,7 +531,7 @@ function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, di
       else if (kind === 'circle') mark(r, c, 'lamp');
       else if (kind === 'block' || kind === 'fill') mark(r, c, 'shade');
       else {
-        requireAnswer(typeof item === 'object' && kind === 'text' && /^[1-9]\d*$/.test(item.data));
+        requireAnswer(typeof item === 'object' && kind === 'text' && typeof item.data === 'string' && /^[1-9]\d*$/.test(item.data));
         mark(r, c, 'number', Number(item.data));
       }
     }
@@ -662,9 +665,34 @@ function drawNumberedLines(board: Board, pid: string, out: Writer, complete: boo
   }
 }
 
-// The SDK marks pillows with a square, feet with a dot, and the one
-// internal edge of each futon with a cross. Coordinates are positions in
-// this SDK response, never board IDs. Adjacent bedding must stay separate.
+// SDK intersections are the centers of a grid with one extra row
+// and column. A green lineTo represents one whole submitted segment.
+function drawJoints(board: Board, grid: GridConfig, problem: PuzzleElements, { answer }: Writer) {
+  const layout = jointLayout({ grid, topology: null, referenceMode: 'grid', puzzle: { problem, answer } });
+  requireAnswer(layout);
+  const slots = solverSlots(grid);
+  const vertex = (x: number, y: number) => {
+    requireAnswer(Number.isInteger(x) && Number.isInteger(y) && x % 2 === 1 && y % 2 === 1 &&
+      x < 2 * board.width && y < 2 * board.height);
+    const point = slots.vertex((y - 1) / 2, (x - 1) / 2);
+    requireAnswer(layout.marked.has(point));
+    return point;
+  };
+  const pairs = new PairSet();
+  let index = 0;
+  for (const { x, y, color, item } of board.data) {
+    if (color !== 'green') continue;
+    requireAnswer(typeof item === 'object' && item !== null && item.kind === 'lineTo' && 'destX' in item && 'destY' in item);
+    const from = vertex(x, y), to = vertex(item.destX, item.destY);
+    const key = pair(from, to);
+    requireAnswer(from !== to && !pairs.has(key));
+    pairs.add(key);
+    const id = 'sdk-segment-' + ++index;
+    answer.lines[id] = { id, from, to, fromType: 'vertex', toType: 'vertex', lineTarget: 'edge',
+      style: 'solid', thickness: 'normal', color: '#008000', layer: 'answer' };
+  }
+}
+
 function drawPencils({ data, width, height }: Board, { line, pencilTip, pencilWall }: Writer, full: boolean) {
   const sides = new Set<number>();
   for (const { x, y, item, color } of data) {
@@ -688,6 +716,9 @@ function drawPencils({ data, width, height }: Board, { line, pencilTip, pencilWa
   if (full) requireAnswer(sides.size === 2*width*height - width - height);
 }
 
+// The SDK marks pillows with a square, feet with a dot, and the one
+// internal edge of each futon with a cross. Coordinates are positions in
+// this SDK response, never board IDs. Adjacent bedding must stay separate.
 function drawFutons(board: Board, grid: GridConfig, problem: PuzzleElements, { line, mark }: Writer, full: boolean) {
   const { width, height } = board;
   const stride = 2 * width + 1;
@@ -740,6 +771,10 @@ function draw(result: KitResult, pid: string, grid: GridConfig, problem: PuzzleE
   const { raw, engine } = result;
   const board = raw.fallback?.board ?? raw.board;
   const loop = roomLoopById.get(pid);
+  if (pid === 'kouchoku') {
+    requireAnswer(board && board.width === grid.cols + 1 && board.height === grid.rows + 1 && Array.isArray(board.data));
+    return drawJoints(board, grid, problem, out);
+  }
   if (pid === 'yajisoko') {
     requireAnswer(board && board.width === grid.cols && board.height === grid.rows && Array.isArray(board.data));
     return drawCellLoop(board, false, out, result.answerKind === 'full' && result.solutions === '1');
@@ -807,6 +842,7 @@ export function solverKitResult(pid: string, grid: GridConfig, problem: PuzzleEl
   const loop = roomLoopById.get(pid);
   if (loop) requireAnswer(result.kind === loop.sdkKind);
   if (pid === 'shugaku') requireAnswer(result.kind === 'school_trip');
+  if (pid === 'kouchoku') requireAnswer(result.kind === pid);
   if (pid === 'cts') requireAnswer(result.kind === 'cross_the_streams');
   if (pid === 'japanesesums') requireAnswer(result.kind === 'japanese_sums');
   if (pid === 'castle' || pid === 'loopsp') requireAnswer(result.kind === (pid === 'castle' ? 'castle_wall' : 'loop_special'));

@@ -11,7 +11,7 @@ import { readOutsideSlot, sideAxis } from '../constraints/helpers/perimeter';
 import type { createPuzzleStore } from '../store/puzzleStore';
 import { borders, lattice } from '../constraints/helpers/lattice';
 import { vertexRows } from '../constraints/helpers/vertexRows';
-import { vertexClueSlot, vertexSymbol } from '../utils/vertexClueSymbols';
+import { exampleVertex, type ExampleVertex } from './exampleVertex';
 import { boundaryAppearance } from './edgeClues';
 import { lineLayout } from './lineSlots';
 
@@ -24,7 +24,7 @@ interface Sample {
   sumDigits?: number;
   outside?: (number | string | null)[];
   edgeClues?: (keyof typeof dotSymbol | null)[];
-  vertices?: (0 | 1 | 2 | 3 | 4 | keyof typeof dotSymbol | null)[];
+  vertices?: (ExampleVertex | null)[];
   borders?: number[];
 }
 
@@ -192,6 +192,14 @@ const samples = new Map<string, Sample>([
       1, null, null, null, null,
     ],
   }],
+  ['kouchoku', { h: 4, w: 4, cells: Array(16).fill(null),
+    vertices: [
+      'A', null, null, null, 'B',
+      null, null, 'dot', null, null,
+      null, null, null, null, null,
+      null, null, 'dot', null, null,
+      'B', null, null, null, 'A',
+    ] }],
   ['gokigen', { h: 5, w: 5,
     cells: Array(25).fill(null),
     vertices: [
@@ -765,8 +773,7 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
     if (keys.length !== vertices.length) throw Error('Incorrect example intersections');
     for (const [slot, n] of vertices.entries()) {
       if (n !== null && !state.addSymbol({ layer: 'problem', cellId: keys[slot], pointType: 'vertex',
-        ...(typeof n === 'number' ? { objectKey: vertexClueSlot, symbolType: vertexSymbol(n) }
-          : { symbolType: dotSymbol[n] }), rotation: 0, size: 'large', color: '#000000' }))
+        ...exampleVertex(provider, n), rotation: 0, size: 'large', color: '#000000' }))
         throw Error('Unavailable example intersection');
     }
   }

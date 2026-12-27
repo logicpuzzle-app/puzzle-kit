@@ -3,7 +3,7 @@ import type { PuzzleStore } from '../../store/slices/types';
 import { resolveBoardPoint } from '../../utils/lineReferences';
 import { vertexRows } from './vertexRows';
 import type { TileKind } from './answerTiles';
-import { angleMarks, readVertexSymbol } from '../../utils/vertexClueSymbols.js';
+import { angleMarks, jointMark, readVertexSymbol } from '../../utils/vertexClueSymbols.js';
 import { pair } from '../../utils/endpointPairs.js';
 
 export function angleSymbol(symbolType: string) {
@@ -11,12 +11,14 @@ export function angleSymbol(symbolType: string) {
   return angleMarks.find(value => value === mark);
 }
 
-export type BoardGeometry = TileKind | 'marked-pairs';
+export type BoardGeometry = TileKind | 'marked-pairs' | 'kouchoku';
+export const joinsVertices = (kind?: BoardGeometry) => kind === 'marked-pairs' || kind === 'kouchoku';
 type Board = Pick<PuzzleStore, 'grid' | 'topology' | 'useTopology' | 'puzzle'>;
 
 export function vertexMark(kind: BoardGeometry, mark: Omit<SymbolElement, 'id'>) {
   if (mark.layer !== 'problem' || mark.pointType !== 'vertex' || mark.rotation !== 0 ||
       mark.directions !== undefined || mark.directionAngles !== undefined) return false;
+  if (kind === 'kouchoku') return !!jointMark(mark.symbolType);
   return kind === 'diagonal' ? typeof readVertexSymbol(mark.symbolType) === 'number'
     : kind === 'marked-pairs' && angleSymbol(mark.symbolType) !== undefined;
 }
@@ -43,7 +45,9 @@ export function markedSegment(line: Omit<LineElement, 'id'>, marked: ReadonlySet
   const { from, to } = line;
   if (line.layer !== 'answer' || line.fromType !== 'vertex' || line.toType !== 'vertex' ||
       line.lineTarget !== 'edge' || line.edgeId !== undefined || line.style !== 'solid' ||
-      line.isFree || line.directed || line.boundaryClue !== undefined ||
+      line.isFree || line.directed !== undefined || line.boundaryClue !== undefined ||
+      line.fromX !== undefined || line.fromY !== undefined || line.toX !== undefined || line.toY !== undefined ||
+      line.strokeId !== undefined || line.arrowDirection !== undefined ||
       from === undefined || to === undefined || from === to || !marked.has(from) || !marked.has(to)) return;
   return pair(from, to);
 }

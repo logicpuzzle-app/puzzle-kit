@@ -16,7 +16,7 @@ import { viaSDK } from './solver-kit-browser';
 import { it } from 'vitest';
 import { dotSymbol, guideSymbol, mazeSymbol } from '../src/constraints/helpers/fillMarks';
 import { vertexRows } from '../src/constraints/helpers/vertexRows';
-import { vertexClueSlot, vertexSymbol } from '../src/utils/vertexClueSymbols';
+import { exampleVertex, type ExampleVertex } from '../src/rule-kit/exampleVertex';
 import { divisionById, isPiece } from '../src/constraints/schemas/divisions';
 import { divisionLayout } from '../src/constraints/helpers/divisionLayout';
 import { pairedSigns, roomSign } from '../src/constraints/helpers/roomSigns';
@@ -48,7 +48,7 @@ interface Sample {
   alphabet?: string;
   numbers?: number[];
   borders?: (0 | 1)[];
-  vertexClues?: (0 | 1 | 2 | 3 | 4 | keyof typeof dotSymbol | null)[];
+  vertexClues?: (ExampleVertex | null)[];
   edgeClues?: (keyof typeof dotSymbol | 'wall' | null)[];
   outside?: (number | string | null)[];
 }
@@ -198,8 +198,7 @@ function fixture(sample: Sample, pid: string) {
       if (value === null) continue;
       const id = 'vertex-clue-' + slot;
       problem.symbols[id] = { id, cellId: vertices[slot], layer: 'problem', pointType: 'vertex',
-        ...(typeof value === 'number' ? { objectKey: vertexClueSlot, symbolType: vertexSymbol(value) }
-          : { symbolType: dotSymbol[value] }), color: '#000000', rotation: 0, size: 'large' };
+        ...exampleVertex(genre, value), color: '#000000', rotation: 0, size: 'large' };
     }
   }
   if (borders) {
@@ -292,7 +291,7 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
       // An independent negative control for each unique SDK solution.
       // A single flipped free cell must break at least one checked rule.
       const entry = entryById.get(pid);
-      const strokes = pid === 'shugaku' && Object.keys(answer.answer.lines).length > 0 || pid === 'castle' || pid === 'yajisoko' || pid === 'firefly' || numberedLineById.has(pid) || divisionById.has(pid) || roomLoopById.has(pid) || terrainById.has(pid);
+      const strokes = pid === 'kouchoku' || pid === 'shugaku' && Object.keys(answer.answer.lines).length > 0 || pid === 'castle' || pid === 'yajisoko' || pid === 'firefly' || numberedLineById.has(pid) || divisionById.has(pid) || roomLoopById.has(pid) || terrainById.has(pid);
       const tile = tileById.get(pid);
       if (coloringById.has(pid) || entry || tile || strokes || pid === 'hebiichigo' || pid === 'ayeheya') {
         if (pid === 'lapaz') {

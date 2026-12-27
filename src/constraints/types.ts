@@ -127,6 +127,7 @@ export type InputMode =
   | 'number'
   | 'number-'  // number with left-right inversion
   | 'white-edge-dot' | 'black-edge-dot' | 'entry-circle' | 'entry-cross' | 'entry-question'
+  | import('../utils/vertexClueSymbols.js').JointMode
   | 'intersection-0' | 'intersection-1' | 'intersection-2' | 'intersection-3' | 'intersection-4'
   | 'numexist'
   | 'numblank'

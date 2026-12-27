@@ -1,5 +1,6 @@
 export { arrowSchemas } from './arrowClues';
 export { numberedLineSchemas } from './numberedLines';
+export { kouchokuSchema } from './kouchoku';
 export { tileSchemas } from './tilePuzzles';
 export { terrainSchemas } from './terrainLoops';
 export { roomLoopSchemas } from './roomLoops';

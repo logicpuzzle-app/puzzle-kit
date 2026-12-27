@@ -307,6 +307,7 @@ function bindPreset(doc: RuleDocument, host: RuleHost, preset: Preset): RuleBind
  * does not manufacture any database records or sentence references. */
 export function listRulePresets(host: RuleHost) {
   const local = [...colorings, ...numberEntries, ...tilePuzzles, ...divisions, ...roomLoops, ...terrainLoops, ...numberedLines, ...arrowPuzzles].map<Preset>(p => [p.key, p.genre, p.pid]);
+  local.push(['rule-0079', 'kouchoku', 'kouchoku']);
   return presets.concat(local).flatMap(preset => {
     const [recordId, id, pid] = preset;
     const binding = bindSchema(host, pid, definitionsOf(preset) ?? []);

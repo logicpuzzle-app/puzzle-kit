@@ -2,7 +2,7 @@ import { pencilTips } from './helpers/pencilMarks.js';
 import { grayClueColor } from './helpers/cellBackground';
 import { terrainColors, type TerrainBrush } from './helpers/terrainClues';
 import { dotSymbol, guideSymbol, mazeSymbol } from './helpers/fillMarks';
-import { vertexSymbol } from '../utils/vertexClueSymbols';
+import { joints, type JointMode, vertexSymbol } from '../utils/vertexClueSymbols';
 /**
  * InputMode Mapping - Maps pzprjs inputModes to puzzle-kit tools
  *
@@ -79,6 +79,9 @@ function intersection(n: 0 | 1 | 2 | 3 | 4): ToolMapping {
  * Map pzprjs inputModes to puzzle-kit tools
  */
 export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
+  ...Object.fromEntries(joints.map(({ mode }) => [mode, {
+    ...intersection(0), symbolType: mode,
+  }])) as Record<JointMode, ToolMapping>,
   'point-circle': contactMark(dotSymbol.circle),
   'point-white': contactMark(dotSymbol.white),
   'point-black': contactMark(dotSymbol.black),

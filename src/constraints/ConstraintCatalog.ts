@@ -6,7 +6,7 @@ import { ConstraintLibrary, schemaSet, type SchemaName, type SchemaSet } from '.
 import type { ConstraintSchema, ConstraintCatalog as IConstraintCatalog } from './types';
 import {
   arrowSchemas, numberedLineSchemas, tileSchemas, coloringSchemas, numberEntrySchemas, divisionSchemas, roomLoopSchemas, terrainSchemas,
-  slitherlinkSchema,
+  kouchokuSchema, slitherlinkSchema,
   mashuSchema,
   akariSchema,
   litsSchema,
@@ -39,7 +39,7 @@ export class ConstraintCatalogImpl implements IConstraintCatalog {
 
   constructor() {
     const builtins = [
-      slitherlinkSchema, mashuSchema, akariSchema, litsSchema, cbananaSchema, norinoriSchema,
+      slitherlinkSchema, kouchokuSchema, mashuSchema, akariSchema, litsSchema, cbananaSchema, norinoriSchema,
       nurimisakiSchema, yajilinSchema, nurikabeSchema, heyawakeSchema, ayeheyaSchema, akichiSchema,
       numlinSchema, simpleloopSchema, simplegakoSchema, nanroSchema, paintSchema, sudokuSchema, kakuroSchema,
       hitoriSchema, hashikakeSchema, shikakuSchema, fillominoSchema, tapaSchema, nonogramSchema,

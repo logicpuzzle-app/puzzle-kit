@@ -17,6 +17,7 @@ export const sources = [
   ...divisions.map(({ genre, pid }) => [genre, pid] as const),
   ...numberEntries.map(({ genre, pid }) => [genre, pid] as const),
   ...colorings.map(({ genre, pid }) => [genre, pid] as const),
+  ['kouchoku', 'kouchoku'],
   ['numberlink', 'numlin'],
   ['fillomino', 'fillomino'], ['akari', 'lightup'], ['simple-loop', 'simpleloop'],
   ['lits', 'lits'], ['norinori', 'norinori'], ['akichiwake', 'akichi'],
