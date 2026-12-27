@@ -6,6 +6,8 @@
  */
 
 import React from 'react';
+import { shipParts } from '../../constraints/helpers/fleet';
+import { BattleshipSymbol } from '../canvas/symbols/BattleshipSymbols';
 import { PieceList } from './PieceList';
 import { jointMark, joints } from '../../utils/vertexClueSymbols';
 import { tileLabels } from '../../constraints/helpers/answerTiles';
@@ -25,6 +27,7 @@ import { divisionProfile, entryProfile, fillProfile, givenShading } from '../../
 import { INPUT_MODE_ICONS } from './RibbonIcons';
 
 const markIcons = new Map<string, string>([
+  ['ship-water', '≋'],
   ['joint-dot', '●'], ['room-arrow', '↑'], ['abc-letter', 'A'], ['forest', '▲'], ['tint', '◇'], ['water', '≋'], ['energy', 'ϟ'], ['piece', 'L'], ['lengths', '1?'],
   ['growth-square', '■'], ['growth-arrow', '→'], ['growth-block', '×'],
   ['division-hole', '■'], ['division-gray', '▨'], ['balloon-gray', '▨'], ['point-circle', '○'], ['point-black', '●'], ['point-gray', '◍'], ['point-white', '○'], ['road-triangle', '△'],
@@ -152,6 +155,25 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
       <div className="flex flex-wrap items-center gap-1">
         {displayModes.includes('intersection-0') && <span className="text-xs mr-1 max-[364px]:sr-only">{t('ruleDb.tool.vertex-side-count')}</span>}
         {displayModes.map((mode) => {
+          if (mode === 'ship-any') {
+            const parts = shipParts.filter(p => p.mode !== 'ship-water');
+            const selected = parts.find(p => p.mode === currentMode);
+            const label = t('inputMode.ship-part');
+            return <label key={mode} className="flex items-center gap-1">
+              {selected && <svg aria-hidden width="22" height="22">
+                <BattleshipSymbol type={selected.symbol} x={11} y={11} size={22} color="#171717" rotation={0} />
+              </svg>}
+              <select aria-label={label} className={`input-office text-sm min-h-9 ${selected ? 'border-purple-600 text-purple-800' : ''}`}
+                value={selected?.mode ?? ''} onChange={e => {
+                  const part = parts.find(p => p.mode === e.target.value);
+                  if (part) onModeChange(part.mode);
+                }}>
+                <option disabled value="">{label}</option>
+                {parts.map(p => <option key={p.mode} value={p.mode}>{t('inputMode.' + p.mode)}</option>)}
+              </select>
+            </label>;
+          }
+          if (mode.startsWith('ship-') && mode !== 'ship-water') return null;
           if (mode === 'joint-A') {
             const active = jointMark(currentMode);
             return <label key={mode} className="flex items-center text-sm gap-1">{t('inputMode.jointLetter')}
@@ -193,7 +215,8 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
               onClick={() => onModeChange(mode)}>{value}</button>;
           }
           const IconComponent = INPUT_MODE_ICONS[mode];
-          const label = clue === 'pillars' && mode === 'line' ? 'futon' :
+          const label = clue === 'fleet' && mode === 'shade' ? 'ship-cell' :
+            clue === 'pillars' && mode === 'line' ? 'futon' :
             clue === 'pillars' && mode === 'shade' ? 'passage' :
             mode === 'number' && entry === 'directions' ? 'room-arrow' :
             mode === 'number' && entry === 'signs' ? 'room-sign' :
@@ -225,7 +248,7 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
       {outside === 'line-count' && <LineHint store={store} reading={outside} countLabel={t('fill.' + clue)} />}
       {outside === 'stream-runs' && <LineHint store={store} reading={outside} countLabel={t('fill.runs')} />}
       {outside === 'outside-runs' && <LineHint store={store} runs />}
-      {clue === 'park' && <PieceList edit={edit} />}
+      {(clue === 'park' || clue === 'fleet') && <PieceList edit={edit} />}
       {balloon && <SeparateString edit={edit} />}
       {floors && <FloorLimit edit={edit} />}
       {fillQuota(clue) && <Quota stars={clue === 'stars'} edit={edit} />}

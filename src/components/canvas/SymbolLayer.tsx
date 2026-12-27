@@ -1,3 +1,5 @@
+import { BattleshipSymbol } from './symbols/BattleshipSymbols';
+import { shipPart } from '../../constraints/helpers/fleet';
 import { PencilTip } from './PencilTip';
 import { contactClue } from '../../constraints/schemas/coloring';
 import { coffeeTone } from '../../constraints/helpers/circlePaths';
@@ -113,6 +115,18 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
       if (shading === 'guide' && target.type === 'cell') {
         elements.push(<GuideMark key={symbol.id} center={center} size={cellSize}
           symbol={symbol.symbolType} shared={!!shared && goal?.cellId === symbol.cellId} />);
+        return;
+      }
+      if (shading === 'fleet' && target.type === 'cell') {
+        const part = shipPart(symbol.symbolType);
+        if (!part) return;
+        const water = part.code === 0;
+        elements.push(<g key={symbol.id} data-fleet-given={part.mode}>
+          {!water && <rect x={center.x - cellSize * .48} y={center.y - cellSize * .48}
+            width={cellSize * .96} height={cellSize * .96} fill="#444444" />}
+          <BattleshipSymbol type={part.symbol} x={center.x} y={center.y} size={cellSize * .86}
+            color={water ? '#006297' : 'white'} fillColor="#111" rotation={0} />
+        </g>);
         return;
       }
       if (shading === 'park' && target.type === 'cell' && circleClue(symbol.symbolType)) {

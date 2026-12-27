@@ -770,6 +770,35 @@ test('add a tree, save the clue, undo and check the tent overlay', async ({ page
   await expect(page.locator('.solver-layer [data-placement="camps"]')).toHaveCount(5);
 });
 
+test('Battleship edits a ship part and a column total without changing the fleet', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0165');
+  const { board } = (await save(page)).data;
+  const problem = board.state.problem;
+  expect(problem.ruleParameters!.shapeBank).toEqual(['##/##','...#/####','#/#']);
+  const water = Object.values(problem.symbols).find(s => s.symbolType === 'water')!;
+  const [, { center }] = board.topologySettings.topology.cells.find(([key]) => key === water.cellId)!;
+  const part = page.getByRole('combobox', { name: 'Ship part' });
+  await part.selectOption({ label: 'Top left corner' });
+  await tap(page, isMobile, center);
+  await expect(page.locator('[data-fleet-given="ship-nw"]')).toHaveCount(1);
+  const changed = (await save(page)).data.board.state.problem;
+  expect(Object.values(changed.symbols)).toContainEqual(expect.objectContaining({ cellId: water.cellId, symbolType:'ship_tl' }));
+  const undo = page.getByTitle('Undo', { exact:true }).first();
+  await undo.click();
+  await expect(page.locator('[data-fleet-given="ship-water"]')).toHaveCount(7);
+  const total = page.getByRole('combobox', { name:'Ship cells' });
+  await expect(total).toHaveValue('0');
+  await total.selectOption('2');
+  await expect(page.locator('[data-clue-side="top"][data-clue-index="0"]')).toContainText('2');
+  await undo.click();
+  const { data, buffer } = await save(page);
+  expect(data.board.state).toEqual(board.state);
+  await open(page, buffer);
+  await expect(page.locator('[data-piece-list] svg')).toHaveCount(3);
+  await button(page, 'Solve').click();
+  await expect(page.locator('.solver-layer > polygon')).toHaveCount(6);
+});
+
 test('Statue Park keeps each copy and cancels an invalid edit without changing the givens', async ({ page, isMobile }) => {
   await presetEditor(page, 'rule-0121');
   const list = page.getByRole('group', { name: 'Pieces', exact: true });
