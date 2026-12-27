@@ -6,8 +6,10 @@ import { solverBoard } from '../src/rule-kit/solverBoard';
 import { sdkProviders, solverKitUrl } from '../src/solver/sdkInput';
 import { solverKitResult } from '../src/solver/sdkResult';
 import { customSources, sources, tapaProvider } from './solver-example-sources';
+import { presetEvidence } from './qa-preset-files';
 import { sdkKinds, viaSDK } from './solver-kit-browser';
 
+const capture = process.env.KIT_QA_BOARDS ? presetEvidence(process.env.KIT_QA_BOARDS) : undefined;
 const examples = constraintCatalog.getPuzzleIds().filter(hasRuleExample);
 it('covers each example and SDK provider exactly once across fixture sources', () => {
   const fixtures: string[] = [...sources, ...customSources].map(([, pid]) => pid);
@@ -50,14 +52,17 @@ it('reports aliases that collide, unsupported URLs and a new SDK kind with no pr
 
 it.each(examples)('checks the built-in %s example via solver-kit and the editor', async pid => {
   const schema = constraintCatalog.getSchema(pid)!;
-  const { store } = createRuleSession(schema, true);
+  const session = createRuleSession(schema, true);
+  const { store } = session;
   const source = store.getState();
   const view = solverBoard(source);
-  const raw = await viaSDK(solverKitUrl(pid, view.grid, view.problem));
+  const url = solverKitUrl(pid, view.grid, view.problem);
+  const raw = await viaSDK(url);
   assert.equal(raw.status, 'ok');
   const result = view.result(solverKitResult(pid, view.grid, view.problem, raw));
   assert.equal(result.status, 'solved');
   assert(result.success && result.answer);
+  const saveAnswer = capture?.(session, url, raw);
   source.enterSolverMode(result);
   assert.equal(store.getState().checkAnswer()?.complete, true);
   store.getState().exitSolverMode();
@@ -80,8 +85,10 @@ it.each(examples)('checks the built-in %s example via solver-kit and the editor'
     const [key] = Object.keys(layer);
     delete layer[key];
   }
+  const saveChanged = saveAnswer?.(edited);
   store.setState({ puzzle: { ...source.puzzle, answer: edited } });
   const bad = store.getState().checkAnswer();
   assert(bad && !bad.complete && bad.errors.some(e => e.failcode !== 'unavailable'), JSON.stringify(bad));
+  saveChanged?.(bad);
   console.log(JSON.stringify({ preset: pid, solved: 1, rejectedEdits: 1 }));
 }, 60_000);
