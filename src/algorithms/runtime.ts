@@ -59,11 +59,11 @@ export function hit(kind: 'points' | 'cells' | 'polygon', x: number, y: number, 
   }
 }
 
-/** A rectangular lattice uses eight scalar fields instead of a list of
- * every cell, edge or vertex. Copy the result before any other ABI call. */
+/** Each lattice sample uses eight scalar fields. Copy results, including
+ * variable-length rows of generated points, before any other ABI call. */
 export function gridSample(
   kind: number, x: number, y: number, radius: number, fields: readonly number[],
-  fractional = false,
+  output: 'slots' | 'pair' | 'pixels' | 'records' = 'slots',
 ) {
   if (fields.length !== 8 || !fields.every(Number.isFinite) || !Number.isFinite(x) ||
       !Number.isFinite(y) || typeof radius !== 'number') return null;
@@ -76,15 +76,14 @@ export function gridSample(
     const result = wasm.grid(kind, x, y, radius);
     if (!result) return null;
     const bytes = wasm.result_len();
-    if (bytes % 8 || bytes > 64) return null;
+    if (bytes % 8 || bytes > (output === 'records' ? 16 * 1024 * 1024 : 64)) return null;
     const view = new DataView(wasm.memory.buffer, result, bytes);
-    const values: number[] = [];
+    const values = new Array<number>(bytes / 8);
     for (let offset = 0; offset < bytes; offset += 8) {
       const n = view.getFloat64(offset, true);
-      // Frames and pointer distances can be fractional. Their adapters
-      // additionally check any slots or flags in those two fields.
-      if (fractional && offset < 16 ? !Number.isFinite(n) : !Number.isSafeInteger(n)) return null;
-      values.push(n);
+      const integer = output === 'slots' || (output === 'pair' && offset >= 16);
+      if (integer ? !Number.isSafeInteger(n) : !Number.isFinite(n)) return null;
+      values[offset / 8] = n;
     }
     return values;
   } catch {

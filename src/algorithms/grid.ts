@@ -20,7 +20,7 @@ function query(grid: GridConfig, mode: Mode, point: Point, radius = 0, cols = gr
   const { rows, cellSize, outerPadding, marginTop = 0, marginRight = 0, marginBottom = 0, marginLeft = 0 } = grid;
   return gridSample(modes[mode], point.x, point.y, radius,
     [rows, cols, cellSize, outerPadding, marginTop, marginRight, marginBottom, marginLeft],
-    mode === 'hexFrame' || mode === 'triangleFrame' || mode === 'pyramidFrame');
+    mode === 'hexFrame' || mode === 'triangleFrame' || mode === 'pyramidFrame' ? 'pair' : 'slots');
 }
 
 export function gridLocation(grid: GridConfig, mode: 'cell' | 'margin' | 'vertex', point: Point, radius = 0) {
@@ -97,7 +97,7 @@ export function orderedTarget<T extends { position: Point }>(
     fields[2 + i * 2] = candidates[i].position.x;
     fields[3 + i * 2] = candidates[i].position.y;
   }
-  const result = gridSample(19, at.x, at.y, radius, fields, true);
+  const result = gridSample(19, at.x, at.y, radius, fields, 'pair');
   if (result?.length !== 2 || !Number.isInteger(result[0]) || result[1] < 0) return null;
   const target = candidates[result[0]];
   return target ? { target, distance: result[1] } : null;
