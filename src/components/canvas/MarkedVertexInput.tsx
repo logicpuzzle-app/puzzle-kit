@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { samePair } from '../../utils/endpointPairs';
 import { markedSegment, vertexTargets } from '../../constraints/helpers/markedVertices';
 import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
 import type { PuzzleStore } from '../../store/slices/types';
@@ -62,7 +63,7 @@ export function MarkedVertexInput() {
     };
     const key = markedSegment(stroke, layout.marked);
     if (key === undefined) return;
-    const matches = Object.values(live.puzzle.answer.lines).filter(line => markedSegment(line, layout.marked) === key);
+    const matches = Object.values(live.puzzle.answer.lines).filter(line => samePair(markedSegment(line, layout.marked), key));
     if (!matches.length) live.addLine(stroke);
     else if (matches.length === 1) live.removeLine(matches[0].id);
   };

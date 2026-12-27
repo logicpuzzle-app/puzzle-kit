@@ -1,3 +1,4 @@
+import { divisionProfile, fillProfile, terrainProfile } from '../../constraints/inputProfile';
 import { hasFace, workspaceFace } from '../../constraints/helpers/faceMesh.js';
 import { lattice } from '../../constraints/helpers/lattice';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
@@ -28,6 +29,8 @@ function cellHasDirectionalClue(
 export function useSurfaceToolHandler() {
   const {
     grid,
+    currentSchemaId,
+    showConstraintLayer,
     toolSettings,
     activeLayer,
     isPlayerMode,
@@ -73,7 +76,8 @@ export function useSurfaceToolHandler() {
   }, [grid, topology, useTopology, toolSettings.inputConstraint]);
 
   const canShade = useCallback((cellId: string) => {
-    if (cellHasDirectionalClue(cellId, puzzle)) return false;
+    // In Yajisan Kazusan a black cell cancels the count on that arrow.
+    if (fillProfile(currentSchemaId)?.clue !== 'arrowShade' && cellHasDirectionalClue(cellId, puzzle)) return false;
     const context = { grid, topology, useTopology };
     if (Object.values(puzzle.answer.lines).some(line =>
       resolveLinePoints(line, context)?.some(point => point.type === 'cell' && point.id === cellId))) return false;
@@ -82,7 +86,7 @@ export function useSurfaceToolHandler() {
     if (!cell || cell.adjacentCells.some(id => shadedInStroke.current.has(id))) return false;
     shadedInStroke.current.add(cell.id);
     return true;
-  }, [grid, puzzle, topology, useTopology, toGraph]);
+  }, [grid, puzzle, topology, useTopology, toGraph, currentSchemaId]);
 
   const resetSurfaceFillModes = useCallback(() => {
     processedCellsRef.current.clear();
@@ -96,6 +100,7 @@ export function useSurfaceToolHandler() {
     // Excluding cells edits the grid while the same pointer is down.
     const editingGrid = next.activeLayer === 'grid' && previous.activeLayer === 'grid';
     if (next.activeLayer !== previous.activeLayer || next.isPlayerMode !== previous.isPlayerMode ||
+        next.currentSchemaId !== previous.currentSchemaId || next.showConstraintLayer !== previous.showConstraintLayer ||
         next.useTopology !== previous.useTopology || next.toolSettings.currentTool !== previous.toolSettings.currentTool ||
         next.toolSettings.surfaceTarget !== previous.toolSettings.surfaceTarget ||
         (!editingGrid && (next.grid !== previous.grid || next.topology !== previous.topology))) {
@@ -133,7 +138,11 @@ export function useSurfaceToolHandler() {
       const layerData = puzzle[dataLayer];
 
       // Determine which color to use
-      const colorToUse = isRightClick ? toolSettings.secondaryColor : toolSettings.color;
+      // A terrain or chocolate clue has one defined color. Right-click erases it
+      // instead of introducing a secondary color from a previous tool.
+      const clearBackground = isRightClick && editableLayer === 'problem' && showConstraintLayer &&
+        (!!terrainProfile(currentSchemaId) || divisionProfile(currentSchemaId) === 'chocolate');
+      const colorToUse = isRightClick && !clearBackground ? toolSettings.secondaryColor : toolSettings.color;
 
       // Old files omit displayMode for ordinary fills.
       const existingSurface = Object.values(vertexMode ? layerData.vertexSurfaces ?? {} : layerData.surfaces).find(
@@ -144,13 +153,13 @@ export function useSurfaceToolHandler() {
 
       // The first target fixes the operation for the entire drag. A different
       // kind of mark must survive an erase pass, even if the color is equal.
-      surfaceFillModeRef.current ??= isShiftKey || matches ? 'erase' : 'fill';
+      surfaceFillModeRef.current ??= isShiftKey || clearBackground || matches ? 'erase' : 'fill';
       if (!vertexMode && !isDotTool && toolSettings.inputConstraint === 'noAdjacent' &&
           surfaceFillModeRef.current === 'fill' && !canShade(cellId)) return;
       processedCellsRef.current.add(cellId);
 
       if (surfaceFillModeRef.current === 'erase') {
-        if (existingSurface && (isShiftKey || matches)) removeCurrentSurface(existingSurface.id);
+        if (existingSurface && (isShiftKey || clearBackground || matches)) removeCurrentSurface(existingSurface.id);
         return;
       }
       if (matches) return;
@@ -160,6 +169,7 @@ export function useSurfaceToolHandler() {
     },
     [
       addVertexSurface, removeVertexSurface, grid, puzzle, editableLayer, toolSettings, workspaceWallColors,
+      currentSchemaId, showConstraintLayer,
       addSurface, removeSurface, findCellId, canShade, topology,
     ]
   );
