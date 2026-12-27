@@ -9,6 +9,10 @@ interface Preset {
 }
 
 export const numberedLines: readonly Preset[] = [
+  { pid: 'bdwalk', name: 'Building Walk', genre: 'building-walk', key: 'rule-0385',
+    checks: ['floorEnds','floorPath','floorVisit','floorLimit','floorChange'] },
+  { pid: 'herugolf', name: 'Herugolf', genre: 'herugolf', key: 'rule-0015',
+    checks: ['golfBalls','golfPath','golfStrokes'] },
   { pid: 'loopsp', name: 'Loop Special', genre: 'loop-special', key: 'rule-0091',
     checks: ['pipeDegree', 'pipeShape', 'pipeCircle', 'pipeNumber'] },
   { pid: 'armyants', name: 'Army Ants', genre: 'army-ants', key: 'rule-0163',
