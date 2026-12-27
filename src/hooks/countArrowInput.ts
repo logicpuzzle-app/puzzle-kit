@@ -1,12 +1,13 @@
 import type { PuzzleStore } from '../store/slices/types';
+import { isArrowPuzzle } from '../constraints/schemas/arrowClues';
 import { countedArrow } from '../constraints/schemas/coloring';
 import { fillProfile } from '../constraints/inputProfile';
 
-export const hasArrowPad = (pid: string | null) => countedArrow(fillProfile(pid)?.clue);
+export const hasArrowPad = (pid: string | null) => isArrowPuzzle(pid) || countedArrow(fillProfile(pid)?.clue);
 
 /** Keypad, keyboard and flicks edit a single annotation. A first digit
  * points right by default. A first flick leaves the count open. */
-export function writeCountArrow(state: PuzzleStore, cellId: string, value?: string, direction?: 1 | 2 | 3 | 4) {
+export function writeCountArrow(state: PuzzleStore, cellId: string, value?: string, direction?: 0 | 1 | 2 | 3 | 4) {
   if (state.activeLayer !== 'problem' || !hasArrowPad(state.currentSchemaId)) return;
   const matches = Object.entries(state.puzzle.problem.numbers).filter(([, n]) => n.cellId === cellId);
   if (matches.length > 1) return;
@@ -17,7 +18,9 @@ export function writeCountArrow(state: PuzzleStore, cellId: string, value?: stri
     return;
   }
   const text = value ?? old?.[1].value ?? '?';
-  const next = direction ?? (old?.[1].direction || (text === '?' ? 0 : 4));
+  // In these puzzles a directionless clue may also have a number.
+  const next = direction ?? (isArrowPuzzle(state.currentSchemaId) && old ?
+    old[1].direction ?? 0 : old?.[1].direction || (text === '?' ? 0 : 4));
   if (old) state.updateNumber(old[0], text, { direction: next });
   else state.addNumber({ cellId, direction: next, position: 'center', value: text,
     layer: 'problem', size: 'large', color: '#000000' });

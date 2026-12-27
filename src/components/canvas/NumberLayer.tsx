@@ -12,6 +12,8 @@ import { circledCells, hintPosition } from './ringHintLayout';
 import { createTextColorResolver } from '../../utils/textContrast';
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
+import { ArrowSite } from './ArrowSite';
+import { isArrowPuzzle } from '../../constraints/schemas/arrowClues';
 import { AntRank } from './AntRank';
 import { antArrivals } from '../../constraints/validators/lines';
 import { resolveBoardPoint } from '../../utils/lineReferences';
@@ -158,9 +160,10 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         })}</g>);
       }
     }
+    const site = layer === 'problem' && isArrowPuzzle(currentSchemaId) ? currentSchemaId : null;
     Object.values(layerData.numbers).forEach((num: NumberElement) => {
       if (num.position === 'center' && (stored?.has(num.cellId) || covered?.has(num.cellId))) return;
-      if (isDirectionalNumber(num)) {
+      if (!site && isDirectionalNumber(num)) {
         return;
       }
       let center: Point;
@@ -191,6 +194,11 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
 
         center = getCellCenter(index.row, index.col, grid);
         corners = getCellCorners(index.row, index.col, grid);
+      }
+      if (site && num.position === 'center') {
+        elements.push(<ArrowSite key={num.id} pid={site} point={center} size={cellSize}
+          value={num.value} direction={num.direction} />);
+        return;
       }
       if (shared && shared.has(num.cellId) && num.position === 'center') {
         elements.push(<SharedDigit key={num.id} value={num.value} hint={layer === 'problem'}

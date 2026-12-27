@@ -1,4 +1,6 @@
 import { countdown } from '../algorithms/countdown';
+import { directedClues } from '../constraints/helpers/directedClues';
+import { arrowPuzzles, isArrowPuzzle } from '../constraints/schemas/arrowClues';
 import { circleClues, hasCirclePaths } from '../constraints/helpers/circlePaths';
 import { tileById } from '../constraints/schemas/tilePuzzles';
 import { tileClues } from '../constraints/helpers/tileClues';
@@ -37,7 +39,7 @@ const existing = new Map<string, PuzzlinkType>([
 ]);
 const additional = ['sudoku', 'kakuro', 'hitori', 'hashikake', 'shikaku',
   'fillomino', 'numlin', 'simplegako', 'tapa', 'nonogram'];
-export const sdkProviders = new Set([...existing.keys(), ...additional, ...numberedLineById.keys(), ...coloringById.keys(), ...entryById.keys(), ...divisionById.keys(), ...roomLoopById.keys(), ...terrainById.keys(), ...tileById.keys()]);
+export const sdkProviders = new Set([...existing.keys(), ...additional, ...arrowPuzzles.map(p => p.pid), ...numberedLineById.keys(), ...coloringById.keys(), ...entryById.keys(), ...divisionById.keys(), ...roomLoopById.keys(), ...terrainById.keys(), ...tileById.keys()]);
 const roomProviders = new Set(['heyawake', 'ayeheya', 'akichi', 'lits', 'norinori', 'nanro']);
 const noNumbers = new Set(['mashu', 'lits', 'norinori', 'simpleloop', 'kakuro', 'nonogram']);
 const allowZero = new Set(['litherslink', 'keywest', 'yajilin', 'slither', 'lightup', 'heyawake', 'akichi', 'ayeheya', 'hashikake']);
@@ -45,9 +47,11 @@ const allowUnknown = new Set(['litherslink', 'nuriloop', 'nurikabe', 'nurimisaki
   'slither', 'lightup', 'cbanana', 'shikaku', 'fillomino', 'hashikake']);
 
 export class UnsupportedSolverInput extends Error {
-  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze';
-  constructor(reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze' = 'unsupportedInput') {
-    super(reason === 'manualMaze' ? 'Automatic solving needs one start and one goal in distinct cells.' :
+  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze' | 'manualFirefly' | 'manualHebi';
+  constructor(reason: UnsupportedSolverInput['reason'] = 'unsupportedInput') {
+    super(reason === 'manualFirefly' ? 'Automatic solving requires a dot on every firefly.' :
+      reason === 'manualHebi' ? 'Automatic solving requires a printed number on at least one wall.' :
+      reason === 'manualMaze' ? 'Automatic solving needs one start and one goal in distinct cells.' :
       reason === 'manualBomb' ? 'Automatic solving requires numbered bombs with no adjacent starts.' :
       reason === 'manualSign' ? 'Remove question marks to use automatic solving.' :
       'This board cannot be represented by solver-kit.');
@@ -56,6 +60,10 @@ export class UnsupportedSolverInput extends Error {
 }
 function requireInput(valid: unknown): asserts valid {
   if (!valid) throw new UnsupportedSolverInput();
+}
+
+function encodeArrow([d, n]: readonly [number, number]) {
+  return String(d + (n >= 16 ? 5 : 0)) + (n === -1 ? '.' : n.toString(16));
 }
 
 function sequence(values: (string | undefined)[], blanksFrom: '5' | 'a' | 'g' | 'k' = 'g') {
@@ -425,9 +433,7 @@ function coloringUrl(profile: Coloring, b: Lattice, grid: GridConfig, problem: P
     }
     return prefix + sequence(b.rows.flat().map(id => {
       const arrow = entries.get(id);
-      if (!arrow) return;
-      const [d, n] = arrow;
-      return String(d + (n >= 16 ? 5 : 0)) + (n === -1 ? '.' : n.toString(16));
+      return arrow && encodeArrow(arrow);
     }), 'a');
   }
   if (hints.vertices) return prefix + encode4CellData(hints.vertices.map(n => n ?? -1));
@@ -505,6 +511,22 @@ export function solverKitUrl(pid: string, grid: GridConfig, input: PuzzleElement
   const problem = mergeDirectionalCluesIntoNumbersForLayer(input);
   const b = lattice({ grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' });
   requireInput(b && b.cells.size === b.w * b.h && b.rows.every(row => row.length === b.w));
+  if (isArrowPuzzle(pid)) {
+    const clues = directedClues(pid, b, problem);
+    requireInput(clues);
+    const marks = [...clues.values()];
+    if (pid === 'firefly' && (!marks.length || marks.some(([direction]) => !direction)))
+      throw new UnsupportedSolverInput('manualFirefly');
+    // The SDK also allows an entirely empty answer on a board with no
+    // printed numbers. Keep the stricter number-existence check for play.
+    if (pid === 'hebiichigo' && !marks.some(([, value]) => value !== -1))
+      throw new UnsupportedSolverInput('manualHebi');
+    const body = sequence(b.rows.flat().map(id => {
+      const clue = clues.get(id);
+      return clue && encodeArrow(clue);
+    }), 'a');
+    return 'https://puzz.link/p?' + (pid === 'firefly' ? pid : 'hebi') + '/' + b.w + '/' + b.h + '/' + body;
+  }
   if (hasCirclePaths(pid)) {
     const labels = circleClues(pid, b, problem);
     requireInput(labels);

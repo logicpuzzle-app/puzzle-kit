@@ -1,4 +1,4 @@
-import { numberedLineMessages, tileMessages, coloringMessages, entryMessages, divisionMessages, roomLoopMessages, terrainMessages } from './coloring';
+import { arrowMessages, numberedLineMessages, tileMessages, coloringMessages, entryMessages, divisionMessages, roomLoopMessages, terrainMessages } from './coloring';
 
 /**
  * English translations for PuzzleKit
@@ -1658,6 +1658,28 @@ export const en = {
   'puzzle.morningwalk': 'Morning Walk',
   'puzzle.waterwalk': 'Water Walk',
   'puzzle.firewalk': 'Firewalk',
+  'puzzle.firefly': 'Firefly',
+  'puzzle.hebiichigo': 'Hebi-Ichigo',
+  'arrowClue.noDot': 'No dot',
+  'arrowClue.noArrow': 'No arrow',
+  'solver.manualFirefly': 'Automatic solving needs a dot on every firefly. For a puzzle with a dotless firefly, draw the beams in Player and select Check answer.',
+  'solver.manualHebi': 'Automatic solving needs at least one numbered black cell. For a puzzle without one, place the snakes in Player and select Check answer.',
+  ...arrowMessages({
+    firefly: ['Fireflies and dots', 'Choose a direction for the dot. Use ? to omit the number. A firefly without a dot can only receive light.'],
+    fireflyPlay: ['Beams', 'Draw a beam from each dot along the grid to the unmarked side of a firefly. A beam may return to its source.'],
+    hebiichigo: ['Black cells', 'Choose an arrow and a number. Use ? to omit the number. A black cell may have either clue, both or neither.'],
+    hebiichigoPlay: ['Snakes', 'Write 1 to 5 in order in white cells to form each snake. Leave unused cells blank.'],
+    beamDegree: ['Beam paths', 'A beam breaks, branches or crosses another beam outside a firefly.'],
+    beamDirection: ['Dot direction', 'Draw one beam out of every dot in the marked direction.'],
+    beamSource: ['Beam endpoints', 'Each beam must start at a dot and end at an unmarked side of a firefly.'],
+    beamTurns: ['Turns', 'Count turns from the dot to the next firefly. The count must match the number at the source.'],
+    beamConnected: ['Connected beams', 'Connect all the beams into a single network.'],
+    snakeNumber: ['Digits', 'Use 1 to 5 for the snakes. The board needs at least one printed digit or answer digit.'],
+    snakeGroup: ['Snake length and contact', 'Use each digit from 1 to 5 once per snake. Different snakes cannot share an edge.'],
+    snakeOrder: ['Snake order', 'Consecutive digits of the same snake must share an edge.'],
+    snakeSight: ['Arrow clues', 'The first digit seen along each arrow must match the number on its cell. Zero means no digit before the next wall or boundary.'],
+    snakeHead: ['Head visibility', 'A snake sees another snake looking from 2 past 1. A black cell or its own body blocks its view.'],
+  }),
   'puzzle.armyants': 'Army Ants',
   'puzzle.timebomb': 'Time Bomb',
   'puzzle.coffeemilk': 'Coffee Milk',

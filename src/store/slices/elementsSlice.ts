@@ -1,3 +1,4 @@
+import { isArrowPuzzle } from '../../constraints/schemas/arrowClues';
 import { dotTone, guideDirection, guideSymbol, mazeCode, mazeSymbol, pointSites, validCountDirection } from '../../constraints/helpers/fillMarks';
 import { coffeeCircles, hasCirclePaths } from '../../constraints/helpers/circlePaths';
 import { contactClue, countedArrow, fillQuota, symbolFill } from '../../constraints/schemas/coloring';
@@ -192,7 +193,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   const exclusiveEdge = () => {
     const state = get();
     if (state.currentSchemaId === null) return state.workspaceEdgeChoice;
-    return terrainProfile(state.currentSchemaId) === 'reflect' || hasCirclePaths(state.currentSchemaId) ? 'cell' : undefined;
+    return terrainProfile(state.currentSchemaId) === 'reflect' || state.currentSchemaId === 'firefly' ||
+      hasCirclePaths(state.currentSchemaId) ? 'cell' : undefined;
   };
   const activeRing = () => get().currentSchemaId === null ? get().workspaceRing : undefined;
   // A white number can still be an endpoint for a measured segment.
@@ -381,6 +383,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Surface operations
   addSurface: (element) => {
+    if (isArrowPuzzle(get().currentSchemaId)) return '';
     const division = divisionProfile(get().currentSchemaId);
     if (division === 'chocolate') {
       if (element.layer !== 'problem' || !canEditLayer(element.layer) || !liveCell(element.cellId) ||
@@ -521,6 +524,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Line operations
   addLine: (element) => {
+    if (get().currentSchemaId === 'hebiichigo' || (get().currentSchemaId === 'firefly' &&
+        (element.layer !== 'answer' || element.isFree || element.directed || element.boundaryClue || element.lineTarget !== 'cell'))) return '';
     if (tilePuzzle()) return '';
     if (!canEditLayer(element.layer)) {
       return '';
@@ -905,6 +910,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const entry = entryProfile(get().currentSchemaId);
     const division = divisionProfile(get().currentSchemaId);
     if (get().currentSchemaId === 'coffeemilk') return '';
+    const sightPuzzle = get().currentSchemaId;
+    if (isArrowPuzzle(sightPuzzle) && (!domain || !liveCell(element.cellId) || element.angle !== undefined ||
+        element.candidates || (element.layer === 'answer' ? sightPuzzle !== 'hebiichigo' || element.direction !== undefined :
+        element.direction !== undefined && ![0,1,2,3,4].includes(element.direction)))) return '';
     const numbered = numberedLineProfile(get().currentSchemaId);
     if (numbered && (!domain || !liveCell(element.cellId) || element.direction !== undefined ||
         element.angle !== undefined || element.candidates)) return '';
@@ -956,6 +965,12 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return id;
     }
     if (division) return placeDivision(fullElement, createAddNumberAction(fullElement)) ? id : '';
+    if (isArrowPuzzle(sightPuzzle)) {
+      const action = createAddNumberAction(fullElement);
+      if (layer === 'problem') placeClue(element.cellId, action, sightPuzzle === 'hebiichigo', 'pathNumber');
+      else entryAnswer(element.cellId, action);
+      return id;
+    }
     if (numbered === 'armyants') {
       const action = createAddNumberAction(fullElement);
       if (layer === 'problem') placeClue(element.cellId, action, element.value !== '?', 'pathNumber');
@@ -1096,7 +1111,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if ((tilePuzzle() || division || terrainProfile(state.currentSchemaId) === 'reflect') && (!element || element.id !== id || element.layer !== layer || !domain ||
         !liveCell(element.cellId) || layer !== 'problem')) return;
     if (fill && (!element || layer !== 'problem' || !domain || !liveCell(element.cellId))) return;
-    if (appearance?.direction !== undefined && !countedArrow(fill?.clue)) return;
+    const sightPuzzle = isArrowPuzzle(state.currentSchemaId);
+    if (sightPuzzle && (!element || element.id !== id || element.layer !== layer || !domain || !liveCell(element.cellId))) return;
+    if (appearance?.direction !== undefined && (sightPuzzle ?
+        layer !== 'problem' || ![0,1,2,3,4].includes(appearance.direction) : !countedArrow(fill?.clue))) return;
     if (countedArrow(fill?.clue) && !validCountDirection(appearance?.direction ?? element?.direction, value)) return;
     if (appearance?.clueShade !== undefined && (fill?.clue !== 'dual' ||
         (appearance.clueShade !== 'black' && appearance.clueShade !== 'white'))) return;
@@ -1119,6 +1137,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       const appearanceChanged = updatedElement.color !== element.color || updatedElement.size !== element.size ||
         updatedElement.clueShade !== element.clueShade || updatedElement.direction !== element.direction;
       if (element.value === value && !appearanceChanged) return;
+      if (sightPuzzle && layer === 'problem') {
+        placeClue(element.cellId, createAddNumberAction(updatedElement), state.currentSchemaId === 'hebiichigo', 'pathNumber');
+        return;
+      }
       if (layer === 'problem' && (entryProfile(state.currentSchemaId) === 'directions' ||
           numberedLineProfile(state.currentSchemaId) === 'armyants')) {
         // A question is editable in play. Changing it to a fixed
@@ -1170,6 +1192,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Symbol operations
   addSymbol: (element) => {
+    if (get().currentSchemaId === 'hebiichigo' || (get().currentSchemaId === 'firefly' &&
+        (element.layer !== 'answer' || element.pointType !== 'edge' || element.symbolType !== 'cross'))) return '';
     if (divisionProfile(get().currentSchemaId)) return '';
     if (!canEditLayer(element.layer)) return '';
     const target = resolveBoardPoint(element.cellId, element.pointType, get());

@@ -1,4 +1,5 @@
 import { roomArrows, sdkArrows } from '../constraints/helpers/roomDirections';
+import { isArrowPuzzle, type ArrowPuzzle } from '../constraints/schemas/arrowClues';
 import { antArrivals } from '../constraints/validators/lines';
 import { countdown } from '../algorithms/countdown';
 import { circleClues } from '../constraints/helpers/circlePaths';
@@ -66,7 +67,7 @@ const placementMarks = new Map([
   ['nothree', 'block'], ['tetrochaink', 'fill'], ['tetrochain', 'block'],
   ['yajikazu', 'block'], ['guidearrow', 'fill'], ['nurimaze', 'fill'],
 ]);
-const pathPids = new Set(['armyants', 'timebomb', 'coffeemilk', 'mintonette', 'keywest', 'nuriloop', 'mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
+const pathPids = new Set(['firefly', 'armyants', 'timebomb', 'coffeemilk', 'mintonette', 'keywest', 'nuriloop', 'mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
 
 // The SDK explicitly marks each interior side between playable cells as a
 // wall or a cross. Keep this set local to the request, including its margins.
@@ -180,9 +181,9 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
         ...(type === 'white' && { displayMode: 'dot' as const }) };
       return;
     }
-    if (pid === 'keywest' || pid === 'armyants') {
+    if (pid === 'keywest' || pid === 'armyants' || pid === 'hebiichigo') {
       requireAnswer(type === 'number' && digit !== undefined && Number.isInteger(digit) && !givens.has(cellId) &&
-        (pid === 'armyants' ? digit >= 1 && digit <= 4095 : digit >= 0 && digit <= 4));
+        (pid === 'hebiichigo' ? digit >= 1 && digit <= 5 : pid === 'armyants' ? digit >= 1 && digit <= 4095 : digit >= 0 && digit <= 4));
       answer.numbers[id] = { id, cellId, position: 'center', size: 'large', value: String(digit),
         layer: 'answer', color: '#008000' };
       return;
@@ -524,6 +525,37 @@ function drawLinks(data: Raw['answer'], grid: GridConfig, { line }: Writer) {
 
 // Each side has exactly one positive stroke or explicit cross in a full
 // answer. The two edge lattices have opposite parity and different rims.
+// Firefly uses even coordinates for centers, with a bold wall between
+// them. Hebi-Ichigo reports numbers or blank dots at odd centers.
+function drawArrows(board: Board, pid: ArrowPuzzle, grid: GridConfig, problem: PuzzleElements, out: Writer, full: boolean) {
+  const { width: w, height: h } = board;
+  const sites = new Set<number>();
+  const slots = solverSlots(grid);
+  const walls = new Set(Object.values(problem.numbers).map(n => n.cellId));
+  requireAnswer(walls.size === Object.keys(problem.numbers).length);
+  for (const { x, y, item, color } of board.data) {
+    if (color !== 'green') continue;
+    requireAnswer(Number.isInteger(x) && Number.isInteger(y) && x >= 0 && x < 2*w && y >= 0 && y < 2*h);
+    const key = y*2*w+x;
+    requireAnswer(!sites.has(key));
+    sites.add(key);
+    const r = Math.floor(y/2), c = Math.floor(x/2);
+    if (pid === 'firefly') {
+      requireAnswer(x < 2*w-1 && y < 2*h-1 && x % 2 !== y % 2);
+      if (item === 'cross') continue;
+      requireAnswer(item === 'boldWall');
+      out.line(r,c,x % 2 === 1);
+    } else {
+      requireAnswer(x % 2 && y % 2 && !walls.has(slots.cell(r,c)));
+      if (item === 'dot') continue;
+      requireAnswer(typeof item === 'object' && item?.kind === 'text' &&
+        typeof item.data === 'string' && /^[1-5]$/.test(item.data));
+      out.mark(r,c,'number',Number(item.data));
+    }
+  }
+  if (full) requireAnswer(sites.size === (pid === 'firefly' ? 2*w*h-w-h : w*h-walls.size));
+}
+
 function drawCountdown(board: Board, grid: GridConfig, problem: PuzzleElements, out: Writer, complete: boolean) {
   const b = lattice({ grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' });
   const clues = b && circleClues('timebomb', b, problem);
@@ -588,6 +620,10 @@ function draw(result: KitResult, pid: string, grid: GridConfig, problem: PuzzleE
   const { raw, engine } = result;
   const board = raw.fallback?.board ?? raw.board;
   const loop = roomLoopById.get(pid);
+  if (isArrowPuzzle(pid)) {
+    requireAnswer(board && board.width === grid.cols && board.height === grid.rows && Array.isArray(board.data));
+    return drawArrows(board, pid, grid, problem, out, result.answerKind === 'full' && result.solutions === '1');
+  }
   if (numberedLineById.has(pid)) {
     requireAnswer(board && board.width === grid.cols && board.height === grid.rows && Array.isArray(board.data));
     const full = result.answerKind === 'full' && result.solutions === '1';
@@ -631,7 +667,7 @@ export function solverKitResult(pid: string, grid: GridConfig, problem: PuzzleEl
   const loop = roomLoopById.get(pid);
   if (loop) requireAnswer(result.kind === loop.sdkKind);
   if (pid === 'cts') requireAnswer(result.kind === 'cross_the_streams');
-  if (pid === 'roma' || pid === 'nurimaze' || pid === 'dbchoco' || pid === 'sendai' || pid === 'lapaz' || pid === 'tontonbeya' || pid === 'narrowfence' || terrainById.has(pid) || tileById.has(pid) || numberedLineById.has(pid)) requireAnswer(result.kind === pid);
+  if (isArrowPuzzle(pid) || pid === 'roma' || pid === 'nurimaze' || pid === 'dbchoco' || pid === 'sendai' || pid === 'lapaz' || pid === 'tontonbeya' || pid === 'narrowfence' || terrainById.has(pid) || tileById.has(pid) || numberedLineById.has(pid)) requireAnswer(result.kind === pid);
   if (coloringById.get(pid)?.clue === 'bareRooms')
     requireAnswer(result.kind === (pid === 'invlitso' ? 'inverse_litso' : pid));
   if (result.solutions === '0') return { success: false, status: 'unsolvable', solutionCount: 0, time };

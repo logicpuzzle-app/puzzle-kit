@@ -37,6 +37,24 @@ const samples = new Map<string, Sample>([
     cells: ['goal', null, null, null, 'start', null, null, null, null, 'triangle', null, null, null, null, null, null, 'circle', null, null, null, 'triangle', null, 'triangle', null, 'triangle'],
     borders: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0],
   }],
+  ['firefly', { h: 5, w: 5,
+    cells: [
+      null, null, null, null, null,
+      null, null, null, null, null,
+      'right:0', null, null, 'down:0', null,
+      null, null, null, null, null,
+      'up:0', null, null, 'left:0', null,
+    ],
+  }],
+  ['hebiichigo', { h: 5, w: 5,
+    cells: [
+      'wall', null, null, 'wall', 'wall',
+      'wall', null, 'wall', 'wall', 'down:4',
+      null, null, null, 'wall', null,
+      'up:5', 'wall', 'right:5', null, null,
+      'wall', 'wall', null, null, null,
+    ],
+  }],
   ['armyants', { h: 5, w: 5,
     cells: [1, null, null, null, 3, null, null, 1, 2, null, null, null, null, null, 4, 2, 2, null, 1, 3, null, null, null, null, null],
     borders: [0, 0, 1, 1, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0],
@@ -706,7 +724,12 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
         throw Error('Unavailable example mark');
       continue;
     }
-    if (provider === 'tetrochain' || provider === 'yajikazu') {
+    if (provider === 'hebiichigo' && value === 'wall') {
+      if (!state.addNumber({ ...common, position: 'center', value: '?', direction: 0 }))
+        throw Error('Unavailable wall clue');
+      continue;
+    }
+    if (provider === 'tetrochain' || provider === 'yajikazu' || provider === 'firefly' || provider === 'hebiichigo') {
       const [name, digits] = String(value).split(':');
       const direction = ({ up: 1, down: 2, left: 3, right: 4 } as const)[name as 'up' | 'down' | 'left' | 'right'];
       if (!direction || !state.addNumber({ ...common, position: 'center', value: digits, direction }))

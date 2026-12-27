@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 121 presets with a built-in example, editing, answer checks and board files | All 121 use the bundled solver-kit SDK |
+| Standard puzzles | 123 presets with a built-in example, editing, answer checks and board files | All 123 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -219,6 +219,8 @@ A full answer must also pass the checks on the board that requested it.
 
 | Puzzle | Editor | Player |
 | --- | --- | --- |
+| [Firefly](/rules/?source=presets&rule=rule-0081) | Choose a direction to put a dot on a firefly. Enter the number of turns or **?** to leave it open. Use **No dot** for a receiver. | Draw one beam per dot to an unmarked side of a firefly. A beam may return to its source. All beams must connect. |
+| [Hebi-Ichigo](/rules/?source=presets&rule=rule-0025) | Set an arrow and a digit from 0 to 5 on a black cell. **No arrow** and **?** omit the direction and the digit independently. | Write 1 through 5 in order for each snake. Separate snakes cannot touch along an edge. Leave unused squares empty. |
 | [Army Ants](/rules/?source=presets&rule=rule-0163) | Draw borders. Enter each ant’s number or **?** for an unnumbered ant. | Draw a path from each moving ant, without sharing squares or crossing a border. You may leave ants in place. Numbers follow their paths. Use **Number** to assign a rank to each unnumbered ant at its final position. |
 | [Time Bomb](/rules/?source=presets&rule=rule-0281) | Use **0** for a rock and a positive number for the number of steps. **?** allows any positive distance. | Draw separate paths from the bombs. Paths may touch along a shared side only at two starts. Each rock needs a stop in one of its eight neighboring cells. |
 | [Coffee Milk](/rules/?source=presets&rule=rule-0401) | Place white, black and gray circles. | Connect visible circles with straight strokes. Never directly connect black to white, or cross or turn between circles. Each group needs one gray and equal numbers of black and white circles. Gray may stand alone. |
@@ -226,6 +228,14 @@ A full answer must also pass the checks on the board that requested it.
 | [Litherslink](/rules/?source=presets&rule=rule-0413) | Give the number of sides to use, or use **?** for an open count. | Draw on grid edges, including the rim. Use one, three or four lines at every dot. Make at least two separate groups and no cycle. |
 | [Nurikabe Loop](/rules/?source=presets&rule=rule-0355) | Place one size or **?** in each region the loop will leave unused. | Join cell centers to make one loop avoiding all clues. Count the clue itself when measuring the region. |
 | [Key West](/rules/?source=presets&rule=rule-0341) | Give any bridge counts from 0 to 4. Clear a count to leave an island open. | Connect neighboring islands with a single bridge and enter the missing counts. Adjacent counts differ, including across a gap. All islands with bridges form one network. |
+
+In Firefly a receiver need not be hit and its number does not count turns.
+Use manual play and **Check Answer** when any firefly lacks a dot.
+In Hebi-Ichigo a numbered arrow sees the first digit before the next black
+cell or the edge. Zero means no digit. A snake looking from 2 past 1 cannot
+see another snake before a black cell or its own body. There must be at
+least one digit on the board, printed or entered. Without a printed digit
+use the manual checker. The SDK can otherwise accept an empty board.
 
 In Army Ants each group of ants touching along cell edges must use the
 numbers 1 to the group size exactly once. Consecutive numbers must touch.

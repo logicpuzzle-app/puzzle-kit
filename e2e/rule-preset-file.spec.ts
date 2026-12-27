@@ -1412,3 +1412,55 @@ test('Time Bomb keeps unknown moves playable and accepts the SDK again on undo',
   await expect(rocks).toHaveCount(11);
   expect((await save(page)).data.board.state.problem.numbers[id]).toMatchObject({ cellId: clue.cellId, value: '0' });
 });
+
+for (const [pid, rule, label, remove, manual] of [
+  ['firefly', 'rule-0081', 'Firefly', 'No dot', 'Automatic solving needs a dot on every firefly'],
+  ['hebiichigo', 'rule-0025', 'Hebi-Ichigo', 'No arrow', 'Automatic solving needs at least one numbered black cell'],
+] as const) {
+  test(label + ' edits directions and numbers independently and retains the clue ID', async ({ page, isMobile }) => {
+    await presetEditor(page, rule);
+    const { board } = (await save(page)).data;
+    const cells = new Map(board.topologySettings.topology.cells);
+    const printed = Object.entries(board.state.problem.numbers).filter(([, n]) => n.value !== '?');
+    const [id, clue] = printed[0];
+    const sites = page.locator('#puzzle-canvas [data-arrow-site="' + pid + '"]');
+    await expect(sites).toHaveCount(Object.keys(board.state.problem.numbers).length);
+    await button(page, 'Number').click();
+    await tap(page, isMobile, cells.get(clue.cellId)!.center);
+    await button(page, remove).click();
+    await expect(button(page, remove)).toHaveAttribute('aria-pressed', 'true');
+    expect((await save(page)).data.board.state.problem.numbers[id]).toMatchObject({
+      cellId: clue.cellId, value: clue.value, direction: 0,
+    });
+    await button(page, '?').click();
+    await button(page, 'Left').click();
+    await expect(button(page, 'Left')).toHaveAttribute('aria-pressed', 'true');
+    expect((await save(page)).data.board.state.problem.numbers[id]).toMatchObject({
+      cellId: clue.cellId, value: '?', direction: 3,
+    });
+    if (isMobile) await button(page, '2').click();
+    else await page.keyboard.press('2');
+    await expect(sites.and(page.locator('[data-direction="3"][data-clue="2"]'))).toHaveCount(1);
+    await page.getByTitle('Undo', { exact: true }).first().click();
+    await page.getByTitle('Redo', { exact: true }).first().click();
+    expect((await save(page)).data.board.state.problem.numbers[id]).toMatchObject({
+      cellId: clue.cellId, value: '2', direction: 3,
+    });
+
+    if (pid === 'firefly') await button(page, remove).click();
+    else {
+      await button(page, '?').click();
+      for (const [, n] of printed.slice(1)) {
+        await tap(page, isMobile, cells.get(n.cellId)!.center);
+        await button(page, '?').click();
+      }
+    }
+    const changed = await save(page);
+    await button(page, 'Solve').click();
+    await expect(page.getByRole('status').filter({ hasText: manual })).toBeVisible();
+    await expect(page.locator('#puzzle-canvas .solver-layer')).toHaveCount(0);
+    await button(page, 'Back to rules').click();
+    await open(page, changed.buffer);
+    expect((await save(page)).data.board.state).toEqual(changed.data.board.state);
+  });
+}

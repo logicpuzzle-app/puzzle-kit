@@ -1,4 +1,4 @@
-import { numberedLineMessages, tileMessages, coloringMessages, entryMessages, divisionMessages, roomLoopMessages, terrainMessages } from './coloring';
+import { arrowMessages, numberedLineMessages, tileMessages, coloringMessages, entryMessages, divisionMessages, roomLoopMessages, terrainMessages } from './coloring';
 
 /**
  * Japanese translations for PuzzleKit
@@ -1658,6 +1658,28 @@ export const ja = {
   'puzzle.morningwalk': 'Morning Walk',
   'puzzle.waterwalk': 'ウォーターウォーク',
   'puzzle.firewalk': 'ファイアウォーク',
+  'puzzle.firefly': 'ホタルビーム',
+  'puzzle.hebiichigo': 'へびいちご',
+  'arrowClue.noDot': '黒点なし',
+  'arrowClue.noArrow': '矢印なし',
+  'solver.manualFirefly': '自動解答にはすべての蛍に黒点が必要です。黒点のない蛍を使う場合は、解答画面で線を引いて「解答をチェック」を押してください。',
+  'solver.manualHebi': '自動解答には数字のある黒マスが1つ以上必要です。数字のない問題は解答画面で解いて「解答をチェック」を押してください。',
+  ...arrowMessages({
+    firefly: ['蛍と黒点', '向きで黒点を置きます。数字がないときは「？」を選びます。黒点のない蛍は光を受けるだけです。'],
+    fireflyPlay: ['光の通り道', '黒点の向きに光を出し、蛍の黒点以外の側まで縦横に線を引きます。出発した蛍に戻ってもかまいません。'],
+    hebiichigo: ['黒マス', '矢印と数字を入れます。数字がないときは「？」を選びます。矢印や数字は省略できます。'],
+    hebiichigoPlay: ['へびの配置', '白マスに1から5まで順に数字を入れてへびを作ります。使わないマスは空けます。'],
+    beamDegree: ['光の通り道', '蛍のないマスで光が途切れたり、枝分かれしたり、交差したりしています。'],
+    beamDirection: ['黒点の向き', 'すべての黒点から、その向きに光を1本ずつ出してください。'],
+    beamSource: ['光の始点と終点', '1本の光は黒点から出て、蛍の黒点以外の側に届くようにします。'],
+    beamTurns: ['光が曲がる回数', '黒点から次の蛍までに光が曲がる回数を、出発した蛍の数字に合わせてください。'],
+    beamConnected: ['光のつながり', '光の通り道全体をひとつながりにしてください。'],
+    snakeNumber: ['数字', 'へびには1から5を使います。問題と解答を合わせて、盤面に数字が1つ以上必要です。'],
+    snakeGroup: ['へびの長さと接触', '1匹のへびに1から5を1つずつ使います。別のへび同士は辺で接しないようにしてください。'],
+    snakeOrder: ['へびの順番', '同じへびの連続する数字は、辺で接するようにしてください。'],
+    snakeSight: ['矢印から見える数字', '矢印の先に最初に見える数字を黒マスの数字に合わせます。黒マスか盤端まで見えなければ0です。'],
+    snakeHead: ['頭からの視線', '2から1の向きに見た先に別のへびがいます。黒マスや自分の体で視線は止まります。'],
+  }),
   'puzzle.armyants': 'ぐんたいあり',
   'puzzle.timebomb': '時限爆弾',
   'puzzle.coffeemilk': 'コーヒー牛乳',

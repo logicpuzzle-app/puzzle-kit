@@ -1,3 +1,4 @@
+import { arrowPuzzles } from '../constraints/schemas/arrowClues.js';
 import { numberedLines } from '../constraints/schemas/numberedLines.js';
 import { terrainLoops } from '../constraints/schemas/terrainLoops.js';
 import { roomLoops } from '../constraints/schemas/roomLoops.js';
@@ -305,7 +306,7 @@ function bindPreset(doc: RuleDocument, host: RuleHost, preset: Preset): RuleBind
 /** Discover the local presets even when no snapshot is available. This
  * does not manufacture any database records or sentence references. */
 export function listRulePresets(host: RuleHost) {
-  const local = [...colorings, ...numberEntries, ...tilePuzzles, ...divisions, ...roomLoops, ...terrainLoops, ...numberedLines].map<Preset>(p => [p.key, p.genre, p.pid]);
+  const local = [...colorings, ...numberEntries, ...tilePuzzles, ...divisions, ...roomLoops, ...terrainLoops, ...numberedLines, ...arrowPuzzles].map<Preset>(p => [p.key, p.genre, p.pid]);
   return presets.concat(local).flatMap(preset => {
     const [recordId, id, pid] = preset;
     const binding = bindSchema(host, pid, definitionsOf(preset) ?? []);

@@ -297,7 +297,7 @@ export function runDataDrivenValidation(
   // Only a full set of checks can certify an empty answer.
   // A file of ants can also be correct without moving any ant.
   const emptyAllowed = (schema.problem.some(rule => rule.input?.division) ||
-    schema.pid === 'armyants' && hasElements(normalizedPuzzle.problem.numbers)) &&
+    (schema.pid === 'armyants' || schema.pid === 'hebiichigo') && hasElements(normalizedPuzzle.problem.numbers)) &&
     enabledRules.size > 0 && enabledRules.size === schema.validation.length;
   const complete = errors.length === 0 && (hasAnswerElements || emptyAllowed);
   const undecided = unavailable || !hasAnswerElements && !complete;

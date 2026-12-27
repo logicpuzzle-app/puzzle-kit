@@ -296,6 +296,10 @@ export function compareModules(embedded, rebuilt) {
     const west = check({ validate: { board, rules: { keywest: { paths, given: [], entries } } } });
     assert(west.checks.westBridges.ok);
     check({ validate: { board, rules: { coffeemilk: { paths, labels: [[0,1],[2,3],[5,2]] } } } });
+    const lights = [[0,[4,0]],[2,[2,-1]],[4,[0,1]],[5,[3,1]]];
+    check({ validate: { board, rules: { firefly: { paths, clues: lights } } } });
+    const body = [2,1,0,3,4].flatMap((site,i) => (mask & (1 << i)) ? [[site,i+1]] : []);
+    check({ validate: { board, rules: { hebiichigo: { clues: [[5,[mask % 5,(mask % 7)-1]]], entries: body } } } });
     for (const entries of [[],[[2,1]]]) {
       check({ validate: { board, rules: { armyants: {
         paths, given: [[0,-1],[5,2]], walls: [[1,2],[3,4]], entries,

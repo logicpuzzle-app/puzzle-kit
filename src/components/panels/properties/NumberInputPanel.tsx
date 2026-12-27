@@ -2,6 +2,7 @@ import { readCount } from '../../../constraints/helpers/boardCounts';
 import { letterSet } from '../../../constraints/helpers/cellLetters';
 import { usesWallDigits, wallDigitMax } from '../../../constraints/helpers/wallColors';
 import { RunCluePanel } from './RunCluePanel';
+import { isArrowPuzzle } from '../../../constraints/schemas/arrowClues';
 import { hasArrowPad, writeCountArrow } from '../../../hooks/countArrowInput';
 import { isPiece } from '../../../constraints/schemas/divisions';
 import { DivisionInput } from './DivisionInput';
@@ -394,7 +395,8 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
     ? readCount('lineDigits', puzzle.problem.ruleParameters?.lineDigits, grid.rows * grid.cols) ?? 0
     : wallDigitMax(workspaceRing);
   const count = numberedLineProfile(currentSchemaId);
-  const digits = count === 'keywest' || count === 'litherslink' ? [0, 1, 2, 3, 4] :
+  const digits = currentSchemaId === 'hebiichigo' ? (isEditMode ? [0,1,2,3,4,5] : [1,2,3,4,5]) :
+    count === 'keywest' || count === 'litherslink' ? [0, 1, 2, 3, 4] :
     wall || white || blockMax !== undefined && blockMax < 10
     ? Array.from({ length: blockMax ?? max }, (_, i) => i + 1)
     : [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
@@ -418,6 +420,15 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
         title={t('direction.' + name)} aria-label={t('direction.' + name)}
         aria-pressed={direction === d}
         onClick={() => effectiveCellId && writeCountArrow(state, effectiveCellId, undefined, d)}>{symbol}</button>)}
+    {arrows && isArrowPuzzle(currentSchemaId) &&
+      <button type="button" disabled={isDisabled}
+        className="btn-office w-10 justify-center sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
+        title={t(currentSchemaId === 'firefly' ? 'arrowClue.noDot' : 'arrowClue.noArrow')}
+        aria-label={t(currentSchemaId === 'firefly' ? 'arrowClue.noDot' : 'arrowClue.noArrow')}
+        aria-pressed={!!currentValue && !direction}
+        onClick={() => effectiveCellId && writeCountArrow(state, effectiveCellId, undefined, 0)}>
+        {currentSchemaId === 'firefly' ? '○' : '■'}
+      </button>}
     {domain?.clueFrame === 'reflect' && mirrorTypes.map(mark => {
       const label = t('mirror.' + mark);
       return <button type="button" key={mark} className="btn-office w-10 justify-center sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
@@ -442,7 +453,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
       </button>;
     })}
     {fillInput && domain?.marks.includes('?') && <button type="button"
-      className={'btn-office justify-center sm:w-8 ' + (arrows ? 'col-span-2 w-full' : 'w-10')}
+      className={'btn-office justify-center sm:w-8 ' + (arrows && !isArrowPuzzle(currentSchemaId) ? 'col-span-2 w-full' : 'w-10')}
       disabled={isDisabled} onClick={() => updateNumberValue('?')}>{division === 'elbow' ? '○' : '?'}</button>}
     {!fillInput && !abc && (letters || white) && [['?', pairs ? 'ruleDb.unknownPole' : white ? 'ruleDb.unknownWhite' : 'ruleDb.unknownLetter'],
       ['0', white || letters === 'white' ? 'ruleDb.ink' : 'ruleDb.whiteDot']].map(([value, title]) =>
