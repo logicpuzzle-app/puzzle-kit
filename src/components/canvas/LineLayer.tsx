@@ -1,3 +1,4 @@
+import { Futons } from './Futons';
 import { RouteBends } from './RouteBends';
 import { isPairClue } from '../../types/boundaryClue.js';
 import { resolveLinePoints } from '../../utils/lineReferences';
@@ -326,7 +327,8 @@ export const LineLayer: React.FC<LineLayerProps> = ({ layer }) => {
 
   return (
     <g className={`line-layer-${layer}`}>
-      {lines}
+      {layer === 'answer' && currentSchemaId === 'shugaku' ?
+        <Futons grid={grid} useTopology={useTopology} topology={topology} answer={puzzle.answer} /> : lines}
       {layer === 'answer' && (currentSchemaId === 'firewalk' || currentSchemaId === 'nanameguri') &&
         <RouteBends diagonal={currentSchemaId === 'nanameguri'} grid={grid} useTopology={useTopology} topology={topology}
           problem={puzzle.problem} answer={puzzle.answer} />}
