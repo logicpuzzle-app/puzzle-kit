@@ -2,7 +2,7 @@ import { directionClues } from '../constraints/helpers/roomDirections';
 import { hasArrowPad, writeCountArrow } from './countArrowInput';
 import { roomSigns } from '../constraints/helpers/roomSigns';
 import { isPiece } from '../constraints/schemas/divisions';
-import { divisionProfile, entryProfile, answerKeypad, clueKeypad, fillProfile, freeDrawing, locksGivens } from '../constraints/inputProfile';
+import { numberedLineProfile, divisionProfile, entryProfile, answerKeypad, clueKeypad, fillProfile, freeDrawing, locksGivens } from '../constraints/inputProfile';
 import type { CellSelection } from '../utils/cellSelection';
 /**
  * useNumberKeyboard - Hook for Excel-like keyboard input for number tools
@@ -173,7 +173,7 @@ export function useNumberKeyboard() {
     const dataLayer = editableLayer;
 
     const directions = entryProfile(currentSchemaId) === 'directions';
-    if (locksGivens(currentSchemaId) && dataLayer === 'answer' && !directions) {
+    if (locksGivens(currentSchemaId) && dataLayer === 'answer' && !directions && numberedLineProfile(currentSchemaId) !== 'armyants') {
       const hasProblemNumber = hasNumberAtCell(puzzle.problem.numbers, cellId) ||
         Boolean(findDirectionalNumberByCellId(puzzle.problem.numbers, cellId));
       if (hasProblemNumber) {

@@ -1,4 +1,5 @@
 import { roomArrows, sdkArrows } from '../constraints/helpers/roomDirections';
+import { antArrivals } from '../constraints/validators/lines';
 import { countdown } from '../algorithms/countdown';
 import { circleClues } from '../constraints/helpers/circlePaths';
 import { tileById } from '../constraints/schemas/tilePuzzles';
@@ -65,7 +66,7 @@ const placementMarks = new Map([
   ['nothree', 'block'], ['tetrochaink', 'fill'], ['tetrochain', 'block'],
   ['yajikazu', 'block'], ['guidearrow', 'fill'], ['nurimaze', 'fill'],
 ]);
-const pathPids = new Set(['timebomb', 'coffeemilk', 'mintonette', 'keywest', 'nuriloop', 'mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
+const pathPids = new Set(['armyants', 'timebomb', 'coffeemilk', 'mintonette', 'keywest', 'nuriloop', 'mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
 
 // The SDK explicitly marks each interior side between playable cells as a
 // wall or a cross. Keep this set local to the request, including its margins.
@@ -179,9 +180,9 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
         ...(type === 'white' && { displayMode: 'dot' as const }) };
       return;
     }
-    if (pid === 'keywest') {
-      requireAnswer(type === 'number' && digit !== undefined && Number.isInteger(digit) &&
-        digit >= 0 && digit <= 4 && !givens.has(cellId));
+    if (pid === 'keywest' || pid === 'armyants') {
+      requireAnswer(type === 'number' && digit !== undefined && Number.isInteger(digit) && !givens.has(cellId) &&
+        (pid === 'armyants' ? digit >= 1 && digit <= 4095 : digit >= 0 && digit <= 4));
       answer.numbers[id] = { id, cellId, position: 'center', size: 'large', value: String(digit),
         layer: 'answer', color: '#008000' };
       return;
@@ -561,8 +562,8 @@ function drawNumberedLines(board: Board, pid: string, out: Writer, complete: boo
     sites.add(slot);
     const r = Math.floor(y / 2), c = Math.floor(x / 2);
     if (x % 2 === 1 && y % 2 === 1) {
-      requireAnswer(pid === 'keywest' && typeof item === 'object' && item?.kind === 'text' &&
-        typeof item.data === 'string' && /^[0-4]$/.test(item.data));
+      requireAnswer(typeof item === 'object' && item?.kind === 'text' && typeof item.data === 'string' &&
+        (pid === 'armyants' ? /^[1-9]\d{0,3}$/.test(item.data) : pid === 'keywest' && /^[0-4]$/.test(item.data)));
       out.mark(r, c, 'number', Number(item.data));
       continue;
     }
@@ -640,6 +641,27 @@ export function solverKitResult(pid: string, grid: GridConfig, problem: PuzzleEl
     draw(result, pid, grid, problem, out);
   }
   if (result.solutions === '1' && result.answerKind === 'full') {
+    if (pid === 'armyants') {
+      // solver-kit prints a moved ant's rank at its destination. An
+      // unmoved '?' can remain black even in a unique solution. Do
+      // not guess its rank or present that drawing as a full answer.
+      const arrivals = antArrivals({ grid, topology: null, referenceMode: 'grid', puzzle: { problem, answer: out.answer } });
+      requireAnswer(arrivals);
+      const origins = new Set(Object.values(problem.numbers).map(n => n.cellId));
+      const reports = new Map(Object.values(out.answer.numbers).map(n => [n.cellId, Number(n.value)]));
+      let unassigned = false;
+      for (const [id, rank] of arrivals) {
+        if (rank === -1 && origins.has(id)) {
+          unassigned = true;
+          continue;
+        }
+        requireAnswer(reports.has(id) && (rank === -1 || rank === reports.get(id)));
+        reports.delete(id);
+      }
+      requireAnswer(!reports.size);
+      if (unassigned) return { success: false, status: 'error', errorCode: 'manualAnt', time,
+        error: 'The solver did not report a rank for a stationary unnumbered ant.' };
+    }
     const schema = constraintCatalog.getSchema(pid);
     requireAnswer(schema);
     // The editor requires at least one annotation before auto-completing.

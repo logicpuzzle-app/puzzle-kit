@@ -1,3 +1,4 @@
+import { antArrivals } from '../constraints/validators/lines';
 import { expect, it } from 'vitest';
 import { board, open, rotateFixture, url } from './roomFixture';
 import { readPresetFile, writePresetFile } from '../rule-kit/presetFile';
@@ -18,6 +19,71 @@ const mark = (x: number, y: number, item = 'line') => ({ x, y, item, color: 'gre
 const sdk = (kind: string, data: ReturnType<typeof mark>[]): KitResult => ({
   kind, status: 'ok', solutions: '1', answerKind: 'full', engine: 'cspuz', elapsedMs: 1,
   raw: { board: { width: 2, height: 2, data } },
+});
+
+it('projects Army Ant paths by incidence and keeps movement separate from file adjacency', () => {
+  const { s, session, store, check } = board('armyants');
+  expect(url(open('armyants', true))).toMatch(/armyants\/5\/5\/7b4itene1i3h12k422g13k$/);
+  for (const invalid of ['0', '01', '4096', '1 ', '○']) expect(s.addNumber(number('a|b', invalid))).toBe('');
+  expect(s.addNumber(number('border / 1', '1'))).toBe('');
+  expect(s.addNumber(number('cell-1-1', '1'))).toBe('');
+  const first = s.addNumber(number('a|b','1'));
+  const second = s.addNumber(number('a','2'));
+  expect(first && second).toBeTruthy();
+  const wall = (edgeId: string) => ({ ...base, edgeId, lineTarget: 'wall' as const,
+    style: 'solid' as const, thickness: 'thick' as const });
+  expect(s.addLine(wall('border / 6'))).toBeTruthy();
+  const view = solverBoard(store.getState());
+  s.setActiveLayer('answer');
+  const move = s.addLine(path('a|b', 'cell-0-0'));
+  expect(move).toBeTruthy();
+  expect(check().complete).toBe(true);
+  expect(antArrivals({ ...store.getState(), referenceMode: 'topology' })).toEqual(new Map([['cell-0-0', 1]]));
+  const snapshot = store.getState().puzzle;
+  expect(snapshot.answer.numbers).toEqual({});
+  const { session: continued } = readPresetFile(JSON.parse(writePresetFile(session,'play')));
+  expect(continued.store.getState().puzzle).toEqual(snapshot);
+  expect(continued.store.getState().checkAnswer()?.complete).toBe(true);
+  s.setActiveLayer('problem');
+  const original = url(session);
+  expect(s.addLine(wall('border / 1'))).toBeTruthy();
+  expect(view.matches(store.getState())).toBe(false);
+  expect(check().errors.map(e => e.failcode)).toContain('antWalls');
+  s.undo();
+  expect(store.getState().puzzle).toEqual(snapshot);
+  store.setState({ topology: rotateFixture(s.topology!) });
+  expect(url(session)).not.toBe(original);
+  const stale = structuredClone(store.getState().topology!);
+  stale.edges.delete('border / 6');
+  store.setState({ topology: stale });
+  expect(() => url(session)).toThrow();
+  expect(antArrivals({ ...store.getState(), referenceMode: 'topology' })).toBeNull();
+});
+
+it('accepts stationary ants and keeps unnumbered origins editable without changing the clue', () => {
+  const { s, session, store, check } = board('armyants');
+  const ask = s.addNumber(number('a|b', '?'));
+  s.addNumber(number('cell-0-0','2'));
+  expect(url(session)).toMatch(/armyants\/2\/2\/00\.2h$/);
+  s.setActiveLayer('answer');
+  const rank = (cellId: string, value: string) => ({ ...number(cellId, value), layer: 'answer' as const });
+  expect(s.addNumber(rank('cell-0-0','1'))).toBe('');
+  expect(s.addNumber(rank('a|b','?'))).toBe('');
+  expect(check().errors.map(e => e.failcode)).toContain('antMissing');
+  const placed = s.addNumber(rank('a|b','1'));
+  expect(placed).toBeTruthy();
+  expect(check().complete).toBe(true);
+  const withRank = store.getState().puzzle;
+  s.setActiveLayer('problem');
+  s.updateNumber(ask,'1');
+  const fixed = store.getState().puzzle;
+  expect(fixed.answer.numbers).toEqual({});
+  expect(fixed.problem.numbers[ask].value).toBe('1');
+  expect(check().complete).toBe(true);
+  s.undo();
+  expect(store.getState().puzzle).toEqual(withRank);
+  s.redo();
+  expect(store.getState().puzzle).toEqual(fixed);
 });
 
 it('matches both sample encodings, including gray, zero and an open circle', () => {

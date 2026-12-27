@@ -26,6 +26,7 @@ import { resolveBoardPoint } from '../../utils/lineReferences';
 import { getCellCenter, getCellCorners, getCellIndexById } from '../../utils/gridUtils';
 import type { SurfaceElement, NumberElement, SymbolElement, Point } from '../../types';
 import type { TopologyVertex } from '../../utils/gridTopology';
+import { AntRank } from './AntRank';
 import { FireBends } from './FireBends';
 import { OverlayLines } from './OverlayLine';
 import { renderSymbol } from './symbols';
@@ -195,6 +196,10 @@ export const SolverLayer: React.FC = () => {
         corners = getCellCorners(index.row, index.col, grid);
       }
 
+      if (currentSchemaId === 'armyants' && num.position === 'center') {
+        elements.push(<AntRank key={num.id} point={center} size={cellSize} text={num.value} color={lineColor} />);
+        return;
+      }
       if (signs && num.position === 'center') {
         elements.push(<CellSign key={num.id} value={num.value} center={center} cellSize={cellSize} color={lineColor} />);
         return;
@@ -311,6 +316,12 @@ export const SolverLayer: React.FC = () => {
           {lines}
         </g>
       ) : lines}
+      {currentSchemaId === 'armyants' && <g className="ant-starts">
+        {Object.values(puzzle.problem.numbers).map(n => {
+          const point = resolveBoardPoint(n.cellId, 'cell', { grid, useTopology, topology })?.position;
+          return point && <AntRank key={n.id} start point={point} size={cellSize} text={n.value} color="#171717" />;
+        })}
+      </g>}
       {currentSchemaId === 'firewalk' && !isPartialResult &&
         <FireBends grid={grid} useTopology={useTopology} topology={topology}
           problem={puzzle.problem} answer={solverResult} color={lineColor} />}

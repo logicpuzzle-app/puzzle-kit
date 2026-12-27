@@ -1,5 +1,6 @@
 import { circleClues, type CirclePath } from '../helpers/circlePaths';
-import { onlyLoopFields } from '../helpers/roomLoopLayout';
+import type { LitsContext } from '../helpers/litsBorders';
+import { loopWalls, onlyLoopFields } from '../helpers/roomLoopLayout';
 import { slots } from '../../algorithms/slots.js';
 import { arrowCounts } from '../helpers/arrowCounts';
 import { cellPaths } from '../helpers/cellPaths';
@@ -7,7 +8,7 @@ import { blackCells, cellLabels, isBlackSurface, plainCellNumbers } from '../hel
 import { slitherlinkBoard } from '../helpers/slitherlinkBoard';
 import { cellSymbols } from '../helpers/validationQueries';
 import type { Checklist } from './core';
-import { checklist, numbers, report, type View } from './projection';
+import { cellReport, checklist, numbers, report, type View } from './projection';
 
 export function segments({ b, ctx, index }: View, double = false, edgeNotes = false) {
   const paths = cellPaths(ctx, b, double);
@@ -91,6 +92,25 @@ function circlePaths(pid: CirclePath): Checklist {
     const paths = segments(view, false, true);
     return labels && paths && { [pid]: { paths, labels: view.pairs(labels) } };
   });
+}
+
+function antMoves(view: View) {
+  const { problem, answer } = view.ctx.puzzle;
+  if (!onlyLoopFields(answer, ['lines', 'symbols', 'numbers']) || !plainCellNumbers(answer, 'answer') ||
+      Object.entries(answer.lines).some(([id, line]) => id !== line.id || line.layer !== 'answer' ||
+        line.isFree || line.directed || line.boundaryClue || line.lineTarget !== 'cell')) return null;
+  const given = circleClues('armyants', view.b, problem);
+  const entries = numbers(cellLabels(view.b, answer), /^[1-9]\d{0,3}$/);
+  const paths = segments(view, false, true);
+  const layout = loopWalls(view.ctx);
+  if (!given || !entries || !paths || !layout || entries.size !== Object.keys(answer.numbers).length) return null;
+  return { armyants: { paths, walls: view.groups(layout.sides), given: view.pairs(given), entries: view.pairs(entries) } };
+}
+
+export const armyants = checklist(antMoves);
+export function antArrivals(ctx: LitsContext) {
+  const result = cellReport(ctx, antMoves);
+  return result ? result.arrivals ?? new Map<string, number>() : null;
 }
 
 export const timebomb = circlePaths('timebomb');

@@ -24,6 +24,33 @@ const reply = (kind: string, width: number, height: number, data: ReturnType<typ
 const clue = (cellId: string, value: string) => ({ id: 'a|b', cellId, value, layer: 'problem' as const,
   position: 'center' as const, color: '#000', size: 'large' as const });
 
+it('requires each moved Army Ant rank and each edge exactly once, without guessing stationary ranks', () => {
+  const pid = 'armyants', p = createEmptyElements(), sites = solverSlots(grid);
+  p.numbers['a|b'] = clue(sites.cell(0, 0), '1');
+  expect(solverKitUrl(pid, grid, p)).toMatch(/armyants\/2\/1\/01g$/);
+  const end = (data: string) => mark(3, 1, { kind: 'text', data });
+  const stroke = mark(2, 1, 'line');
+  const solve = (data: ReturnType<typeof mark>[], kind = pid) => solverKitResult(pid, grid, p, reply(kind, 2, 1, data));
+  const full = solve([end('1'), stroke]);
+  expect(full.status).toBe('solved');
+  expect(Object.values(full.answer!.numbers)).toMatchObject([{ cellId: sites.cell(0,1), value: '1' }]);
+  const rest = mark(2, 1, 'cross');
+  expect(solve([rest]).answer!.numbers).toEqual({});
+  for (const data of [[stroke], [end('1')], [stroke,stroke], [end('2'),stroke], [end('0'),stroke],
+    [end('1'),end('1'),stroke], [end('1'),rest], [end('1'),{...stroke, x: 0}],
+    [stroke,{...end('1'),x:1}], [stroke,mark(3,1,'dot')]]) {
+    expect(() => solve(data)).toThrow(InvalidSolverOutput);
+  }
+  expect(() => solve([end('1'),stroke],'timebomb')).toThrow(InvalidSolverOutput);
+  p.numbers['a|b'].value = '?';
+  expect(solve([rest])).toMatchObject({ success: false, errorCode: 'manualAnt' });
+  expect(solve([end('1'), stroke]).status).toBe('solved');
+  const common = solverKitResult(pid, grid, p, { ...reply(pid, 2, 1, [stroke]), solutions: '2+', answerKind: 'common' });
+  expect(common.status).toBe('multiple');
+  expect(common.partialAnswer!.numbers).toEqual({});
+  expect(Object.values(common.partialAnswer!.lines)).toHaveLength(1);
+});
+
 it('projects the outside edges of a forest and checks every negative side report', () => {
   const pid = 'litherslink', problem = createEmptyElements(), sites = solverSlots(grid);
   problem.numbers['a|b'] = clue(sites.cell(0, 0), '2');

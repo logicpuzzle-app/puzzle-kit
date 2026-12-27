@@ -93,6 +93,14 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   direction between the ends. Zero is an exact count. An unnumbered
   circle imposes no turn count. Both use solver-kit's explicit line and
   cross reports for each neighboring pair on a fully solved board.
+  Army Ants validates every stroke component as a simple path from
+  exactly one start, with no shared squares or crossed borders. Rust
+  projects the printed rank to the destination for display. An untouched
+  ant stays at its start. Final groups use cell adjacency across borders.
+  Check the submitted ranks as a permutation in each group and check
+  adjacency of consecutive ranks. Every unnumbered ant needs an explicit
+  rank. Full solver-kit results must cover all internal edges and report
+  the rank of each moved ant. A missing stationary rank remains manual.
   Time Bomb uses an explicit countdown at each occupied cell returned by
   solver-kit. The SDK omits starts and rocks. On full boards each other
   cell must have one distance or a dot. Adjacent consecutive distances
