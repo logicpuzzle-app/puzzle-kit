@@ -4,6 +4,7 @@ fn input(values: &[i64], names: &[&str]) -> Input {
     Input {
         given: vec![],
         signs: false,
+        arrows: false,
         blocked: vec![],
         rooms: None,
         outside: None,
@@ -346,4 +347,110 @@ fn sign_grids_reject_unknown_answers_overwrites_and_invalid_partitions() {
     let mut unfinished = base();
     unfinished.entries.pop();
     assert!(!check(&g, unfinished).checks["valueComplete"].ok);
+}
+
+fn directions(written: &[i64], given: Labels, rooms: Vec<Cells>) -> Input {
+    let mut v = input(
+        written,
+        &["valueComplete", "valueRoomDirections", "valueGoal"],
+    );
+    v.arrows = true;
+    v.given = given;
+    v.rooms = Some(rooms);
+    v
+}
+
+#[test]
+fn arrows_follow_fixed_clues_and_accept_multiple_goals_per_room() {
+    let g = grid(2, 3);
+    let run = |values: &[i64]| {
+        check(
+            &g,
+            directions(
+                values,
+                vec![(0, 5), (2, 5), (1, -1), (3, 1)],
+                vec![vec![0, 1, 2, 3, 4, 5]],
+            ),
+        )
+    };
+    let off_board = run(&[0, 3, 0, 0, 2, 4]);
+    // Arrow down at the bottom edge is off the board.
+    assert!(!off_board.checks["valueGoal"].ok);
+    let good = check(
+        &g,
+        directions(
+            &[0, 3, 0, 1, 1, 1],
+            vec![(0, 5), (2, 5), (1, -1)],
+            vec![vec![0, 1, 2], vec![3], vec![4], vec![5]],
+        ),
+    );
+    assert!(good.checks.values().all(|v| v.ok));
+    let duplicate = run(&[0, 3, 0, 0, 3, 1]);
+    assert!(duplicate.checks["valueGoal"].ok);
+    assert!(!duplicate.checks["valueRoomDirections"].ok);
+    let missing = run(&[0, 0, 0, 0, 3, 1]);
+    assert!(!missing.checks["valueComplete"].ok);
+}
+
+#[test]
+fn goals_stop_paths_and_the_diagnostic_contains_only_the_cycle() {
+    let g = grid(1, 5);
+    let report = check(
+        &g,
+        directions(
+            &[0, 4, 4, 4, 3],
+            vec![(0, 5)],
+            g.all().map(|i| vec![i]).collect(),
+        ),
+    );
+    assert_eq!(report.checks["valueGoal"].elements, Some(vec![3, 4]));
+    let yes = check(
+        &g,
+        directions(
+            &[0, 3, 0, 4, 0],
+            vec![(0, 5), (2, 5), (4, 5)],
+            vec![g.all().collect()],
+        ),
+    );
+    assert!(yes.checks.values().all(|v| v.ok));
+    let w = 4096;
+    let long = grid(1, w);
+    let mut entries = vec![4; w];
+    entries[w - 1] = 0;
+    let v = check(
+        &long,
+        directions(
+            &entries,
+            vec![(w - 1, 5)],
+            long.all().map(|i| vec![i]).collect(),
+        ),
+    );
+    assert!(v.checks.values().all(|r| r.ok));
+}
+
+#[test]
+fn reject_malformed_goal_and_arrow_submissions() {
+    let g = grid(1, 2);
+    let make = || directions(&[4, 0], vec![(1, 5)], vec![vec![0, 1]]);
+    let rejects = |v| assert!(evaluate(&g, &mut Report::default(), v).is_none());
+    for value in [-1, 0, 5, 6] {
+        let mut v = make();
+        v.entries[0].1 = value;
+        rejects(v);
+    }
+    let mut v = make();
+    v.given.push((0, 4));
+    rejects(v);
+    let mut v = make();
+    v.given[0].1 = 6;
+    rejects(v);
+    let mut v = make();
+    v.rooms = None;
+    rejects(v);
+    let mut v = make();
+    v.signs = true;
+    rejects(v);
+    let mut v = make();
+    v.blocked.push(0);
+    rejects(v);
 }

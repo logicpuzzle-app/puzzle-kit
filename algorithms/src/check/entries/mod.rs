@@ -15,6 +15,8 @@ pub(super) struct Input {
     entries: Labels,
     #[serde(default)]
     signs: bool,
+    #[serde(default)]
+    arrows: bool,
     blocked: Cells,
     rooms: Option<Vec<Cells>>,
     // Top, right, bottom, left. Each side keeps its natural index direction.
@@ -35,8 +37,9 @@ pub(super) fn evaluate(g: &Grid, report: &mut Report, input: Input) -> Option<()
     if g.len() != g.h * g.w {
         return None;
     }
-    if input.signs
-        && (input.rooms.is_none()
+    if (input.signs || input.arrows)
+        && (input.signs && input.arrows
+            || input.rooms.is_none()
             || !input.blocked.is_empty()
             || input.outside.is_some()
             || input.dots.is_some()
@@ -54,6 +57,12 @@ pub(super) fn evaluate(g: &Grid, report: &mut Report, input: Input) -> Option<()
         if input.signs
             && (given[i].is_some_and(|n| n != UNKNOWN && !(1..=3).contains(&n))
                 || values[i].is_some_and(|n| !(1..=3).contains(&n)))
+        {
+            return None;
+        }
+        if input.arrows
+            && (given[i].is_some_and(|n| n != UNKNOWN && !(1..=5).contains(&n))
+                || values[i].is_some_and(|n| !(1..=4).contains(&n)))
         {
             return None;
         }
@@ -111,7 +120,7 @@ pub(super) fn evaluate(g: &Grid, report: &mut Report, input: Input) -> Option<()
         })
     });
     if let Some(rooms) = input.rooms {
-        p.rooms(&mut c, &rooms, input.signs)?;
+        p.rooms(&mut c, &rooms, input.signs, input.arrows)?;
     }
     if let Some(outside) = input.outside {
         p.perimeter(&mut c, input.rim.unwrap_or_default(), &outside)?;
@@ -228,11 +237,65 @@ impl Numbers<'_> {
         });
     }
 
-    fn rooms(&self, c: &mut Checks<'_>, rooms: &[Cells], signs: bool) -> Option<()> {
+    // Each supplied arrow has one successor. Follow it until it reaches
+    // a goal, a known suffix, an unfinished cell or the current chain.
+    // Completion is checked separately. No directions are inferred.
+    fn goal_routes(&self) -> Violation {
+        let mut done = vec![false; self.g.len()];
+        let mut position = vec![None; self.g.len()];
+        let mut chain = Vec::new();
+        for i in self.g.all() {
+            if done[i] {
+                continue;
+            }
+            let mut here = i;
+            while !done[here] {
+                if let Some(at) = position[here] {
+                    return Some(chain[at..].to_vec());
+                }
+                position[here] = Some(chain.len());
+                chain.push(here);
+                match self.values[here] {
+                    None | Some(5) => break,
+                    Some(n) => {
+                        let Some(next) = self.g.step(here, DIRS[n as usize - 1]) else {
+                            return Some(vec![here]);
+                        };
+                        here = next;
+                    }
+                }
+            }
+            for cell in chain.drain(..) {
+                done[cell] = true;
+            }
+        }
+        None
+    }
+
+    fn room_directions(&self, rooms: &[Cells]) -> Violation {
+        for room in rooms {
+            let mut slots = [None; 4];
+            for &i in room {
+                if let Some(n @ 1..=4) = self.values[i]
+                    && let Some(other) = slots[n as usize - 1].replace(i)
+                {
+                    return Some(vec![other, i]);
+                }
+            }
+        }
+        None
+    }
+
+    fn rooms(&self, c: &mut Checks<'_>, rooms: &[Cells], signs: bool, arrows: bool) -> Option<()> {
         let g = self.g;
         let owner = g.owners(rooms)?;
         if groups(&g.adj, g.all(), |i, j| owner[i] == owner[j]).len() != rooms.len() {
             return None;
+        }
+        if arrows {
+            c.check("valueRoomDirections", || self.room_directions(rooms));
+            c.check("valueGoal", || self.goal_routes());
+            return Some(());
         }
         if signs {
             self.signs(c, rooms, &owner);
