@@ -3,15 +3,13 @@ import { loadPuzzleData, readPuzzleById } from '../components/toolbar/menu/impor
 import type { usePuzzleStoreApi } from '../store/puzzleStoreContext';
 import type { PuzzleStore } from '../store/slices/types';
 import { puzzleTab } from '../utils/puzzleTab';
-import { loadAutoSave, parseShareUrl } from '../utils/serialization';
+import { draftFields } from '../store/puzzleSession';
+import { currentDraftKey } from '../utils/autoSaveStorage';
+import { loadAutoSave, loadLargeAutoSave, parseShareUrl } from '../utils/serialization';
 
 type Store = ReturnType<typeof usePuzzleStoreApi>;
 type Failure = 'load' | 'save' | null;
-const documentFields = [
-  'grid', 'puzzle', 'topology', 'useTopology', 'topologyPreset', 'topologyIntensity',
-  'currentSchemaId', 'currentInputMode', 'validationOverrides', 'highlightOverrides',
-  'showConstraintLayer', 'savedInputModes', 'showProblemLayer', 'showAnswerLayer',
-] as const satisfies readonly (keyof PuzzleStore)[];
+const documentFields = [...draftFields, 'showProblemLayer', 'showAnswerLayer'] as const satisfies readonly (keyof PuzzleStore)[];
 
 function createSession(store: Store, editor: boolean) {
   let tab: ReturnType<typeof puzzleTab>;
@@ -67,7 +65,17 @@ function createSession(store: Store, editor: boolean) {
       } else {
         // Keep the existing initial board on a fresh visit. Never write back
         // to its autosave or fall back to it after a failed link/draft read.
-        const saved = loadAutoSave();
+        const key = currentDraftKey();
+        const previous = store.getState();
+        const saved = key ? await loadLargeAutoSave(key) : loadAutoSave();
+        if (key) {
+          if (!notify || !tab.current()) return;
+          const current = store.getState();
+          if (documentFields.some(field => previous[field] !== current[field])) {
+            report('load');
+            return;
+          }
+        }
         if (saved) loadPuzzleData(store, saved);
       }
       ready = true;
