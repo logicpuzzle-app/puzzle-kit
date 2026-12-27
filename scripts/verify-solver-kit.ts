@@ -1,4 +1,5 @@
 import { roomArrows, roomDirection, sampleDirection } from '../src/constraints/helpers/roomDirections';
+import { arrowPuzzles } from '../src/constraints/schemas/arrowClues';
 import { numberedLineById, numberedLines } from '../src/constraints/schemas/numberedLines';
 import { tileById, tilePuzzles } from '../src/constraints/schemas/tilePuzzles';
 import { tileOptions } from '../src/constraints/helpers/answerTiles';
@@ -51,6 +52,7 @@ const { dir, version, runtime } = loadManifest('engine');
 const base = createPuzzleStore().useStore.getState().grid;
 const directions = new Map([['up', 1], ['down', 2], ['left', 3], ['right', 4]] as const);
 const sources = [
+  ...arrowPuzzles.map(({ genre, pid }) => [genre, pid] as const),
   ...numberedLines.map(({ genre, pid }) => [genre, pid] as const),
   ...tilePuzzles.map(({ genre, pid }) => [genre, pid] as const),
   ...terrainLoops.map(({ genre, pid }) => [genre, pid] as const),
@@ -141,7 +143,9 @@ function fixture(sample: Sample, pid: string) {
         symbolType: value === 'white' ? 'circle-empty' : 'circle-filled' };
     } else {
       const number = { ...common, position: 'center' as const, size: 'medium' as const };
-      if (genre === 'yajilin' || genre === 'tetro-chain-y' || genre === 'yajisan-kazusan') {
+      if (genre === 'hebi-ichigo' && value === 'wall') {
+        problem.numbers[common.id] = { ...number, value: '?', direction: 0 };
+      } else if (genre === 'hotaru-beam' || genre === 'hebi-ichigo' || genre === 'yajilin' || genre === 'tetro-chain-y' || genre === 'yajisan-kazusan') {
         const [name, count] = String(value).split(':');
         const direction = directions.get(name as Parameters<typeof directions.get>[0]);
         assert(direction && /^\d+$/.test(count));
@@ -235,19 +239,20 @@ afterAll(async () => {
   assert.deepEqual(errors, []);
 }, 60_000);
 
-function viaSDK(url: string) {
-  return page.evaluate(async input => {
+function viaSDK(url: string, deadline = 30_000) {
+  return page.evaluate(async ({ input, timeout }) => {
     const { solve } = window as unknown as {
       solve(text: string, options: { threads: number; signal: AbortSignal }): Promise<KitResult>;
     };
-    return solve(input, { threads: 1, signal: AbortSignal.timeout(30_000) });
-  }, url);
+    return solve(input, { threads: 1, signal: AbortSignal.timeout(timeout) });
+  }, { input: url, timeout: deadline });
 }
 
 // On large boards these SDK searches may exceed the interactive deadline.
 // Build every request even in the fast run. Count timeouts separately from solutions.
 const slowWalks = new Set(['firewalk', 'forestwalk', 'morningwalk', 'waterwalk']);
 const includeSlow = process.env.RULE_KIT_SLOW_WALKS === '1';
+const extended = process.env.RULE_KIT_EXTENDED === '1';
 
 async function verify(pid: string, samples: Sample[], manifest = version) {
   const failures: string[] = [];
@@ -268,8 +273,10 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
         deferred.push(index + 1);
         continue;
       }
-      const result = await viaSDK(url);
-      if (largeWalk && result.status === 'aborted' && result.elapsedMs >= 30_000) {
+      const mayTimeOut = largeWalk || pid === 'firefly';
+      const deadline = mayTimeOut && extended ? 120_000 : 30_000;
+      const result = await viaSDK(url, deadline);
+      if (mayTimeOut && result.status === 'aborted' && result.elapsedMs >= deadline) {
         timedOut.push(index + 1);
         continue;
       }
@@ -314,9 +321,9 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
       // An independent negative control for each unique SDK solution.
       // A single flipped free cell must break at least one checked rule.
       const entry = entryById.get(pid);
-      const strokes = numberedLineById.has(pid) || divisionById.has(pid) || roomLoopById.has(pid) || terrainById.has(pid);
+      const strokes = pid === 'firefly' || numberedLineById.has(pid) || divisionById.has(pid) || roomLoopById.has(pid) || terrainById.has(pid);
       const tile = tileById.get(pid);
-      if (coloringById.has(pid) || entry || tile || strokes) {
+      if (coloringById.has(pid) || entry || tile || strokes || pid === 'hebiichigo') {
         if (pid === 'lapaz') {
           const changed = structuredClone(answer.answer);
           const [first] = Object.keys(changed.surfaces);
@@ -347,6 +354,10 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
             assert(id);
             delete edited.lines[id];
           }
+        } else if (pid === 'hebiichigo') {
+          const n = Object.values(edited.numbers)[0];
+          assert(n);
+          delete edited.numbers[n.id];
         } else if (entry) {
           const n = Object.values(edited.numbers)[0];
           if (n && entry.clue === 'directions') {
@@ -398,7 +409,7 @@ it.each(sources)('checks %s examples against the %s preset via solver-kit', asyn
     ? examples.filter(s => (s.pieceSize ?? 5) === (pid === 'fourcells' || pid === 'tetrominous' ? 4 : 5)) : examples;
   assert(selected.length > 0);
   await verify(pid, selected);
-}, includeSlow ? 1_800_000 : 600_000);
+}, includeSlow || extended ? 1_800_000 : 600_000);
 
 const hasTapa = existsSync(join(process.env.RULE_KIT_TAPA_DIR ?? 'public/rule-tapa', 'manifest.json'));
 it.skipIf(!hasTapa)('checks standard square Tapa examples via solver-kit', async () => {

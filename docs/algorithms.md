@@ -93,6 +93,15 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   direction between the ends. Zero is an exact count. An unnumbered
   circle imposes no turn count. Both use solver-kit's explicit line and
   cross reports for each neighboring pair on a fully solved board.
+  Firefly checks the submitted edges from each dot to the next firefly,
+  including returns to the source. Every beam edge must be used once.
+  The SDK places these edges at even/odd or odd/even wall coordinates.
+  Hebi-Ichigo uses connected groups of written digits and scans straight
+  lines from numbered arrows and snake heads. Only a complete arrow and
+  digit form a sight clue. Full SDK results need one digit or dot per
+  white cell. Both validate the proposed answer with the same WASM checks
+  used in manual play. Set `RULE_KIT_EXTENDED=1` for 120-second attempts
+  on Firefly and enabled large walk samples in `verify-solver-kit.ts`.
   Army Ants validates every stroke component as a simple path from
   exactly one start, with no shared squares or crossed borders. Rust
   projects the printed rank to the destination for display. An untouched

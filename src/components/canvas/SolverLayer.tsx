@@ -26,6 +26,7 @@ import { resolveBoardPoint } from '../../utils/lineReferences';
 import { getCellCenter, getCellCorners, getCellIndexById } from '../../utils/gridUtils';
 import type { SurfaceElement, NumberElement, SymbolElement, Point } from '../../types';
 import type { TopologyVertex } from '../../utils/gridTopology';
+import { ArrowSite } from './ArrowSite';
 import { AntRank } from './AntRank';
 import { FireBends } from './FireBends';
 import { OverlayLines } from './OverlayLine';
@@ -316,6 +317,13 @@ export const SolverLayer: React.FC = () => {
           {lines}
         </g>
       ) : lines}
+      {currentSchemaId === 'firefly' && <g className="beam-ends">
+        {Object.values(puzzle.problem.numbers).map(n => {
+          const point = resolveBoardPoint(n.cellId, 'cell', { grid, useTopology, topology })?.position;
+          return point && <ArrowSite key={n.id} pid="firefly" point={point} size={cellSize}
+            value={n.value} direction={n.direction} />;
+        })}
+      </g>}
       {currentSchemaId === 'armyants' && <g className="ant-starts">
         {Object.values(puzzle.problem.numbers).map(n => {
           const point = resolveBoardPoint(n.cellId, 'cell', { grid, useTopology, topology })?.position;
