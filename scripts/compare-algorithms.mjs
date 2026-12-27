@@ -30,7 +30,7 @@ function client(bytes) {
     values.forEach((v, i) => view.setFloat64(8 * i, v, true));
     const out = grid(kind, x, y, radius);
     if (!out) { assert.equal(length(), 0); return null; }
-    assert(length() % 8 === 0 && length() <= ((kind >= 30 && kind <= 32 || kind === 39 || kind === 40) ? 16*1024*1024 : kind === 35 || kind === 36 ? 96 : 64));
+    assert(length() % 8 === 0 && length() <= ((kind >= 30 && kind <= 32 || kind >= 39 && kind <= 45) ? 16*1024*1024 : kind === 35 || kind === 36 ? 96 : 64));
     const data = new DataView(memory.buffer, out, length());
     return Array.from({ length: length() / 8 }, (_, i) => data.getFloat64(i * 8, true));
   };
@@ -128,6 +128,29 @@ export function compareModules(embedded, rebuilt) {
     sample([], 40, 0, 0, size, [1,0,pad,0,0,0,0,0]);
     sample(null, 40, 0, 0, 0, cairo);
     sample(null, 40, 0, 0, size, [210,210,pad,0,0,0,0,0]);
+    const altitude = Math.sqrt(3) / 2 * size;
+    const empty = [0,0,0,0,0,0,0,0];
+    sample([altitude,size,1],46,i,i,size,empty);
+    sample([altitude,size,0],46,-i,i+1,size,empty);
+    sample([i+1,i*(i+1)/2],47,0,i,0,empty);
+    sample(null,47,0,-i,0,empty);
+    for (const kind of [41,42,43,44,45]) {
+      const n = kind === 41 ? 64 : 3;
+      const stride = kind < 43 ? 14 : 8;
+      const strip = shipped.grid(kind, -1, 0, n, rect);
+      assert.equal(strip.length, n*stride);
+      assert(strip.every(Number.isFinite));
+      sample(strip,kind,-1,0,n);
+      sample(strip.slice(stride,2*stride),kind,0,0,1);
+      sample([0,0],kind-30,strip[stride],strip[stride+1]);
+      sample(null,kind,0,0,65);
+      const frame = shipped.grid(kind + 7, 0, 0, 0, rect);
+      assert.equal(frame.length, kind === 45 ? 6 : 4);
+      sample(frame,kind + 7,0,0);
+      sample(null,kind + 7,0,1);
+    }
+    sample(null,46,0,0,0,empty);
+    sample(null,41,0,0,1,empty);
     const hexFields = [4,3,0,3,3,0,0,0];
     const width = Math.sqrt(3)*size;
     sample([0,1],33,width/2,1.5*size,size,hexFields);

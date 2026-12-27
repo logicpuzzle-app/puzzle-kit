@@ -2,6 +2,8 @@
 //! exclude the margins. Each shape has its own spacing and row offsets.
 //! No entity IDs or annotation keys cross this boundary.
 
+mod drawing;
+
 #[derive(Clone, Copy)]
 struct Rect {
     rows: f64,
@@ -289,6 +291,9 @@ pub fn grid_sample(kind: u32, at: [f64; 2], radius: f64, data: &[u8]) -> Option<
     if kind == 40 {
         return crate::cairo::faces(radius, fields);
     }
+    if (41..=52).contains(&kind) {
+        return drawing::query(kind, at, radius, fields);
+    }
     let g = Rect::new(fields)?;
     let (h, w) = g.extent();
     if kind == 4 {
@@ -492,6 +497,97 @@ mod tests {
             let corner = sample(kind, size[0] - RECT[3], size[1] - RECT[3], 0.).unwrap();
             assert_eq!(corner, size);
         }
+    }
+
+    #[test]
+    fn drawn_centers_hit_the_same_logical_cell_after_margin_and_phase_changes() {
+        for kind in 41..=45 {
+            let stride = if kind < 43 { 14 } else { 8 };
+            for row in 0..2 {
+                let cols = if kind == 45 { row + 1 } else { 3 };
+                let batch = sample(kind, 0., row as f64, cols as f64).unwrap();
+                for col in 0..cols {
+                    let cell = &batch[col * stride..(col + 1) * stride];
+                    assert_eq!(cell, sample(kind, col as f64, row as f64, 1.).unwrap());
+                    assert_eq!(
+                        sample(kind - 30, cell[0], cell[1], 0.),
+                        Some(vec![row as f64, col as f64])
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn editor_frames_cover_only_drawn_cells_including_stagger_and_ignoring_pyramid_margins() {
+        let g = [1., 1., 10., 5., 1., 2., 3., 1.];
+        let frame = |kind| grid_sample(kind, [0., 0.], 0., &pack(&g)).unwrap();
+        assert!(frame(48)[0] > frame(49)[0]);
+        assert_eq!(frame(48)[1], 10.5);
+        assert_eq!(frame(48)[3], 14.);
+        assert_eq!(frame(50), frame(51));
+        assert_eq!(frame(50)[2], 14.);
+        let p = frame(52);
+        assert_eq!(p[..3], [10., 1., 19.]);
+        assert_eq!(p[4], 1.);
+        assert_eq!(p[3], p[5]);
+        assert_eq!(sample(52, 0., 0., 0.).unwrap()[0], 15.);
+        assert_eq!(sample(52, 1., 0., 0.), None);
+        assert_eq!(sample(49, 0., 0., 1.), None);
+        let huge = [1e6, 1e6, 40., 20., 0., 0., 0., 0.];
+        assert_eq!(
+            grid_sample(48, [0., 0.], 0., &pack(&huge)).unwrap()[3],
+            30_000_014.
+        );
+    }
+
+    #[test]
+    fn drawing_preserves_vertex_order_and_pyramid_half_height() {
+        let root = 3_f64.sqrt();
+        let hex = sample(41, -1., -1., 1.).unwrap();
+        assert_eq!(&hex[..2], &[5. + 2.5 * root, 10.]);
+        assert!(hex[2] > hex[0] && hex[3] > hex[1]);
+        assert_eq!(hex[5], 15.);
+        assert_eq!(hex[11], 5.);
+        let up = sample(43, 0., 0., 1.).unwrap();
+        let down = sample(44, 0., 0., 1.).unwrap();
+        assert!(up[1] > down[1]);
+        assert_eq!(up[2], 15.);
+        assert_eq!(down[2], 10.);
+        let p = sample(45, 0., 0., 1.).unwrap();
+        assert_eq!(&p[2..6], &[10., 5., 20., 5.]);
+        assert_eq!(p[0], 15.);
+        assert_eq!(p[1], 5. + root * 2.5);
+    }
+
+    #[test]
+    fn editor_size_direction_and_pyramid_counts_are_explicit() {
+        let z = pack(&[0.; 8]);
+        for (x, y, up) in [(0., 0., 1.), (1., 0., 0.), (-1., 1., 1.)] {
+            assert_eq!(
+                grid_sample(46, [x, y], 40., &z),
+                Some(vec![3_f64.sqrt() * 20., 40., up])
+            );
+        }
+        assert_eq!(grid_sample(47, [0., 0.], 0., &z), Some(vec![1., 0.]));
+        assert_eq!(grid_sample(47, [0., 10.], 0., &z), Some(vec![11., 55.]));
+        assert_eq!(grid_sample(47, [0., 1e9], 0., &z), None);
+        assert_eq!(grid_sample(46, [0., 1.], 0., &z), None);
+        assert_eq!(grid_sample(46, [0., 1.], f64::INFINITY, &z), None);
+    }
+
+    #[test]
+    fn drawing_queries_reject_overflow_and_unbounded_or_fractional_batches() {
+        assert_eq!(sample(41, 0., 0., 64.).unwrap().len(), 14 * 64);
+        for n in [0., 1.5, 65., f64::INFINITY] {
+            assert_eq!(sample(45, 0., 0., n), None);
+        }
+        assert_eq!(sample(42, 0.5, 0., 1.), None);
+        assert_eq!(sample(42, 0., -0.5, 1.), None);
+        assert_eq!(sample(44, i32::MAX as f64, 0., 2.), None);
+        assert_eq!(sample(46, 0., 0., 1.), None);
+        let big = [1., 1., f64::MAX, 0., 0., 0., 0., 0.];
+        assert_eq!(grid_sample(43, [4., 0.], 1., &pack(&big)), None);
     }
 
     #[test]
