@@ -1618,6 +1618,40 @@ for (const [pid, rule, label, remove, manual] of [
   });
 }
 
+test('Yajisan-Sokoban keeps the arrow, cover, box and forbidden mark on one cell across reloads', async ({ page,isMobile }) => {
+  await presetEditor(page,'rule-0490');
+  const { board } = (await save(page)).data;
+  const [id, box] = Object.entries(board.state.problem.numbers).find(([,n]) => n.value === 'box')!;
+  const center = new Map(board.topologySettings.topology.cells).get(box.cellId)!.center;
+  const boxes = page.locator('#puzzle-canvas [data-box="start"]');
+  await expect(boxes).toHaveCount(6);
+  await button(page,'Number').click();
+  await tap(page,isMobile,center);
+  await button(page,'Left').click();
+  await button(page,'Must cover').click();
+  const clue = async () => (await save(page)).data.board.state.problem.numbers[id];
+  expect(await clue()).toMatchObject({ cellId:box.cellId, value:'∞', direction:3 });
+  if (isMobile) await button(page,'2').click();
+  else await page.keyboard.press('2');
+  expect(await clue()).toMatchObject({ value:'2', direction:3 });
+  await button(page,'Box').click();
+  expect(await clue()).toMatchObject({ value:'box', direction:0 });
+  await expect(boxes).toHaveCount(6);
+  await button(page,'Forbidden square').click();
+  await page.getByTitle('Undo', { exact:true }).first().click();
+  await expect(boxes).toHaveCount(6);
+  await page.getByTitle('Redo', { exact:true }).first().click();
+  await expect(boxes).toHaveCount(5);
+  const changed = await save(page);
+  expect(changed.data.board.state.problem.numbers[id]).toMatchObject({ cellId:box.cellId, value:'wall', direction:0 });
+  await button(page,'Solve').click();
+  await expect(page.getByRole('status').filter({hasText:'For boards with forbidden squares'})).toBeVisible();
+  await expect(page.locator('#puzzle-canvas .solver-layer')).toHaveCount(0);
+  await button(page,'Back to rules').click();
+  await open(page,changed.buffer);
+  expect((await save(page)).data.board.state).toEqual(changed.data.board.state);
+});
+
 test('Building Walk edits floors at S and G and restores the floor limit', async ({ page, isMobile }) => {
   await presetEditor(page, 'rule-0385');
   const { board } = (await save(page)).data;

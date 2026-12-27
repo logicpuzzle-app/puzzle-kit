@@ -128,3 +128,73 @@ it('maps snake digits and explicit empty cells while rejecting stale or incomple
   const common = run({ ...sdk('hebiichigo',[reports[0]],5), answerKind: 'common', solutions: '2+' });
   expect(Object.keys(common.partialAnswer!.numbers)).toHaveLength(1);
 });
+
+it('moves a box only onto its destination, with an uncovered count and a forbidden square', () => {
+  const { s, session, store, check } = board('yajisoko');
+  expect(url(open('yajisoko',true))).toMatch(/yajisoko\/6\/6\/-13d-22-12-12\./);
+  for (const invalid of ['box','wall']) expect(s.addNumber(clue('a|b',invalid,1))).toBe('');
+  for (const invalid of ['01','4096','∞','2']) expect(s.addNumber(clue('a|b',invalid,0))).toBe('');
+  for (const stale of ['border / 6','cell-1-1','a|b ']) expect(s.addNumber(clue(stale,'box',0))).toBe('');
+  const id = s.addNumber(clue('a|b','box',0));
+  s.updateNumber(id,'∞');
+  expect(store.getState().puzzle.problem.numbers[id].value).toBe('box');
+  const arrow = s.addNumber(clue('cell-0-0','∞',4));
+  s.addNumber(clue('a','1',1));
+  expect(url(session)).toMatch(/yajisoko\/2\/2\/\.-18g-10$/);
+  const view = solverBoard(store.getState());
+  s.addNumber(clue('A','wall',0));
+  expect(view.matches(store.getState())).toBe(false);
+  expect(() => url(session)).toThrow(UnsupportedSolverInput);
+  expect(() => url(session)).toThrow(/forbidden squares/);
+  s.setActiveLayer('answer');
+  expect(check().errors.map(e => e.failcode)).toContain('boxCover');
+  expect(s.addLine({ ...path('a|b','cell-0-0'), fromType:'vertex' })).toBe('');
+  expect(s.addLine(path('a|b','A'))).toBeTruthy();
+  expect(check().errors.map(e => e.failcode)).toContain('boxForbidden');
+  s.undo();
+  const line = s.addLine(path('a|b','cell-0-0'));
+  expect(line).toBeTruthy();
+  expect(check().complete).toBe(true);
+  const snapshot = store.getState().puzzle;
+  const loaded = readPresetFile(JSON.parse(writePresetFile(session,'play'))).session;
+  expect(loaded.store.getState().puzzle).toEqual(snapshot);
+  expect(loaded.store.getState().checkAnswer()?.complete).toBe(true);
+  for (const patch of [{ to:'cell-1-1' },{ fromType:'vertex' },{ directed:true }]) {
+    const bad = structuredClone(snapshot);
+    Object.assign(bad.answer.lines[line],patch);
+    expect(check(bad).complete).toBe(false);
+  }
+  s.setActiveLayer('problem');
+  writeCountArrow(store.getState(),'cell-0-0','wall');
+  expect(store.getState().puzzle.problem.numbers[arrow]).toMatchObject({direction:0,value:'wall'});
+  expect(check().errors.map(e => e.failcode)).toContain('boxForbidden');
+  writeCountArrow(store.getState(),'cell-0-0',undefined,3);
+  expect(store.getState().puzzle.problem.numbers[arrow]).toMatchObject({direction:3,value:'?'});
+  s.undo();
+  s.undo();
+  expect(store.getState().puzzle).toEqual(snapshot);
+  s.redo();
+  s.undo();
+  store.setState({ topology:rotateFixture(s.topology!) });
+  expect(store.getState().checkAnswer()?.errors.map(e => e.failcode)).toContain('boxCount');
+});
+
+it('distinguishes a stationary box from a missing edge and rejects a false full answer', () => {
+  const { s, store, session, check } = board('yajisoko');
+  s.addNumber(clue('a|b','box',0));
+  s.addNumber(clue('cell-0-0','1',3));
+  s.addNumber(clue('A','?',4));
+  expect(url(session)).toMatch(/yajisoko\/2\/2\/\.-12ag$/);
+  expect(check().complete).toBe(true);
+  const view = solverBoard(store.getState());
+  const read = (r:KitResult) => solverKitResult('yajisoko',view.grid,view.problem,r);
+  const marks = [[1,2],[2,1],[2,3],[3,2]].map(([x,y]) => mark(x,y,'cross'));
+  expect(read(sdk('yajisoko',marks)).answer?.lines).toEqual({});
+  for (const item of [undefined,marks[1],mark(1,2,'line'),mark(1,2,'boldWall'),mark(1,0,'cross'),mark(1,1,'dot')]) {
+    const wrong = item ? [item,...marks.slice(1)] : marks.slice(1);
+    expect(() => read(sdk('yajisoko',wrong))).toThrow(InvalidSolverOutput);
+  }
+  const common = read({ ...sdk('yajisoko',[mark(2,1,'line')]), answerKind:'common', solutions:'2+' });
+  expect(common.status).toBe('multiple');
+  expect(Object.keys(common.partialAnswer!.lines)).toHaveLength(1);
+});
