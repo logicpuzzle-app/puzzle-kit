@@ -393,6 +393,11 @@ export function compareModules(embedded, rebuilt) {
     check({ validate: { board, rules: { pencils: {
       paths, tips: [[1,mask % 4 + 1],[4,4]], labels: [[0,mask % 3 - 1]], borders: [[0,3]],
     } } } });
+    const bank = mask & 64 ? ['##', '#'] : ['##/#.'];
+    check({ pieceBank: [...bank, '.../.#./.##'] });
+    check({ validate: { board, rules: { statuepark: {
+      black: [0,1,2,3,4,5].filter(i => mask & (1 << i)), bank,
+    } } } });
     check({ validate: { board, rules: { evolmino: {
       black: [0,1,2,3,4,5].filter(i => mask & (1 << i)), blocked: [],
       arrows: mask & 64 ? [[2,1],[1,0]] : [[1,2],[0,1]],

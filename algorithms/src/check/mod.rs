@@ -1,6 +1,7 @@
 //! Built-in checklist rules. A family is evaluated once per request. The
 //! host applies the schema's order, enabled flags, localized failcodes and
 //! optional third-party checks. None always means unavailable.
+pub(crate) mod bank;
 mod coloring;
 mod digits;
 mod divisions;
@@ -291,6 +292,7 @@ enum Family {
     Slalom(paths::slalom::Input),
     Balloon(paths::balloon::Input),
     Pencils(paths::pencils::Input),
+    Statuepark(bank::Input),
     Evolmino(growth::Input),
     Shugaku(school::Input),
     Kouchoku(kouchoku::Input),
@@ -470,6 +472,7 @@ pub(crate) fn validate(input: Request) -> Option<Report> {
         Slalom(input) => paths::slalom::evaluate(g, r, input)?,
         Balloon(input) => paths::balloon::evaluate(g, r, input)?,
         Pencils(input) => paths::pencils::evaluate(g, r, input)?,
+        Statuepark(input) => bank::evaluate(g, r, input)?,
         Evolmino(input) => growth::evaluate(g, r, input)?,
         Shugaku(input) => school::evaluate(g, r, input)?,
         Kouchoku(input) => kouchoku::evaluate(g, r, input)?,
