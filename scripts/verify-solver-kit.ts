@@ -1,3 +1,4 @@
+import { roomArrows, roomDirection, sampleDirection } from '../src/constraints/helpers/roomDirections';
 import { numberedLineById, numberedLines } from '../src/constraints/schemas/numberedLines';
 import { tileById, tilePuzzles } from '../src/constraints/schemas/tilePuzzles';
 import { tileOptions } from '../src/constraints/helpers/answerTiles';
@@ -96,6 +97,8 @@ function fixture(sample: Sample, pid: string) {
       const { gray, number } = chocolateClue(value);
       if (gray) problem.surfaces[common.id] = { ...common, color: grayClueColor };
       if (number) problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: number };
+    } else if (genre === 'roma') {
+      problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: sampleDirection(value) };
     } else if (division || genre === 'tontonbeya') {
       problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: divisionMark(value, division?.clue ?? 'sign') };
     } else if (genre === 'moon-or-sun') {
@@ -346,7 +349,11 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
           }
         } else if (entry) {
           const n = Object.values(edited.numbers)[0];
-          if (n && entry.clue === 'signs') {
+          if (n && entry.clue === 'directions') {
+            const direction = roomDirection(n.value);
+            assert(direction >= 1 && direction <= 4);
+            n.value = roomArrows[direction % 4];
+          } else if (n && entry.clue === 'signs') {
             assert(roomSign(n.value));
             n.value = pairedSigns[roomSign(n.value) % pairedSigns.length];
           } else if (n && entry.clue === 'abc') {

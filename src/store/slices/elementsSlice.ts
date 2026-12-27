@@ -328,8 +328,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   };
   const fixedNumber = (id: string) => {
     const { currentSchemaId, puzzle } = get();
+    const directions = entryProfile(currentSchemaId) === 'directions';
     return fixedCell(id, true) || (locksGivens(currentSchemaId) &&
-      Object.values(puzzle.problem.numbers).some(n => n.cellId === id && n.position === 'center'));
+      Object.values(puzzle.problem.numbers).some(n => n.cellId === id && n.position === 'center' &&
+        !(directions && n.value === '?')));
   };
 
   return {
@@ -874,7 +876,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         element.angle !== undefined || element.candidates)) return '';
     if ((tilePuzzle() || division || terrainProfile(get().currentSchemaId) === 'reflect') && (element.layer !== 'problem' || !domain || !liveCell(element.cellId) ||
         element.direction !== undefined || element.angle !== undefined || element.candidates)) return '';
-    if (entry === 'signs' && (element.direction !== undefined || element.angle !== undefined ||
+    if ((entry === 'signs' || entry === 'directions') && (element.direction !== undefined || element.angle !== undefined ||
         element.candidates || element.sightOrder !== undefined)) return '';
     if (entry && (!domain || element.direction || element.angle || !liveCell(element.cellId))) return '';
     if (fill && (element.layer !== 'problem' || !domain || element.angle != null || !liveCell(element.cellId) ||
@@ -928,7 +930,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
     if (entry) {
       const action = createAddNumberAction(fullElement);
-      if (layer === 'problem') placeClue(element.cellId, action, true);
+      if (layer === 'problem') placeClue(element.cellId, action, entry !== 'directions' || element.value !== '?');
       else entryAnswer(element.cellId, action);
       return id;
     }
@@ -1077,6 +1079,12 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       const appearanceChanged = updatedElement.color !== element.color || updatedElement.size !== element.size ||
         updatedElement.clueShade !== element.clueShade || updatedElement.direction !== element.direction;
       if (element.value === value && !appearanceChanged) return;
+      if (layer === 'problem' && entryProfile(state.currentSchemaId) === 'directions') {
+        // A question is editable in play. Turning it into a printed
+        // direction or goal must remove the previous answer atomically.
+        placeClue(element.cellId, createAddNumberAction(updatedElement), value !== '?');
+        return;
+      }
       if (division) {
         placeDivision(updatedElement, createAddNumberAction(updatedElement));
         return;

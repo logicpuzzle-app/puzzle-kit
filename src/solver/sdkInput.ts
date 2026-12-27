@@ -352,6 +352,16 @@ function entryUrl({ pid, clue }: NumberEntryPreset, b: Lattice, grid: GridConfig
   const prefix = 'https://puzz.link/p?' + pid + '/' + b.w + '/' + b.h + '/';
   if (hints.dots) return prefix + multiDigit(hints.dots, 3);
   const cells = b.rows.flat();
+  if (clue === 'directions') {
+    // In Roma every non-goal needs a direction. A printed question
+    // has the same domain as an empty square. The SDK's "." would
+    // instead make a solvable board unsatisfiable.
+    const marks = sequence(cells.map(id => {
+      const n = hints.given.get(id);
+      return n === -1 ? undefined : n?.toString();
+    }), 'a');
+    return prefix + encodeBordersFromWalls(grid, problem).borderData + marks;
+  }
   if (clue === 'signs') {
     if ([...hints.given.values()].includes(-1)) throw new UnsupportedSolverInput('manualSign');
     const marks = sequence(cells.map(id => hints.given.get(id)?.toString()), 'a');

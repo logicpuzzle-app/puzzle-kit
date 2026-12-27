@@ -217,6 +217,60 @@ it('checks black blocks separately from undecided cells and keeps their records 
   expect(readPresetFile(JSON.parse(writePresetFile(session, 'play'))).session.store.getState().puzzle).toEqual(valid);
 });
 
+it('keeps Roma goals and fixed arrows, allows answering a question and checks the current paths', () => {
+  const { s, store, session, check } = board('roma');
+  const goal = s.addNumber(number('a|b', '●', 'problem'));
+  const fixed = s.addNumber(number('A', '→', 'problem'));
+  expect(goal && fixed).toBeTruthy();
+  const original = url(session);
+  expect(original).toMatch(/roma\/2\/2\/005a4a$/);
+  for (const invalid of ['○', '5', '⬆', '↑ ', 'up', '↑↑']) {
+    expect(s.addNumber(number('a', invalid, 'problem'))).toBe('');
+  }
+  s.setActiveLayer('answer');
+  for (const cell of ['a|b', 'A', 'border / 1', 'cell-1-1']) expect(s.addNumber(number(cell, '↑'))).toBe('');
+  for (const invalid of ['●', '?', '1', '↗']) expect(s.addNumber(number('a', invalid))).toBe('');
+  expect(s.addNumber({ ...number('a', '↑'), angle: 0 })).toBe('');
+  const bottom = s.addNumber(number('a', '↑'));
+  expect(check().errors.map(e => e.failcode)).toContain('valueComplete');
+  const top = s.addNumber(number('cell-0-0', '←'));
+  expect(top && bottom).toBeTruthy();
+  expect(check().complete).toBe(true);
+  s.updateNumber(bottom, '←');
+  expect(check().errors.map(e => e.failcode)).toEqual(expect.arrayContaining(['valueRoomDirections', 'valueGoal']));
+  s.undo();
+  s.updateNumber(top, '↑');
+  expect(check().errors.map(e => e.failcode)).toContain('valueGoal');
+  s.undo();
+  s.setActiveLayer('problem');
+  const question = s.addNumber(number('cell-0-0', '?', 'problem'));
+  expect(question).toBeTruthy();
+  const withQuestion = store.getState().puzzle;
+  expect(withQuestion.answer.numbers[top].value).toBe('←');
+  expect(url(session)).toBe(original);
+  expect(check().complete).toBe(true);
+  const { session: loaded } = readPresetFile(JSON.parse(writePresetFile(session, 'play')));
+  expect(loaded.store.getState().puzzle).toEqual(withQuestion);
+  expect(loaded.store.getState().checkAnswer()?.complete).toBe(true);
+  s.updateNumber(question, '●');
+  const after = store.getState().puzzle;
+  expect(after.answer.numbers[top]).toBeUndefined();
+  expect(after.answer.numbers[bottom]).toEqual(withQuestion.answer.numbers[bottom]);
+  expect(after.problem.numbers[question].value).toBe('●');
+  expect(check().complete).toBe(true);
+  s.undo();
+  expect(store.getState().puzzle).toEqual(withQuestion);
+  s.redo();
+  expect(store.getState().puzzle).toEqual(after);
+  s.undo();
+  store.setState({ topology: rotateFixture(s.topology!) });
+  expect(url(session)).toMatch(/roma\/2\/2\/00a4a5$/);
+  const stale = structuredClone(store.getState().topology!);
+  stale.cells.delete('A');
+  store.setState({ topology: stale });
+  expect(() => url(session)).toThrow();
+});
+
 it('keeps a printed sign fixed, restores the covered sign and projects the current room borders', () => {
   const { s, store, session, check } = board('tontonbeya');
   const edge = (edgeId: string) => ({ ...base, edgeId, lineTarget: 'wall' as const,
