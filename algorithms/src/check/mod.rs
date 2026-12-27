@@ -304,6 +304,14 @@ enum Family {
         labels: Labels,
     },
     Armyants(paths::ants::Input),
+    Firefly {
+        paths: paths::Links,
+        clues: paths::sight::Clues,
+    },
+    Hebiichigo {
+        clues: paths::sight::Clues,
+        entries: Labels,
+    },
     Timebomb {
         paths: paths::Links,
         labels: Labels,
@@ -443,6 +451,8 @@ pub(crate) fn validate(input: Request) -> Option<Report> {
         Mashu { paths, pearls } => paths::mashu(g, r, paths, pearls)?,
         Hashikake { paths, labels } => paths::hashikake(g, r, paths, labels)?,
         Coffeemilk { paths, labels } => paths::pairs::coffee(g, r, paths, labels)?,
+        Firefly { paths, clues } => paths::sight::firefly(g, r, paths, clues)?,
+        Hebiichigo { clues, entries } => paths::sight::hebi(g, r, clues, entries)?,
         Armyants(input) => paths::ants::evaluate(g, r, input)?,
         Timebomb { paths, labels } => paths::bombs::submitted(g, r, paths, labels)?,
         Mintonette { paths, labels } => paths::pairs::mintonette(g, r, paths, labels)?,
