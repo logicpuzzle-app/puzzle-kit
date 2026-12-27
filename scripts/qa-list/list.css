@@ -36,6 +36,8 @@ aside{position:sticky;top:12px;display:flex;flex-direction:column;max-height:cal
 #tabs,.seg{display:flex;flex-wrap:wrap;background:#f0f4f6;padding:3px;border-radius:8px;gap:3px;max-width:100%}
 #tabs button,.seg button{font-size:13px;font-weight:500;flex:1 1 auto;border:0;background:transparent;padding:6px 9px;color:var(--muted);white-space:nowrap}
 #tabs [aria-pressed=true],.seg [aria-pressed=true]{color:#123e5f;background:white;box-shadow:0 1px 4px #19334d22;font-weight:600}
+#tabs.extended{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#tabs.extended button{padding:5px 3px}
 #tabs button:hover,.seg button:hover{color:#066ca5}
 #search{width:100%;margin:12px 0 9px;padding:8px 10px;font-size:14px}
 .filter select{min-width:0;max-width:75%;font-size:13px}

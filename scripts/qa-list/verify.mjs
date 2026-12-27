@@ -14,6 +14,9 @@ for (const [file, digest] of Object.entries(files)) {
 }
 const rows = JSON.parse(read('cases.json'));
 const keys = [...rows.presets.map(r => 'standard/' + r.pid), ...rows.features.map(r => 'feature/' + r.code)];
+if (rows.packs) {
+  keys.push(...rows.packs.samples.map(r => 'pack/' + r.key), ...rows.packs.catalog.map(r => 'catalog/' + r.key));
+}
 const url = pathToFileURL(join(dir, 'index.html')).href;
 const problems = rows.features.filter(row => row.status !== '合格');
 for (const [engine, width, height] of [[chromium, 1440, 960], [webkit, 390, 844], [chromium, 320, 640]]) {
@@ -40,6 +43,21 @@ for (const [engine, width, height] of [[chromium, 1440, 960], [webkit, 390, 844]
     await page.locator('#about').click();
     await page.locator('#method button').click();
     const checked = width === 1440 ? keys : ['feature/PLAY-06', 'standard/sudoku', 'feature/SHAPE-10'];
+    if (rows.packs) {
+      const { catalog, samples } = rows.packs;
+      await page.locator('[data-tab=pack]').click();
+      assert.equal(await page.locator('#cases a').count(), samples.length);
+      await page.locator('[data-compare=edit]').click();
+      assert.match(await page.locator('#details img').last().getAttribute('src'), /changed\.png$/);
+      await page.locator('[data-tab=catalog]').click();
+      assert.equal(await page.locator('#cases a').count(), catalog.length);
+      await page.locator('#filter').selectOption('tested');
+      assert.equal(await page.locator('#cases a').count(), catalog.filter(r => r.items.length).length);
+      if (width !== 1440) {
+        checked.push(...['Engine', 'Tapa', '分岐例題'].map(g => 'pack/' + samples.find(s => s.group === g).key));
+        checked.push('catalog/' + catalog.toSorted((a, b) => b.items.length - a.items.length)[0].key);
+      }
+    }
     for (const key of checked) {
       const ok = await page.evaluate(async key => {
         if (location.hash !== '#' + key) {
@@ -51,7 +69,11 @@ for (const [engine, width, height] of [[chromium, 1440, 960], [webkit, 390, 844]
         await document.fonts.ready;
         const imgs = [...document.querySelectorAll('#details img')];
         await Promise.all(imgs.map(img => img.decode()));
-        return imgs.length > 0 && imgs.every(i => i.naturalWidth > 0) &&
+        const attached = [...document.querySelectorAll('#details .actions a[href^="#"]')];
+        const valid = key.startsWith('catalog/') ? imgs.length === 0 :
+          imgs.length > 0 && imgs.every(i => i.naturalWidth > 0);
+        return valid && attached.every(a => a.hash.startsWith('#pack/') || a.hash.startsWith('#standard/') ||
+          a.hash.startsWith('#catalog/')) &&
           document.documentElement.scrollWidth <= innerWidth &&
           document.querySelector('#cases a[aria-current]')?.getAttribute('href') === '#' + key;
       }, key);

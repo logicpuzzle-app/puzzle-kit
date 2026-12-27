@@ -29,6 +29,21 @@ One known answer is checked per standard preset. Most changed answers are incorr
 
 Use the common features tab for the editor, grid shapes, file exchange, print, generator, player and paint tools. The attached files have different formats. The master editor opens its own board JSON. The print screen accepts settings and puzzle URLs. The paint example reuses the actual PDF created in the print run. The catalog check confirms that both packs load and the filters work. For per-program checks see the [optional pack tests](rule-kit.md). No clipboard contents, account data or cloud writes are required. Clipboard success and denial are simulated.
 
+## Include installed packs
+
+After the same setup, run the extended list in a different output directory.
+
+```sh
+npm run qa:list -- --packs /path/to/new-qa-directory
+```
+
+The optional check uses the local Engine and Tapa programs and the installed WebAssembly files. The test reads the manifests, numbered samples, individual inline samples and branch fixtures. Use only trusted local exports. Set `RULE_KIT_TEST_ENGINE` or `RULE_KIT_TEST_TAPA` to a matching CLI executable to also compare responses, as described in [the pack checks](rule-kit.md). The report records each comparison. Leave catalog overrides unset. The inventory uses the installed packs and the local presets, without a snapshot from the external database, personal drafts or text from a private catalog.
+
+- **追加例題** shows the first example from each eligible program and every tested branch example. The pack checks also exercise the last numbered example. Those additional end cases contribute to the program report without adding duplicate screenshot rows.
+- Each photographed example has a problem, an accepted answer and a changed submission that fails the full check. The Japanese desktop test reopens each file with **JSON を開く** on the combined rules menu, saves it again and compares the board, settings and branch. The two play files are also submitted with **解答判定**. Click **正答と変更例** to compare results.
+- **対応表** lists the combined menu. It links the standard fixtures and optional examples to the relevant entries. An embedded editor, a manual review or a matching standard puzzle does not count as a successful optional board test. A branch can be tested separately from its base program. The menu is an inventory and adds no test cases to the pass count.
+- The generator checks matching build and pack hashes, distinct series, preconditions and results. `packs/*.json` records the pack checks. Each test folder contains the three replay files, three screenshots and an execution record. A saved board requires a compatible pack to reopen. Generated reports and intermediates can be large. Keep them separate from the app distribution.
+
 ## Inspect or rerun individual stages
 
 The generator retains each intermediate directory. To narrow a failure, reuse the same build and choose fresh output directories. For example, from the Kit checkout with `QA` pointing to a previous run,
@@ -36,7 +51,7 @@ The generator retains each intermediate directory. To narrow a failure, reuse th
 ```sh
 node scripts/qa-preset-screens.ts "$QA/app" "$QA/boards" "$QA/pc-test" ja pc nurikabe
 node scripts/qa-list/features.mjs "$QA/app" "$QA/boards" "$QA/play-test" play
-node --test scripts/qa-list/cases.test.mjs
+node --test scripts/qa-list/*.test.mjs
 node scripts/qa-list/verify.mjs "$QA/report"
 ```
 

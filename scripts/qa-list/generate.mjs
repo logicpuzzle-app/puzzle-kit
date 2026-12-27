@@ -5,8 +5,9 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, realpathSync, renameSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 
-const [name, ...rest] = process.argv.slice(2);
-assert(name && !rest.length, 'Usage: npm run qa:list -- NEW_OUTPUT_DIRECTORY');
+const withPacks = process.argv[2] === '--packs';
+const [name, ...rest] = process.argv.slice(withPacks ? 3 : 2);
+assert(name && !rest.length, 'Usage: npm run qa:list -- [--packs] NEW_OUTPUT_DIRECTORY');
 const output = resolve(name);
 const parent = realpathSync(dirname(output));
 const original = realpathSync('public');
@@ -31,6 +32,9 @@ const tmp = join(output, 'candidate');
 const env = { ...process.env, KIT_QA_REVISION: ref };
 delete env.KIT_QA_PRINT;
 delete env.KIT_QA_BOARDS;
+delete env.KIT_QA_PACKS;
+delete env.KIT_QA_PACK_OUT;
+delete env.KIT_QA_PACK_MENU;
 const run = (file, args, extra) =>
   execFileSync(process.execPath, [file, ...args], { env: { ...env, ...extra }, stdio: 'inherit' });
 
@@ -41,6 +45,22 @@ run('node_modules/vitest/vitest.mjs', ['run', '--config', 'scripts/vitest.packs.
 run('scripts/qa-preset-screens.ts', [build, boards, large, 'ja', 'pc']);
 run('scripts/qa-preset-screens.ts', [build, boards, small, 'en', 'phone']);
 run('scripts/qa-list/features.mjs', [build, boards, common]);
+if (withPacks) {
+  const packs = join(output, 'packs');
+  mkdirSync(packs);
+  const verify = (group, extra) => run('node_modules/vitest/vitest.mjs',
+    ['run', '--config', 'scripts/vitest.packs.ts', 'scripts/verify-' + group + '.ts'], extra);
+  verify('catalog', { KIT_QA_PACK_MENU: join(packs, 'menu.json') });
+  for (const group of ['engine', 'tapa', 'branches']) {
+    const folder = join(packs, group);
+    verify(group, {
+      RULE_KIT_ENGINE_CASES: 'sample', RULE_KIT_TAPA_CASES: 'sample',
+      RULE_KIT_PACK_REPORT: folder + '.json', KIT_QA_PACK_OUT: folder,
+    });
+    run('scripts/qa-preset-screens.ts', ['--pack', build, folder, folder + '-pc', 'ja', 'pc']);
+  }
+  env.KIT_QA_PACKS = packs;
+}
 run('scripts/qa-list/build.mjs', [boards, large, small, tmp, common]);
 run('scripts/qa-list/verify.mjs', [tmp]);
 checkTree();
