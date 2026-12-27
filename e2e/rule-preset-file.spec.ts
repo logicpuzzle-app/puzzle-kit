@@ -199,6 +199,42 @@ async function tap(page: Page, mobile: boolean, at: Position) {
   else await page.mouse.click(p.x, p.y);
 }
 
+test('Kouchoku edits the same mark, connects distant vertices and restores a saved segment', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0079');
+  const { board } = (await save(page)).data;
+  const letters = Object.entries(board.state.problem.symbols).filter(([, m]) => m.symbolType === 'joint-A');
+  const [symbol] = letters[0];
+  const [a, b] = letters.map(([, mark]) => board.topologySettings.topology.vertices
+    .find(([v]) => v === mark.cellId)![1].position);
+  await page.getByRole('combobox', { name: 'Letter' }).selectOption('joint-Z');
+  await tap(page, isMobile, a);
+  const edit = (await save(page)).data.board.state;
+  expect(edit.problem.symbols[symbol]).toEqual({ ...board.state.problem.symbols[symbol], symbolType: 'joint-Z' });
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(board.state);
+  await button(page, 'Player').click();
+  const targets = page.locator('[data-marked-vertices] [role="button"]');
+  await expect(targets).toHaveCount(6);
+  await tap(page, isMobile, a);
+  await tap(page, isMobile, b);
+  const saved = await save(page);
+  const lines = Object.values(saved.data.board.state.answer.lines);
+  expect(lines).toHaveLength(1);
+  expect(lines[0]).toMatchObject({ from: letters[0][1].cellId, to: letters[1][1].cellId,
+    fromType: 'vertex', toType: 'vertex', lineTarget: 'edge' });
+  expect(lines[0].edgeId).toBeUndefined();
+  await button(page, 'Back to rules').click();
+  await catalog(page);
+  await open(page, saved.buffer);
+  await expect(targets).toHaveCount(6);
+  expect((await save(page)).data.board.state).toEqual(saved.data.board.state);
+  await tap(page, isMobile, b);
+  await tap(page, isMobile, a);
+  expect((await save(page)).data.board.state.answer.lines).toEqual({});
+  await button(page, 'Undo').click();
+  expect((await save(page)).data.board.state).toEqual(saved.data.board.state);
+});
+
 test('Slalom turns a gate, erases its number first and keeps its position on reload', async ({ page, isMobile }) => {
   await presetEditor(page, 'rule-0006');
   const { board } = (await save(page)).data;

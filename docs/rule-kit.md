@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 134 presets with a built-in example, editing, answer checks and board files | All 134 use the bundled solver-kit SDK |
+| Standard puzzles | 135 presets with a built-in example, editing, answer checks and board files | All 135 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -309,6 +309,19 @@ Key West uses an empty island to represent an unknown count. A printed
 zero is a fixed count. The period marker in solver-kit 1.15.0 does not
 represent an unspecified island. The standard Nurikabe Loop preset
 uses a complete rectangle, with no excluded cells.
+
+### Joining marked points
+
+In [Kouchoku](/rules/?source=presets&rule=rule-0079), place a **Dot** or a
+**Letter** at a grid intersection. To draw a segment in **Player**, tap
+both marks or drag from one to the other. Repeat in either direction to
+erase it. Removing a mark removes its segments in a single undo step.
+
+Make one loop through all marks. Split a straight segment at every mark
+on its path. Crossings must be perpendicular. Visit each letter's marks
+together and put a plain dot between different letters. The example
+crosses two diagonals at an unmarked intersection. Add a mark before
+requesting automatic solving. An empty drawing cannot form a loop.
 
 ### Diagonals and triangles
 

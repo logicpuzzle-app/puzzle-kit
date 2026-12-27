@@ -44,4 +44,4 @@ export const tileSamples = ['rule-0113', 'rule-0013', 'rule-0517'] as const;
 export const numberedLineSamples = ['rule-0006', 'rule-0049', 'rule-0385', 'rule-0015', 'rule-0091', 'rule-0163', 'rule-0281', 'rule-0401', 'mintonette', 'rule-0341', 'rule-0413', 'rule-0355'] as const;
 
 export const arrowSamples = ['rule-0490', 'rule-0119', 'rule-0081', 'rule-0025'] as const;
-export const standardSamples = [...presetSamples, ...arrowSamples, ...numberedLineSamples, ...tileSamples, ...coloringSamples, ...entrySamples, ...divisionSamples, ...roomLoopSamples, ...terrainSamples];
+export const standardSamples = [...presetSamples, 'rule-0079', ...arrowSamples, ...numberedLineSamples, ...tileSamples, ...coloringSamples, ...entrySamples, ...divisionSamples, ...roomLoopSamples, ...terrainSamples];
