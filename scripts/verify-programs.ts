@@ -18,6 +18,7 @@ import { loadProgramExample, requestProgram } from '../src/rule-kit/worker';
 
 import { compare, loadWasm, type Exchange, type Request } from './pack-provider';
 import { digest, loadManifest } from './pack-input';
+import { verifyInputs } from './verify-input-tools';
 import { checkEngineInput } from './engine-input';
 import { packReport, savePackReport, type PackHeader, type PackSeries } from './pack-report';
 
@@ -36,6 +37,7 @@ async function verify(runtime: RuleRuntime, program: InstalledProgram, number: n
   assert(answer);
   assert.equal(await checkProgram(mounted, state, 'check', signal), true);
 
+  if (mounted.board?.shared) return verifyInputs(session, runtime, answer, signal, number);
   const numbers = Object.values(state.puzzle.problem.numbers);
   const clue = numbers.find(n => n.position === 'center');
   if (program.collection && clue) {
