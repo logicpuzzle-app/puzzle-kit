@@ -142,3 +142,32 @@ it('reverses the entire selection with one click and keeps an outer history grou
   expect(state.historyManager.isInGroup()).toBe(true);
   state.historyManager.endGroup();
 });
+
+it.each(['stale', 'other record', 'wrong layer', 'other edge'])('keeps surviving directions intact for a group with a %s reference', bad => {
+  const { store, ids } = setup();
+  const state = store.getState();
+  const id = state.addLineGroup(ids, 'arrow');
+  const { puzzle } = store.getState();
+  const { lines } = puzzle.problem;
+  const second = lines[ids[1]];
+  const invalid = bad === 'stale' ? { from: 'cell-99-99' }
+    : bad === 'other record' ? { id: ids[2] }
+    : bad === 'wrong layer' ? { layer: 'answer' as const }
+    : { edgeId: [...state.topology!.edges.values()].find(e => !e.adjacentCells.includes(second.from!))!.id };
+  const data = { ...lines, [ids[1]]: { ...second, ...invalid }, [ids[2]]: { ...lines[ids[2]], arrowDirection: 'backward' as const } };
+  const before = { ...puzzle, problem: { ...puzzle.problem, lines: data } };
+  store.setState({ puzzle: before });
+  state.historyManager.clear();
+  expect(state.groupSelectedLinesByConnectivity(ids)).toEqual([]);
+  expect(state.addLineGroup(ids, 'arrow')).toBe('');
+  expect(state.splitLineGroup(id, ids[1])).toEqual({ group1: null, group2: null });
+  state.normalizeLineGroup(id);
+  expect(state.canUndo()).toBe(false);
+  state.removeLineGroup(id);
+  expect(store.getState().puzzle.problem.lines).toEqual(data);
+  expect(store.getState().puzzle.problem.lineGroups).toEqual({});
+  state.undo();
+  expect(store.getState().puzzle).toEqual(before);
+  state.redo();
+  expect(store.getState().puzzle.problem.lines).toEqual(data);
+});

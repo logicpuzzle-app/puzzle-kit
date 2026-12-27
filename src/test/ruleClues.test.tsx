@@ -7,7 +7,7 @@ import { createRuleSession } from '../rule-kit/session';
 import { PuzzleStoreProvider } from '../store/puzzleStoreContext';
 import { generatePuzzlinkUrl } from '../utils/puzzlinkExporter';
 import { parsePuzzlinkUrl } from '../utils/penpaCompat';
-import { nurikabeSolverAdapter } from '../solver/adapters/nurikabe';
+import { solverKitUrl } from '../solver/sdkInput';
 import '../i18n';
 
 afterEach(cleanup);
@@ -44,12 +44,12 @@ it('does not enable unknown clues for standard Sudoku', () => {
   expect(store.getState().puzzle.problem.numbers).toEqual({});
 });
 
-it('preserves a ? in the problem passed to cspuz; the numeric-only fallback fails explicitly', async () => {
+it('preserves an island of unknown size in the problem passed to solver-kit', () => {
   const url = 'https://puzz.link/p?nurikabe/5/5/g5k2o.k3g';
   const { grid, state } = parsePuzzlinkUrl(url)!;
   expect(Object.values(state.problem.numbers).map(n => n.value)).toEqual(['5', '2', '?', '3']);
   expect(generatePuzzlinkUrl('nurikabe', grid, state.problem)).toBe(url);
-  expect((await nurikabeSolverAdapter.solve(grid, state.problem)).status).toBe('error');
+  expect(solverKitUrl('nurikabe', grid, state.problem)).toBe(url);
 });
 
 it.each([

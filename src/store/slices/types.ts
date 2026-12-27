@@ -178,6 +178,8 @@ export interface ElementsSlice {
   addWall: (element: Omit<WallElement, 'id'>) => string;
   removeWall: (id: string) => void;
   setRuleSheets: (sheets: import('../../constraints/helpers/clueSheets').ClueSheet[]) => boolean;
+  setSeparateString: (separate: boolean) => boolean;
+  setUnlimitedFloors: (unlimited: boolean) => boolean;
   setRuleShape: (shape: 'sashigane' | 'l-route') => boolean;
   setRuleList: (entries: string[]) => boolean;
   setRuleCount: (key: import('../../constraints/helpers/boardCounts').BoardCount, size: number) => boolean;
@@ -188,7 +190,7 @@ export interface ElementsSlice {
   setKakuroClue: (cellId: string, values: { horizontal: number | null; vertical: number | null } | null) => void;
   addNumber: (element: Omit<NumberElement, 'id'>) => string;
   removeNumber: (id: string) => void;
-  updateNumber: (id: string, value: string, appearance?: Partial<Pick<NumberElement, 'color' | 'size'>>) => void;
+  updateNumber: (id: string, value: string, appearance?: Partial<Pick<NumberElement, 'color' | 'size' | 'clueShade' | 'direction'>>) => void;
   addSymbol: (element: Omit<SymbolElement, 'id'>) => string;
   removeSymbol: (id: string) => void;
   resizeSymbol: (id: string, size: SymbolElement['size']) => void;
