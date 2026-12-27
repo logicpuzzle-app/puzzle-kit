@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 127 presets with a built-in example, editing, answer checks and board files | All 127 use the bundled solver-kit SDK |
+| Standard puzzles | 128 presets with a built-in example, editing, answer checks and board files | All 128 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -169,6 +169,7 @@ a room counts as leaving it and returning.
 
 | Puzzle | What to draw |
 | --- | --- |
+| [Nanameguri](/rules/?source=presets&rule=rule-0507) | Visit each region once. Turn in every cell with a diagonal without crossing it. |
 | [Country Road](/rules/?source=presets&rule=rule-0052) | Visit each room once. Visit at least one cell of every pair separated by a border. Match the number of visited cells in each room. Zero leaves that count open. |
 | [Detour](/rules/?source=presets&rule=rule-0219) | Visit every cell. Count the turns in each room, including those next to a border. Zero means no turns. |
 | [Double Back](/rules/?source=presets&rule=rule-0181) | Mark blocked squares with **Unused cells**. Visit every other cell, crossing the boundary of each room four times. |
@@ -176,6 +177,11 @@ a room counts as leaving it and returning.
 | [Nagenawa](/rules/?source=presets&rule=rule-0092) | Draw one or more rectangular loops. Separate rectangles may cross on straight sections. Match the number of visited cells in each room, counting crossings once. |
 | [All or Nothing](/rules/?source=presets&rule=rule-0646) | In each room visit every cell in one pass or skip the entire room. Two skipped rooms cannot share an edge. |
 | [Yajilin (Regions)](/rules/?source=presets&rule=rule-0064) | **Shade** the specified number of cells in each room. Numbered cells can also be shaded. Keep black cells apart and visit all white cells. |
+
+To edit Nanameguri, draw borders between cells and choose the upward
+or downward diagonal to split a cell. With no diagonals and only one
+region, draw the loop in Player and use **Check Answer**. The SDK may
+accept an empty drawing in that case.
 
 These presets use the standard rules. A printed Country Road zero stays
 in the saved puzzle and is passed to solver-kit as an unknown count.

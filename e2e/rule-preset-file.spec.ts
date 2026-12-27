@@ -1147,6 +1147,34 @@ test('Country Road preserves a zero clue and its borders when editing and undoin
   expect((await save(page)).data.board.state).toEqual(changed);
 });
 
+test('Nanameguri replaces just the diagonal and restores the borders with the puzzle', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0507');
+  const before = (await save(page)).data.board;
+  const [id, mark] = Object.entries(before.state.problem.symbols).find(([, s]) => s.symbolType === 'diagonal-slash')!;
+  const cell = new Map(before.topologySettings.topology.cells).get(mark.cellId)!;
+  await button(page, 'Downward diagonal').click();
+  await tap(page, isMobile, cell.center);
+  const changed = await save(page);
+  const { symbols, lines } = changed.data.board.state.problem;
+  expect(symbols[id]).toMatchObject({ cellId: mark.cellId, symbolType: 'diagonal-backslash' });
+  expect(Object.values(symbols).filter(s => s.cellId === mark.cellId)).toHaveLength(1);
+  expect(lines).toEqual(before.state.problem.lines);
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(before.state);
+  await page.getByTitle('Redo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(changed.data.board.state);
+  await button(page, 'Back to rules').click();
+  await catalog(page);
+  await open(page, changed.buffer);
+  expect((await save(page)).data.board.state).toEqual(changed.data.board.state);
+  await button(page, 'Upward diagonal').click();
+  await tap(page, isMobile, cell.center);
+  await button(page, 'Solve').click();
+  await expect(page.getByText('Solved', { exact: true }).first()).toBeVisible();
+  await expect(page.locator('#puzzle-canvas .solver-layer line')).toHaveCount(18);
+  await expect(page.locator('#puzzle-canvas .solver-layer [data-diagonal-bend]')).toHaveCount(7);
+});
+
 test('Moon or Sun replaces a white circle on the same cell with a black circle', async ({ page, isMobile }) => {
   await presetEditor(page, 'rule-0044');
   const before = (await save(page)).data.board;
