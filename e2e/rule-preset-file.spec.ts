@@ -1176,6 +1176,36 @@ test('Country Road preserves a zero clue and its borders when editing and undoin
   expect((await save(page)).data.board.state).toEqual(changed);
 });
 
+test('Rail Pool restores borders and a list of track lengths after a hole edit', async ({ page, isMobile }) => {
+  await presetEditor(page,'rail-pool');
+  const { board } = (await save(page)).data;
+  const [id, clue] = Object.entries(board.state.problem.numbers).find(([, n]) => n.value === '13')!;
+  const center = new Map(board.topologySettings.topology.cells).get(clue.cellId)!.center;
+  const list = page.locator('#puzzle-canvas [data-track-lengths="13?"]');
+  await button(page,'Number').click();
+  await tap(page,isMobile,center);
+  await button(page,'?').click();
+  await expect(list).toHaveCount(1);
+  const edited = await save(page);
+  expect(edited.data.board.state.problem.numbers[id]).toEqual({ ...clue, value:'13?' });
+  await button(page,'Hole').click();
+  await tap(page,isMobile,center);
+  expect((await save(page)).data.board.state.problem.numbers[id]).toEqual({ ...clue, value:'#' });
+  await expect(list).toHaveCount(0);
+  await button(page,'Number').click();
+  await tap(page,isMobile,center);
+  if (isMobile) await button(page,'2').click();
+  else await page.keyboard.press('2');
+  expect((await save(page)).data.board.state.problem.numbers[id]).toEqual({ ...clue, value:'2' });
+  for (let i=0; i<2; i++) await page.getByTitle('Undo', {exact:true}).first().click();
+  await expect(list).toHaveCount(1);
+  expect((await save(page)).data.board.state).toEqual(edited.data.board.state);
+  await button(page,'Back to rules').click();
+  await open(page,edited.buffer);
+  await expect(list).toHaveCount(1);
+  expect((await save(page)).data.board.state).toEqual(edited.data.board.state);
+});
+
 test('Nanameguri replaces just the diagonal and restores the borders with the puzzle', async ({ page, isMobile }) => {
   await presetEditor(page, 'rule-0507');
   const before = (await save(page)).data.board;

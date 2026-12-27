@@ -204,3 +204,44 @@ it('rejects a blank loop and counts the unvisited triangle at a corner', () => {
   puzzle.problem.symbols[diagonal.id].symbolType = 'diagonal-backslash';
   expect(check(puzzle).errors.map(e => e.failcode)).toContain('diagonalTurn');
 });
+
+it('Rail Pool retains an ordered list and encodes each mark at its current room position', () => {
+  const { s, session, store } = board('railpool');
+  expect(url(open('railpool', true))).toMatch(/railpool\/4\/4\/3m13o3l1\/7cgddo0h00$/);
+  for (const value of ['0','11,2','01','123456789?','1 2']) expect(s.addNumber(number('a|b',value))).toBe('');
+  for (const stale of ['border / 6','cell-1-1','a|b ']) expect(s.addNumber(number(stale,'1'))).toBe('');
+  expect(s.addNumber({ ...number('a|b','1'),direction:1 })).toBe('');
+  const id = s.addNumber(number('a|b','1?'));
+  expect(id).toBeTruthy();
+  s.updateNumber(id,'#');
+  expect(url(session)).toMatch(/railpool\/2\/2\/n\/00g$/);
+  s.undo();
+  expect(store.getState().puzzle.problem.numbers[id].value).toBe('1?');
+  expect(s.addNumber(number('cell-0-0','2'))).toBeTruthy();
+  const before = solverBoard(store.getState());
+  expect(url(session)).toMatch(/railpool\/2\/2\/10k2\/000$/);
+  store.setState({ topology:rotateFixture(s.topology!) });
+  expect(before.matches(store.getState())).toBe(false);
+  expect(url(session)).toMatch(/railpool\/2\/2\/l2k10\/000$/);
+});
+
+it('Rail Pool checks full coverage and one unknown length per distinct missing length', () => {
+  const { s, store, check } = board('railpool');
+  const id = s.addNumber(number('a|b','?'));
+  const view = solverBoard(store.getState());
+  const read = (r:KitResult) => view.result(solverKitResult('railpool',view.grid,view.problem,r));
+  const answer = read(sdk('railpool')).answer!;
+  expect(check({ ...store.getState().puzzle,answer }).complete).toBe(true);
+  expect(() => read(sdk('railpool',ring.slice(1)))).toThrow(InvalidSolverOutput);
+  expect(() => read(sdk('doubleback'))).toThrow(InvalidSolverOutput);
+  for (const value of ['1?', '2', '??']) {
+    s.updateNumber(id,value);
+    expect(check({ ...store.getState().puzzle,answer }).errors.map(e => e.failcode)).toContain('railLengths');
+  }
+  s.updateNumber(id,'#');
+  const hole = solverBoard(store.getState());
+  expect(() => solverKitResult('railpool',hole.grid,hole.problem,sdk('railpool'))).toThrow(InvalidSolverOutput);
+  const bad = structuredClone(store.getState().puzzle);
+  bad.problem.numbers.stale = { ...number('cell-9-0','2'), id:'stale' };
+  expect(check({ ...bad,answer }).complete).toBe(false);
+});

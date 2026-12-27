@@ -30,7 +30,7 @@ export const divisionSamples = [
 ] as const;
 
 export const roomLoopSamples = [
-  'rule-0507', 'rule-0052', 'rule-0219', 'rule-0181', 'rule-0044', 'rule-0092', 'rule-0646', 'rule-0064',
+  'rail-pool', 'rule-0507', 'rule-0052', 'rule-0219', 'rule-0181', 'rule-0044', 'rule-0092', 'rule-0646', 'rule-0064',
 ] as const;
 
 export const terrainSamples = [
