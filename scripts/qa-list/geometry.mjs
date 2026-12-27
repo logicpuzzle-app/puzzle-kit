@@ -92,9 +92,26 @@ suite('shapes', '/master', async ({ page, button, title, canvas, master, record,
     const report = edgeChecks(topology);
     const { crossings, shared, components, sides } = report;
     const isFloret = kind === 'floret-pentagonal';
+    const isSnub = kind === 'snub-trihexagonal';
+    let correctSnub = true;
+    if (isSnub) {
+      const faces = new Map(topology.cells);
+      const boundary = new Set(topology.edges.flatMap(([, e]) =>
+        e.adjacentCells.length === 1 ? [e.startVertex, e.endVertex] : []));
+      const inside = topology.vertices.filter(([key]) => !boundary.has(key));
+      const matches = inside.filter(([, v]) => {
+        const counts = v.adjacentCells.map(id => faces.get(id).boundaryVertices.length);
+        return counts.length === 5 && counts.filter(n => n === 3).length === 4 && counts.includes(6);
+      });
+      report.interiorVertices = inside.length;
+      report.validInteriorVertices = matches.length;
+      const { rows, cols } = original.grid;
+      correctSnub = sides[6] === rows * cols && sides[3] + sides[6] === (3*rows-2)*(3*cols-2) &&
+        report.cells === sides[3] + sides[6] && inside.length > 0 && matches.length === inside.length;
+    }
     const isPyramid = kind === 'pyramid';
     const unique = components === 1 || isPyramid;
-    const correct = !crossings && !shared && unique && (!isFloret || sides[5] === report.cells);
+    const correct = !crossings && !shared && unique && correctSnub && (!isFloret || sides[5] === report.cells);
     const dataFile = save('outline-' + kind.toLowerCase() + '.json', JSON.stringify(report, null, 2));
     const { width, height, minY } = topology.bounds;
     await page.setViewportSize({
@@ -130,10 +147,11 @@ suite('shapes', '/master', async ({ page, button, title, canvas, master, record,
     assert(Math.min(visible.l, visible.t, visible.r, visible.b) >= 0, 'Board clipped: ' + kind);
     const pan = ' パンモードで中央に移動する。';
     const connected = isPyramid ? '半マスずつずらした段を表示する。' : '全体が共有辺でつながる。';
-    const detail = isFloret ? ' 五角形は' + (sides[5] ?? 0) + '個。' : '';
+    const detail = isSnub ? ' 三角形' + sides[3] + '個と六角形' + sides[6] + '個。内側の頂点' +
+      report.interiorVertices + '個中' + report.validInteriorVertices + '個で三角形4個と六角形1個が接した。' : isFloret ? ' 五角形は' + (sides[5] ?? 0) + '個。' : '';
     const parts = isPyramid ? '上下の段は半マスずれているため、同じ辺を共有するかの判定から除外。' : '共有辺でつながる範囲は' + components + '組。';
     await record(code, label, 'マスターの盤面形状で「' + label + '」を選択。JSONを保存し、別の形状に変えてから「開く」で読み直す。' + pan,
-      '設定と構造を保持し、辺どうしが途中で交差しない。' + connected + (isFloret ? '花弁はすべて五角形。' : ''),
+      '設定と構造を保持し、辺どうしが途中で交差しない。' + connected + (isSnub ? '内部の各頂点で三角形4個と六角形1個が接する。' : isFloret ? '花弁はすべて五角形。' : ''),
       'グリッドと構造は再保存後も一致。' + report.cells + 'マス、辺の交差' + crossings + '組。' + parts + detail,
       [save(file, bytes), dataFile], correct ? '合格' : '要修正');
   }

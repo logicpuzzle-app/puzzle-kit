@@ -20,6 +20,7 @@ mod routes;
 mod sections;
 mod sectors;
 mod segments;
+mod snub;
 mod strokes;
 mod sudoku;
 mod triangles;

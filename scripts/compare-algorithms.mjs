@@ -30,7 +30,7 @@ function client(bytes) {
     values.forEach((v, i) => view.setFloat64(8 * i, v, true));
     const out = grid(kind, x, y, radius);
     if (!out) { assert.equal(length(), 0); return null; }
-    assert(length() % 8 === 0 && length() <= (kind === 53 ? 769*8 : (kind >= 30 && kind <= 32 || kind >= 39 && kind <= 45) ? 16*1024*1024 : kind === 35 || kind === 36 ? 96 : 64));
+    assert(length() % 8 === 0 && length() <= (kind === 54 || kind === 56 ? 96*8*values[0] : kind === 53 ? 769*8 : (kind >= 30 && kind <= 32 || kind >= 39 && kind <= 45) ? 16*1024*1024 : kind === 35 || kind === 36 ? 96 : 64));
     const data = new DataView(memory.buffer, out, length());
     return Array.from({ length: length() / 8 }, (_, i) => data.getFloat64(i * 8, true));
   };
@@ -131,6 +131,23 @@ export function compareModules(embedded, rebuilt) {
     sample([], 40, 0, 0, size, [1,0,pad,0,0,0,0,0]);
     sample(null, 40, 0, 0, 0, cairo);
     sample(null, 40, 0, 0, size, [210,210,pad,0,0,0,0,0]);
+    for (const kind of [54,56]) {
+      let cells = 0;
+      for (const row of [0,1,2]) {
+        const fields = [3,3,pad,row,0,0,0,0];
+        const strip = shipped.grid(kind,0,0,size,fields);
+        sample(strip,kind,0,0,size,fields);
+        for (let p=0; p<strip.length; cells++) {
+          assert(Number.isInteger(strip[p]) && strip[p]>=0 && strip[p]<3);
+          const end = p+(strip[p+1] === 0 ? 16 : 10);
+          assert(end<=strip.length && strip.slice(p+2,end).every(Number.isFinite));
+          p=end;
+        }
+      }
+      assert.equal(cells, kind === 54 ? 49 : 43);
+      sample(null,kind,0,0,size,[3,3,pad,3,0,0,0,0]);
+      sample(null,kind,0,0,0,[1,1,pad,0,0,0,0,0]);
+    }
     const altitude = Math.sqrt(3) / 2 * size;
     const empty = [0,0,0,0,0,0,0,0];
     sample([altitude,size,1],46,i,i,size,empty);
