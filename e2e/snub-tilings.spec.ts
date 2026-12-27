@@ -4,6 +4,7 @@ import { openPuzzleFile, savePuzzleFile } from './puzzle-file';
 import { point } from './canvas-point';
 
 for (const shape of [
+  { type: 'floret-pentagonal', count: 36, sides: 5, oldSides: 6, oldX: 47.874575, oldY: 75.642869 },
   { type: 'snub-trihexagonal', count: 28, sides: 6, oldSides: 3, oldX: 165.465367, oldY: 77.322132 },
 ]) {
   test(`${shape.type} supports input and history on a new rectangular board @production`, async ({ page, isMobile }, info) => {

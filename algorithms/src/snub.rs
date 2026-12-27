@@ -207,15 +207,103 @@ impl Patch {
         }
         Some(())
     }
+
+    // A petal is the dual of one vertex of a hexagon. At P the five
+    // incident faces are the hexagon and four equilateral triangles.
+    // Work in thirds of a lattice step: a triangle centre is the sum of
+    // its three vertices. Adjacent flowers therefore share exact corners.
+    fn floret(&self, out: &mut Vec<f64>) -> Option<()> {
+        let col = self.strip;
+        if col >= self.w {
+            return None;
+        }
+        let petal = [Site(0, 0), Site(4, -2), Site(5, -1), Site(4, 1), Site(2, 2)];
+        let scale = self.size / 14.;
+        let point = |p: Site| {
+            let (along, across) = p.frame();
+            // C now points downwards. The extrema over all six rotations
+            // are +/-14 across and +/-24 along (in this frame).
+            [
+                self.pad + (14. - across) * scale,
+                self.pad + (24. + along) * scale / 3_f64.sqrt(),
+            ]
+        };
+        for row in 0..self.h {
+            // 3 * ((row - floor(col/2))*C + col*rotate(C,-60°)).
+            let i = row - col / 2;
+            let center = Site(6 * i + 9 * col, 3 * i - 6 * col);
+            for slot in 0..6 {
+                let turn = (slot + 5) % 6;
+                write_face(
+                    out,
+                    row,
+                    slot,
+                    petal
+                        .iter()
+                        .map(|v| point(center.offset(v.rotate(turn as usize)))),
+                );
+            }
+        }
+        Some(())
+    }
+
+    // Original icon files drew a six-sided inset. The joint between
+    // midpoint (3/4,√3/4) and (1,0) lies √2/4 from their midpoint.
+    // Keep the old corner order and the original column-major slots.
+    fn legacy_floret(&self, out: &mut Vec<f64>) -> Option<()> {
+        let col = self.strip;
+        if col >= self.w {
+            return None;
+        }
+        let h = 3_f64.sqrt() / 2.;
+        let x = (7. - 6_f64.sqrt()) / 8.;
+        let y = (3_f64.sqrt() - 2_f64.sqrt()) / 8.;
+        let petal = [
+            [0., 0.],
+            [0.75, h / 2.],
+            [x, y],
+            [1., 0.],
+            [x, -y],
+            [0.75, -h / 2.],
+        ];
+        let directions = [
+            [1., 0.],
+            [0.5, h],
+            [-0.5, h],
+            [-1., 0.],
+            [-0.5, -h],
+            [0.5, -h],
+        ];
+        for row in 0..self.h {
+            let cx = self.pad + (col as f64 * 1.5 + 1.) * self.size;
+            let cy = self.pad + (2 * row + 1 + col % 2) as f64 * h * self.size;
+            for (slot, [cos, sin]) in directions.iter().copied().enumerate() {
+                write_face(
+                    out,
+                    row,
+                    slot as i32,
+                    petal.iter().map(|[a, b]| {
+                        [
+                            cx + (a * cos - b * sin) * self.size,
+                            cy + (b * cos + a * sin) * self.size,
+                        ]
+                    }),
+                );
+            }
+        }
+        Some(())
+    }
 }
 
-/// Kinds 54 (new) and 56 (pre-snapshot files). No board references cross this boundary.
+/// Kinds 54/55 (new) and 56/57 (pre-snapshot files). No board references cross this boundary.
 pub(crate) fn faces(kind: u32, size: f64, fields: [f64; 8]) -> Option<Vec<f64>> {
     let patch = Patch::read(size, fields)?;
     let mut out = Vec::new();
     match kind {
         54 => patch.snub(&mut out)?,
+        55 => patch.floret(&mut out)?,
         56 => patch.legacy_snub(&mut out)?,
+        57 => patch.legacy_floret(&mut out)?,
         _ => return None,
     }
     out.iter().all(|v| v.is_finite()).then_some(out)
@@ -259,8 +347,32 @@ mod tests {
         assert!(sides.values().all(|n| (1..=2).contains(n)));
     }
     #[test]
+    fn dual_shares_three_segments_with_each_adjacent_flower() {
+        let mut corners = HashMap::new();
+        let mut sides = HashMap::new();
+        for col in 0..3 {
+            let data = faces(55, 17.3, strip(col)).unwrap();
+            assert_eq!(data.len(), 4 * 6 * 14);
+            for record in data.as_chunks::<14>().0 {
+                let xy = &record[4..];
+                let key = |i: usize| [xy[2 * i].to_bits(), xy[2 * i + 1].to_bits()];
+                for i in 0..5 {
+                    let (a, b) = (key(i), key((i + 1) % 5));
+                    *corners.entry(a).or_insert(0) += 1;
+                    *sides.entry((a.min(b), a.max(b))).or_insert(0) += 1;
+                }
+            }
+        }
+        assert_eq!(corners.len(), 148);
+        assert_eq!(corners.values().filter(|&&n| n == 6).count(), 12);
+        assert!(corners.values().all(|n| matches!(n, 1..=3 | 6)));
+        assert_eq!(sides.len(), 219);
+        assert_eq!(sides.values().filter(|&&n| n == 2).count(), 72 + 3 * 23);
+    }
+
+    #[test]
     fn validates_the_strip_before_enumeration() {
-        for kind in [54, 56] {
+        for kind in 54..=57 {
             for i in [0, 1, 3, 4, 5, 6, 7] {
                 for n in [-1., 0.5, f64::NAN, 1e18] {
                     let mut p = strip(1);

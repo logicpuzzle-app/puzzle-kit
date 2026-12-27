@@ -7,6 +7,7 @@
 import type { GridConfig } from '../../types';
 import type { GridTopology } from './types';
 
+import { restoreLegacyFloret } from './duals/floretPentagonal';
 import { restoreLegacySnub } from './tilings/snubTrihexagonal';
 
 // Regular tilings
@@ -127,7 +128,7 @@ function makeTopology(config: GridConfig, legacy: boolean): GridTopology {
         return kisrhombilleGridToTopology(config);
 
     case 'floret-pentagonal':
-        return floretPentagonalGridToTopology(config);
+        return legacy ? restoreLegacyFloret(config) : floretPentagonalGridToTopology(config);
 
     case 'prismatic-pentagonal':
         return prismaticPentagonalGridToTopology(config);

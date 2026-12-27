@@ -294,7 +294,7 @@ pub fn grid_sample(kind: u32, at: [f64; 2], radius: f64, data: &[u8]) -> Option<
     if (41..=52).contains(&kind) {
         return drawing::query(kind, at, radius, fields);
     }
-    if matches!(kind, 54 | 56) {
+    if (54..=57).contains(&kind) {
         return crate::snub::faces(kind, radius, fields);
     }
     if kind == 53 {

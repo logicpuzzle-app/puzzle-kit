@@ -75,38 +75,42 @@ it('keeps the original polygons of a 1.0.0 icon file through export and reopen',
   }
 });
 
-it('preserves opaque keys, including a vertex with the same key, across exclusion and history', () => {
-  const store = createPuzzleStore().useStore;
-  store.getState().setGrid(grid);
-  const original = store.getState().topology!;
-  const keep = [...original.cells.values()].find(c => c.index?.[0] === 1 && c.index[1] === 1 && c.boundaryEdges.length === 6)!;
-  const neighbor = original.cells.get(keep.adjacentCells[0])!;
-  const corner = keep.boundaryVertices[0];
-  const alias = ' cell-0 | Café ';
-  const file = store.getState().exportPuzzle()
-    .replaceAll(JSON.stringify(keep.id), JSON.stringify(alias))
-    .replaceAll(JSON.stringify(corner), JSON.stringify(alias));
-  expect(store.getState().importPuzzle(file)).toBe(true);
-  store.getState().addSurface({ layer: 'answer', color: '#ff0000', cellId: alias });
-  store.getState().setCellDisabled(neighbor.id, true, true);
-  const check = (omitted: boolean) => {
-    const { topology, puzzle } = store.getState();
-    expect(topology!.cells.has(neighbor.id)).toBe(!omitted);
-    expect(topology!.cells.get(alias)?.center).toEqual(keep.center);
-    expect(topology!.vertices.get(alias)?.position).toEqual(original.vertices.get(corner)!.position);
-    expect(topology!.cells.get(alias)?.boundaryVertices).toContain(alias);
-    expect(Object.values(puzzle.answer.surfaces).map(s => s.cellId)).toEqual([alias]);
-  };
-  check(true);
-  store.getState().undo();
-  check(false);
-  store.getState().redo();
-  check(true);
-  expect(store.getState().importPuzzle(store.getState().exportPuzzle())).toBe(true);
-  check(true);
-  store.getState().toggleCellDisabled(neighbor.id);
-  check(false);
-  store.getState().setGrid({ rows: grid.rows+1 });
-  expect(store.getState().gridChangeBlocked).toBe(true);
-  check(false);
-});
+it.each(['snub-trihexagonal', 'floret-pentagonal'] as const)(
+  'preserves opaque cell and vertex keys on %s through exclusion, history and reload', gridType => {
+    const store = createPuzzleStore().useStore;
+    store.getState().setGrid({ ...grid, gridType });
+    const original = store.getState().topology!;
+    const options = [...original.cells.values()].filter(c => c.index?.[0] === 1 && c.index[1] === 1 &&
+      c.boundaryVertices.length === (gridType === 'snub-trihexagonal' ? 6 : 5));
+    const right = Math.max(...options.map(c => c.center.x));
+    const keep = options.find(c => c.center.x === right)!;
+    const neighbor = original.cells.get(keep.adjacentCells[0])!;
+    const corner = keep.boundaryVertices[0];
+    const alias = ' cell-0 | Café ';
+    const file = store.getState().exportPuzzle()
+      .replaceAll(JSON.stringify(keep.id), JSON.stringify(alias))
+      .replaceAll(JSON.stringify(corner), JSON.stringify(alias));
+    expect(store.getState().importPuzzle(file)).toBe(true);
+    store.getState().addSurface({ layer: 'answer', color: '#ff0000', cellId: alias });
+    store.getState().setCellDisabled(neighbor.id, true, true);
+    const check = (omitted: boolean) => {
+      const { topology, puzzle } = store.getState();
+      expect(topology!.cells.has(neighbor.id)).toBe(!omitted);
+      expect(topology!.cells.get(alias)?.center).toEqual(keep.center);
+      expect(topology!.vertices.get(alias)?.position).toEqual(original.vertices.get(corner)!.position);
+      expect(topology!.cells.get(alias)?.boundaryVertices).toContain(alias);
+      expect(Object.values(puzzle.answer.surfaces).map(s => s.cellId)).toEqual([alias]);
+    };
+    check(true);
+    store.getState().undo();
+    check(false);
+    store.getState().redo();
+    check(true);
+    expect(store.getState().importPuzzle(store.getState().exportPuzzle())).toBe(true);
+    check(true);
+    store.getState().toggleCellDisabled(neighbor.id);
+    check(false);
+    store.getState().setGrid({ rows: grid.rows+1 });
+    expect(store.getState().gridChangeBlocked).toBe(true);
+    check(false);
+  });

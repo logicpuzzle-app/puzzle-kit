@@ -109,9 +109,18 @@ suite('shapes', '/master', async ({ page, button, title, canvas, master, record,
       correctSnub = sides[6] === rows * cols && sides[3] + sides[6] === (3*rows-2)*(3*cols-2) &&
         report.cells === sides[3] + sides[6] && inside.length > 0 && matches.length === inside.length;
     }
+    let correctFloret = true;
+    if (isFloret) {
+      const centers = new Set(topology.vertices.filter(([, v]) => v.adjacentCells.length === 6).map(([key]) => key));
+      report.flowers = centers.size;
+      report.petals = topology.cells.filter(([, c]) =>
+        c.boundaryVertices.filter(key => centers.has(key)).length === 1 && c.boundaryVertices.length === 5).length;
+      correctFloret = sides[5] === report.cells && report.flowers === original.grid.rows * original.grid.cols &&
+        report.petals === report.cells && report.petals === 6 * report.flowers;
+    }
     const isPyramid = kind === 'pyramid';
     const unique = components === 1 || isPyramid;
-    const correct = !crossings && !shared && unique && correctSnub && (!isFloret || sides[5] === report.cells);
+    const correct = !crossings && !shared && unique && correctSnub && correctFloret;
     const dataFile = save('outline-' + kind.toLowerCase() + '.json', JSON.stringify(report, null, 2));
     const { width, height, minY } = topology.bounds;
     await page.setViewportSize({
@@ -148,10 +157,11 @@ suite('shapes', '/master', async ({ page, button, title, canvas, master, record,
     const pan = ' パンモードで中央に移動する。';
     const connected = isPyramid ? '半マスずつずらした段を表示する。' : '全体が共有辺でつながる。';
     const detail = isSnub ? ' 三角形' + sides[3] + '個と六角形' + sides[6] + '個。内側の頂点' +
-      report.interiorVertices + '個中' + report.validInteriorVertices + '個で三角形4個と六角形1個が接した。' : isFloret ? ' 五角形は' + (sides[5] ?? 0) + '個。' : '';
+      report.interiorVertices + '個中' + report.validInteriorVertices + '個で三角形4個と六角形1個が接した。' :
+      isFloret ? ' 花の中心は' + report.flowers + '個。五角形の花弁は' + report.petals + '個。' : '';
     const parts = isPyramid ? '上下の段は半マスずれているため、同じ辺を共有するかの判定から除外。' : '共有辺でつながる範囲は' + components + '組。';
     await record(code, label, 'マスターの盤面形状で「' + label + '」を選択。JSONを保存し、別の形状に変えてから「開く」で読み直す。' + pan,
-      '設定と構造を保持し、辺どうしが途中で交差しない。' + connected + (isSnub ? '内部の各頂点で三角形4個と六角形1個が接する。' : isFloret ? '花弁はすべて五角形。' : ''),
+      '設定と構造を保持し、辺どうしが途中で交差しない。' + connected + (isSnub ? '内部の各頂点で三角形4個と六角形1個が接する。' : isFloret ? '中心ごとに五角形の花弁が6個ずつ接する。' : ''),
       'グリッドと構造は再保存後も一致。' + report.cells + 'マス、辺の交差' + crossings + '組。' + parts + detail,
       [save(file, bytes), dataFile], correct ? '合格' : '要修正');
   }
