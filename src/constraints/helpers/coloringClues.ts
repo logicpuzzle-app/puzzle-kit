@@ -82,8 +82,10 @@ export function coloringClues(profile: Profile, ctx: LitsContext, b: Lattice): C
   const boundary = perimeter(profile, ctx, b);
   if (!boundary) return null;
   if (contactClue(clue)) {
-    const dots = contactPoints(clue, ctx, b);
-    return dots && { labels, printedBlack, boundary, dots };
+    const marks = contactPoints(clue, ctx, b);
+    if (!marks) return null;
+    for (const id of marks.triangles) labels.set(id, 3);
+    return { labels, printedBlack, boundary, dots: marks.dots };
   }
   if (countedArrow(clue) || clue === 'guide') {
     const directions = fillDirections(clue, ctx, b);

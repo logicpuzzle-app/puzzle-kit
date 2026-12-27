@@ -82,6 +82,7 @@ export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
   ...Object.fromEntries(joints.map(({ mode }) => [mode, {
     ...intersection(0), symbolType: mode,
   }])) as Record<JointMode, ToolMapping>,
+  'road-triangle': entryMark(mazeSymbol.triangle, 'cell'),
   'point-circle': contactMark(dotSymbol.circle),
   'point-white': contactMark(dotSymbol.white),
   'point-black': contactMark(dotSymbol.black),

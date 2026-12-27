@@ -87,6 +87,12 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
           fill={tone === 'gray' ? '#b5b5b5' : tone === 'white' ? 'white' : '#171717'} />);
         return;
       }
+      if (shading === 'roadMajority' && target.type === 'cell' && symbol.symbolType === 'triangle') {
+        elements.push(<g key={symbol.id} data-road-junction="" transform={`translate(${center.x} ${center.y}) scale(${cellSize / 100})`}>
+          <path d="M0 -31 L31 24 H-31 Z" fill="white" stroke="#171717" strokeWidth={5} strokeLinejoin="round" />
+        </g>);
+        return;
+      }
       if (shading && contactClue(shading)) {
         const tone = dotTone(shading, symbol.symbolType);
         if (tone) elements.push(<ContactDot key={symbol.id} center={center} size={cellSize} tone={tone} />);

@@ -56,7 +56,7 @@ const allowUnknown = new Set(['litherslink', 'nuriloop', 'nurikabe', 'nurimisaki
   'slither', 'lightup', 'cbanana', 'shikaku', 'fillomino', 'hashikake']);
 
 export class UnsupportedSolverInput extends Error {
-  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze' | 'manualRegions' | 'manualSlalom' | 'manualPencil' | 'manualFloors' | 'manualGolf' | 'manualCastle' | 'manualJoints' | 'manualBoxes' | 'manualFirefly' | 'manualHebi';
+  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze' | 'manualRegions' | 'manualSlalom' | 'manualPencil' | 'manualFloors' | 'manualGolf' | 'manualCastle' | 'manualKurarin' | 'manualJoints' | 'manualBoxes' | 'manualFirefly' | 'manualHebi';
   constructor(reason: UnsupportedSolverInput['reason'] = 'unsupportedInput') {
     super(reason === 'manualRegions' ? 'Draw a diagonal or separate the board into regions for automatic solving.' :
       reason === 'manualPencil' ? 'Pencils with a printed zero require manual checking.' :
@@ -64,6 +64,7 @@ export class UnsupportedSolverInput extends Error {
       reason === 'manualSlalom' ? 'The gate orders cannot be placed on separate black posts.' :
       reason === 'manualGolf' ? 'Automatic solving needs a number on every ball.' :
       reason === 'manualCastle' ? 'Add a white wall or a positive segment count for automatic solving.' :
+      reason === 'manualKurarin' ? 'Add a white or gray dot to rule out an empty loop before solving.' :
       reason === 'manualJoints' ? 'Add a dot or a letter for automatic solving.' :
       reason === 'manualBoxes' ? 'The SDK cannot encode forbidden squares on a box route.' :
       reason === 'manualFirefly' ? 'Automatic solving requires a dot on every firefly.' :
@@ -450,10 +451,18 @@ function coloringUrl(profile: Coloring, b: Lattice, grid: GridConfig, problem: P
   const name = pid === 'canalview' ? 'canal' : pid === 'minesweeper' ? 'mines' : pid;
   const prefix = 'https://puzz.link/p?' + name + '/' + b.w + '/' + b.h + '/';
   if (hints.dots) {
+    // An all-black assignment with no cycle is accepted by SDK 1.15.
+    if (clue === 'loopMajority' && !hints.dots.some(([, , t]) => t === 'white' || t === 'gray'))
+      throw new UnsupportedSolverInput('manualKurarin');
     const width = 2*b.w - 1;
     const marks = Array<number>(width * (2*b.h - 1)).fill(0);
     for (const [y, x, tone] of hints.dots) {
       marks[y*width + x] = ({ one: 1, black: 1, gray: 2, white: 3 })[tone];
+    }
+    if (clue === 'roadMajority') {
+      for (const [y, row] of b.rows.entries()) for (const [x, id] of row.entries()) {
+        if (hints.labels.has(id)) marks[(2*y)*width + 2*x] = 1;
+      }
     }
     return prefix + (clue === 'contact' ? sequence(marks.map(n => n ? '0' : undefined)) : multiDigit(marks, 4));
   }

@@ -32,7 +32,7 @@ export interface ClueDirections {
 
 export function dotTone(clue: FillClue, symbol: string): Tone | undefined {
   if (clue === 'contact') return symbol === dotSymbol.circle ? 'one' : undefined;
-  if (clue !== 'majority') return;
+  if (clue !== 'majority' && clue !== 'roadMajority' && clue !== 'loopMajority') return;
   if (symbol === dotSymbol.white) return 'white';
   if (symbol === dotSymbol.black) return 'black';
   if (symbol === dotSymbol.gray) return 'gray';
@@ -75,23 +75,32 @@ function valid(s: Omit<SymbolElement,'id'>) {
   return s.layer === 'problem' && s.rotation === 0 && !s.directions && !s.directionAngles;
 }
 
+export function contactValue(clue: FillClue, type: 'cell' | 'edge' | 'vertex', symbol: string) {
+  if (clue === 'roadMajority' && type === 'cell') return symbol === mazeSymbol.triangle ? 'triangle' : undefined;
+  const tone = dotTone(clue, symbol);
+  if (type === 'cell' && tone === 'gray' && clue !== 'loopMajority') return;
+  return tone;
+}
+
 export function contactPoints(clue: FillClue, ctx: LitsContext, b: Lattice) {
   const sites = pointSites(ctx, b);
   if (!sites) return null;
   const seen = new Set<number>();
   const dots: Dot[] = [];
+  const triangles: string[] = [];
   for (const [id, s] of Object.entries(ctx.puzzle.problem.symbols)) {
     if (s.id !== id || !valid(s) || !s.pointType || !Object.hasOwn(sites, s.pointType)) return null;
     const pos = sites[s.pointType].get(s.cellId);
-    const tone = dotTone(clue, s.symbolType);
-    if (!pos || !tone || (tone === 'gray' && s.pointType === 'cell')) return null;
+    const tone = contactValue(clue, s.pointType, s.symbolType);
+    if (!pos || !tone) return null;
     const [y,x] = pos;
     const n = y * (2*b.w - 1) + x;
     if (seen.has(n)) return null;
     seen.add(n);
-    dots.push([y,x,tone]);
+    if (tone === 'triangle') triangles.push(s.cellId);
+    else dots.push([y,x,tone]);
   }
-  return dots;
+  return { dots, triangles };
 }
 
 export function fillDirections(clue: FillClue, ctx: LitsContext, b: Lattice): ClueDirections | null {

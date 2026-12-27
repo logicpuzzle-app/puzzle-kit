@@ -131,11 +131,11 @@ function fixture(sample: Sample, pid: string) {
       const black = String(value).startsWith('black');
       problem.numbers[common.id] = { ...common, position: 'center', size: 'medium',
         value: plain ? '?' : String(value).replace(/^black:/, ''), clueShade: black ? 'black' : 'white' };
-    } else if (genre === 'nuri-maze') {
+    } else if (genre === 'nuri-maze' || genre === 'sansa-road') {
       const symbolType = mazeSymbol[value as keyof typeof mazeSymbol];
       assert(symbolType);
       problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'large', symbolType };
-    } else if (genre === 'coffee-milk' || genre === 'guide-arrow' || genre === 'no-three' || genre === 'tetro-chain-k') {
+    } else if (genre === 'coffee-milk' || genre === 'guide-arrow' || genre === 'no-three' || genre === 'kurarin' || genre === 'tetro-chain-k') {
       const symbolType = genre === 'guide-arrow'
         ? guideSymbol[value as keyof typeof guideSymbol] : dotSymbol[value as keyof typeof dotSymbol];
       assert(symbolType);
@@ -293,9 +293,20 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
       // An independent negative control for each unique SDK solution.
       // A single flipped free cell must break at least one checked rule.
       const entry = entryById.get(pid);
-      const strokes = pid === 'kouchoku' || pid === 'shugaku' && Object.keys(answer.answer.lines).length > 0 || pid === 'castle' || pid === 'yajisoko' || pid === 'firefly' || numberedLineById.has(pid) || divisionById.has(pid) || roomLoopById.has(pid) || terrainById.has(pid);
+      const strokes = pid === 'kurarin' || pid === 'kouchoku' || pid === 'shugaku' && Object.keys(answer.answer.lines).length > 0 || pid === 'castle' || pid === 'yajisoko' || pid === 'firefly' || numberedLineById.has(pid) || divisionById.has(pid) || roomLoopById.has(pid) || terrainById.has(pid);
       const tile = tileById.get(pid);
       if (coloringById.has(pid) || entry || tile || strokes || pid === 'hebiichigo' || pid === 'ayeheya') {
+        if (pid === 'kurarin') {
+          // A white note is not a Kurarin answer tool. Removing a fill
+          // leaves a legal board with an unvisited square.
+          const changed = structuredClone(answer.answer);
+          const [first] = Object.keys(changed.surfaces);
+          if (first) {
+            delete changed.surfaces[first];
+            const bad = runDataDrivenValidation({ problem, answer: changed }, grid, schema, {}, null, 'grid');
+            assert(!bad.complete && bad.errors.some(e => e.failcode === 'fillLoopDegree'), JSON.stringify(bad));
+          }
+        }
         if (pid === 'lapaz') {
           const changed = structuredClone(answer.answer);
           const [first] = Object.keys(changed.surfaces);

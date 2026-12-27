@@ -529,6 +529,27 @@ const samples = new Map<string, Sample>([
     edgeClues: [null, null, 'circle', null, null, null, null, null, null, 'circle', 'circle', null, null, null, null, null, null, null, null, null, null, null, 'circle', null, null, 'circle', null, null, null, null, null, null, 'circle', 'circle', null, null, null, null, 'circle', null],
     vertices: [null, null, null, null, null, null, null, 'circle', 'circle', 'circle', 'circle', null, null, 'circle', null, 'circle', 'circle', null, null, 'circle', null, null, null, null, null, null, null, 'circle', 'circle', null, null, null, null, null, null, null],
   }],
+  ['kurarin', { h: 4, w: 4,
+    cells: [
+      'white', null, null, 'white',
+      null, null, null, null,
+      null, null, null, null,
+      'white', null, null, 'white',
+    ],
+    edgeClues: [null, null, null, null, 'black', null, null, 'black', null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    vertices: [null, null, null, null, null, null, null, 'gray', null, null, null, null, null, null, null, null, 'white', null, null, null, null, null, null, null, null],
+  }],
+  ['sansaroad', { h: 5, w: 5,
+    cells: [
+      null, null, 'triangle', null, null,
+      null, null, null, null, null,
+      null, null, null, null, null,
+      null, null, 'triangle', null, null,
+      null, null, null, null, null,
+    ],
+    edgeClues: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 'white', null, 'white', null, null, null, null, null, null, null, null, null, null, 'black', null, null, 'black', null, 'gray', null, null, null, null, null, null],
+    vertices: [null, null, null, null, null, null, null, null, null, 'white', null, null, null, null, null, null, null, null, null, null, 'gray', 'white', null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+  }],
   ['tetrochaink', { h: 5, w: 5,
     cells: [null, null, null, 'white', 'black', 'black', null, null, null, 'black', 'white', null, null, null, 'black', 'white', null, null, 'black', 'white', null, 'white', null, 'black', null],
     edgeClues: ['gray', null, null, 'gray', null, null, null, 'black', null, null, null, 'gray', null, null, null, null, null, 'gray', null, null, null, null, 'gray', null, null, null, null, null, 'gray', null, null, null, 'gray', null, null, null, null, null, null, null],
@@ -850,13 +871,13 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
         throw Error('Unavailable partition clue');
       continue;
     }
-    if (provider === 'nurimaze') {
+    if (provider === 'nurimaze' || provider === 'sansaroad') {
       const symbolType = mazeSymbol[value as keyof typeof mazeSymbol];
       if (!symbolType || !state.addSymbol({ ...common, pointType: 'cell', rotation: 0, symbolType }))
         throw Error('Unavailable maze mark');
       continue;
     }
-    if (provider === 'coffeemilk' || provider === 'guidearrow' || provider === 'nothree' || provider === 'tetrochaink') {
+    if (provider === 'coffeemilk' || provider === 'guidearrow' || provider === 'nothree' || provider === 'kurarin' || provider === 'tetrochaink') {
       const symbolType = provider === 'guidearrow'
         ? guideSymbol[value as keyof typeof guideSymbol] : dotSymbol[value as keyof typeof dotSymbol];
       if (!symbolType || !state.addSymbol({ ...common, pointType: 'cell', rotation: 0, symbolType }))

@@ -770,6 +770,78 @@ test('add a tree, save the clue, undo and check the tent overlay', async ({ page
   await expect(page.locator('.solver-layer [data-placement="camps"]')).toHaveCount(5);
 });
 
+test('Kurarin edits a dot without moving other marks and preserves the loop through a shade edit', async ({ page, isMobile }) => {
+  await presetEditor(page, 'kurarin');
+  const original = (await save(page)).data.board;
+  const { cells, vertices } = original.topologySettings.topology;
+  const dots = original.state.problem.symbols;
+  const [id, gray] = Object.entries(dots).find(([, mark]) => mark.symbolType === 'circle-gray')!;
+  const at = vertices.find(([key]) => key === gray.cellId)![1].position;
+  await button(page, 'White').click();
+  await tap(page, isMobile, at);
+  const after = (await save(page)).data.board.state.problem.symbols;
+  expect(after).toEqual({ ...dots, [id]: { ...dots[id], symbolType: 'circle', objectKey: 'circle' } });
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(original.state);
+  const corner = Object.values(dots).find(s => s.pointType === 'cell')!.cellId;
+  const start = cells.find(([key]) => key === corner)![1].center;
+  await button(page, 'Player').click();
+  await button(page, 'Line').click();
+  for (const [, e] of original.topologySettings.topology.edges) {
+    if (e.adjacentCells.length !== 2 || !e.adjacentCells.includes(corner)) continue;
+    const neighbor = e.adjacentCells.find(c => c !== corner)!;
+    const end = cells.find(([key]) => key === neighbor)![1].center;
+    const a = await point(page, start.x, start.y), b = await point(page, end.x, end.y);
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(b.x, b.y, { steps: 4 });
+    await page.mouse.up();
+  }
+  const saved = (await save(page)).data.board.state;
+  expect(Object.keys(saved.answer.lines)).toHaveLength(2);
+  await button(page, 'Shade').click();
+  await tap(page, isMobile, start);
+  const shaded = (await save(page)).data.board.state;
+  expect(shaded.answer.lines).toEqual({});
+  expect(Object.values(shaded.answer.surfaces)).toContainEqual(expect.objectContaining({ cellId: corner }));
+  await button(page, 'Undo').click();
+  const { data, buffer } = await save(page);
+  expect(data.board.state).toEqual(saved);
+  await open(page, buffer);
+  expect((await save(page)).data.board.state).toEqual(saved);
+});
+
+test('Sansa Road keeps a triangle white and accepts shading there after erasing the triangle', async ({ page, isMobile }) => {
+  await presetEditor(page, 'sansa-road');
+  const before = (await save(page)).data.board;
+  const [id, mark] = Object.entries(before.state.problem.symbols).find(([, s]) => s.symbolType === 'triangle')!;
+  const center = before.topologySettings.topology.cells.find(([key]) => key === mark.cellId)![1].center;
+  await button(page, 'Player').click();
+  await button(page, 'Shade').click();
+  await tap(page, isMobile, center);
+  expect((await save(page)).data.board.state).toEqual(before.state);
+  await button(page, 'Editor').click();
+  await button(page, 'Clear').click();
+  await tap(page, isMobile, center);
+  const changed = (await save(page)).data.board.state;
+  expect(changed.problem.symbols[id]).toBeUndefined();
+  expect(Object.keys(changed.problem.symbols)).toHaveLength(Object.keys(before.state.problem.symbols).length - 1);
+  await button(page, 'Player').click();
+  await button(page, 'Shade').click();
+  await tap(page, isMobile, center);
+  expect(Object.values((await save(page)).data.board.state.answer.surfaces)).toContainEqual(
+    expect.objectContaining({ cellId: mark.cellId }));
+  await button(page, 'Editor').click();
+  await button(page, 'Triangle').click();
+  await tap(page, isMobile, center);
+  const { data, buffer } = await save(page);
+  expect(data.board.state.answer.surfaces).toEqual({});
+  expect(Object.values(data.board.state.problem.symbols)).toContainEqual(
+    expect.objectContaining({ pointType: 'cell', cellId: mark.cellId, symbolType: 'triangle' }));
+  await open(page, buffer);
+  expect((await save(page)).data.board.state).toEqual(data.board.state);
+});
+
 test('No Three circles use the touched cell, edge or intersection and survive a reload', async ({ page, isMobile }) => {
   await presetEditor(page, 'rule-0176');
   const before = (await save(page)).data.board;

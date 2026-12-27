@@ -14,6 +14,10 @@ export interface Coloring {
 // key and genre label the local menu. They do not authorize binding an
 // imported rule document or replacing an installed constraint set.
 export const colorings: readonly Coloring[] = [
+  { pid: 'kurarin', name: 'Kurarin', genre: 'kurarin', key: 'kurarin',
+    clue: 'loopMajority', min: 0, checks: ['fillChainTone', 'fillLoopDegree', 'fillLoopSingle'] },
+  { pid: 'sansaroad', name: 'Sansa Road', genre: 'sansa-road', key: 'sansa-road',
+    clue: 'roadMajority', min: 0, checks: ['fillChainTone', 'fillRoadDegree', 'fillRoadJoin', 'fillLightSquare'] },
   { pid: 'nothree', name: 'No Three', genre: 'no-three', key: 'rule-0176',
     clue: 'contact', min: 0, checks: ['fillSome', 'fillSeparate', 'fillWhite', 'fillOneDot', 'fillNoThree'] },
   { pid: 'tetrochaink', name: 'Tetrochain K', genre: 'tetro-chain-k', key: 'tetro-chain-k',
@@ -116,7 +120,8 @@ export const symbolFill = (clue?: FillClue) => circleFill(clue) || clue === 'cam
 export const fillOutside = (clue?: FillClue) => clue === 'streams' ? 'stream-runs' as const :
   clue === 'coral' ? 'outside-runs' as const :
   clue === 'snake' || clue === 'water' || clue === 'camps' ? 'line-count' as const : undefined;
-export const contactClue = (clue?: FillClue) => clue === 'contact' || clue === 'majority';
+export const contactClue = (clue?: FillClue) => clue === 'contact' || clue === 'majority' ||
+  clue === 'loopMajority' || clue === 'roadMajority';
 export const countedArrow = (clue?: FillClue) => clue === 'arrowWhite' || clue === 'arrowShade';
 export const numberFill = (clue: FillClue) => !symbolFill(clue) && !fillOutside(clue) &&
   !contactClue(clue) && clue !== 'guide' && clue !== 'vertex' && clue !== 'bareRooms' && !fillQuota(clue);
@@ -125,13 +130,15 @@ export const fillGivenWhite = (clue?: FillClue) =>
   clue === 'pillars' || clue === 'arrowWhite' || clue === 'white' || clue === 'circle' || clue === 'positive' || clue === 'tiles' || clue === 'letters';
 
 function schema({ pid, name, clue, min, max, checks }: Coloring): ConstraintSchema {
+  const draw = clue === 'pillars' || clue === 'loopMajority';
   const rooms = hasFillRooms(clue);
   const onlyBorders = rooms && !numberFill(clue) && clue !== 'maze';
   const outside = fillOutside(clue);
   const dots = circleFill(clue);
   const vertex = clue === 'vertex';
   const edit: InputMode[] = clue === 'contact' ? ['point-circle', 'clear'] :
-    clue === 'majority' ? ['point-black', 'point-gray', 'point-white', 'clear'] :
+    clue === 'roadMajority' ? ['road-triangle', 'point-black', 'point-gray', 'point-white', 'clear'] :
+    clue === 'majority' || clue === 'loopMajority' ? ['point-black', 'point-gray', 'point-white', 'clear'] :
     clue === 'maze' ? ['border', 'maze-start', 'maze-goal', 'maze-circle', 'maze-triangle', 'maze-both', 'clear'] :
     clue === 'guide' ? ['guide-star', 'guide-up', 'guide-down', 'guide-left', 'guide-right', 'guide-question', 'clear'] :
     countedArrow(clue) ? ['auto', 'direc', 'number', 'clear'] :
@@ -157,10 +164,13 @@ function schema({ pid, name, clue, min, max, checks }: Coloring): ConstraintSche
     grid: 'square', gridStyle: 'normal', frameStyle: 'thick',
     ...(checks.includes('fillSeparate') && { noAdjacentShade: true }),
     ...(numberFill(clue) && { autoModeEdit: countedArrow(clue) ? 'direc' : rooms ? 'border-number' : 'number' }),
-    ...(clue === 'pillars' ? { lineTarget: 'cell' as const } : { autoModePlay: 'cell' as const }),
-    inputModes: { edit, play: clue === 'pillars' ? ['line', 'shade', 'clear'] : ['auto', 'shade', 'unshade'] },
+    ...(draw ? { lineTarget: 'cell' as const } : { autoModePlay: 'cell' as const }),
+    inputModes: { edit, play: draw ? ['line', 'shade', 'clear'] : ['auto', 'shade', 'unshade'] },
     problem,
-    answer: clue === 'pillars' ? [{
+    answer: clue === 'loopMajority' ? [{
+      id: pid + '.loop', scope: 'answer', title: 'constraint.fill.loopDraw.title',
+      description: 'constraint.fill.loopDraw.description', targets: ['cell', 'edge'], toolPalette: ['line', 'shade'],
+    }] : clue === 'pillars' ? [{
       id: pid + '.beds', scope: 'answer', title: 'constraint.fill.futons.title',
       description: 'constraint.fill.futons.description', targets: ['cell','edge'], toolPalette: ['line','shade'],
     }] : [{

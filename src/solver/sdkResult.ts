@@ -71,10 +71,10 @@ const digitPids = new Set(['sudoku', 'simplegako', 'nanro', 'fillomino', 'kakuro
 const placementMarks = new Map([
   ['starbattle', 'filledCircle'], ['isowatari', 'block'], ['aquarium', 'fill'],
   ['snake', 'block'], ['coral', 'block'], ['cts', 'block'], ['tents', 'triangle'],
-  ['nothree', 'block'], ['tetrochaink', 'fill'], ['tetrochain', 'block'],
+  ['sansaroad', 'fill'], ['nothree', 'block'], ['tetrochaink', 'fill'], ['tetrochain', 'block'],
   ['yajikazu', 'block'], ['guidearrow', 'fill'], ['nurimaze', 'fill'],
 ]);
-const pathPids = new Set(['yajisoko', 'slalom', 'balloon', 'pencils', 'shugaku', 'bdwalk', 'herugolf', 'castle', 'loopsp', 'firefly', 'armyants', 'timebomb', 'coffeemilk', 'mintonette', 'keywest', 'nuriloop', 'mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
+const pathPids = new Set(['kurarin', 'yajisoko', 'slalom', 'balloon', 'pencils', 'shugaku', 'bdwalk', 'herugolf', 'castle', 'loopsp', 'firefly', 'armyants', 'timebomb', 'coffeemilk', 'mintonette', 'keywest', 'nuriloop', 'mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
 
 // The SDK explicitly marks each interior side between playable cells as a
 // wall or a cross. Keep this set local to the request, including its margins.
@@ -196,6 +196,7 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
   if (clue === 'arrowWhite') for (const id of givens.keys()) omitted.add(id);
   for (const s of Object.values(problem.symbols)) {
     if (clue === 'camps' || clue === 'shoals' || clue === 'guide' ||
+        (clue === 'roadMajority' && s.pointType === 'cell') ||
         (clue === 'majority' && s.pointType === 'cell' && s.symbolType === 'circle')) omitted.add(s.cellId);
   }
   const seen = new Set<string>();
@@ -361,7 +362,7 @@ const sdkBends = new Map<string, FireBend>([
   ['firewalkCellUlDr', 'ulDr'], ['firewalkCellUrDl', 'urDl'],
 ]);
 
-function drawCellLoop(board: Board, shaded: boolean, { mark, line, terrain, answer }: Writer, complete: boolean) {
+function drawCellLoop(board: Board, shaded: boolean | 'fill', { mark, line, terrain, answer }: Writer, complete: boolean) {
   const fire = terrain?.fire;
   const bends = new Map<string, FireBend>();
   const stride = 2 * board.width + 1;
@@ -384,8 +385,9 @@ function drawCellLoop(board: Board, shaded: boolean, { mark, line, terrain, answ
         bends.set(id, bend);
         continue;
       }
-      requireAnswer(shaded && (item === 'block' || item === 'dot'));
-      if (item === 'block') {
+      const ink = shaded === 'fill' ? 'fill' : 'block';
+      requireAnswer(shaded && (item === ink || item === 'dot'));
+      if (item === ink) {
         blocked.add(key);
         mark(r, c, 'shade');
       }
@@ -435,7 +437,7 @@ function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, di
       x <= 2 * board.width && y <= 2 * board.height);
     const r = Math.floor(y / 2) - offset, c = Math.floor(x / 2) - offset;
     const kind = typeof item === 'string' ? item : item.kind;
-    if (pid === 'nurimaze') requireAnswer(item === 'fill' || item === 'dot');
+    if (pid === 'nurimaze' || pid === 'sansaroad') requireAnswer(item === 'fill' || item === 'dot');
     if (bareRooms || pid === 'cts') requireAnswer(item === 'block' || item === 'dot');
     if (tiles) {
       requireAnswer(x % 2 && y % 2 && typeof item === 'string');
@@ -779,6 +781,10 @@ function draw(result: KitResult, pid: string, grid: GridConfig, problem: PuzzleE
     requireAnswer(board && board.width === grid.cols + 1 && board.height === grid.rows + 1 && Array.isArray(board.data));
     return drawJoints(board, grid, problem, out);
   }
+  if (pid === 'kurarin') {
+    requireAnswer(board && board.width === grid.cols && board.height === grid.rows && Array.isArray(board.data));
+    return drawCellLoop(board, 'fill', out, result.answerKind === 'full' && result.solutions === '1');
+  }
   if (pid === 'yajisoko') {
     requireAnswer(board && board.width === grid.cols && board.height === grid.rows && Array.isArray(board.data));
     return drawCellLoop(board, false, out, result.answerKind === 'full' && result.solutions === '1');
@@ -845,6 +851,7 @@ export function solverKitResult(pid: string, grid: GridConfig, problem: PuzzleEl
   requireAnswer(result.status === 'ok');
   const loop = roomLoopById.get(pid);
   if (loop) requireAnswer(result.kind === loop.sdkKind);
+  if (pid === 'kurarin' || pid === 'sansaroad') requireAnswer(result.kind === pid);
   if (pid === 'shugaku') requireAnswer(result.kind === 'school_trip');
   if (pid === 'kouchoku') requireAnswer(result.kind === pid);
   if (pid === 'cts') requireAnswer(result.kind === 'cross_the_streams');

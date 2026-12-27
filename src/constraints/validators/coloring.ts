@@ -5,6 +5,7 @@ import { partitionRooms } from '../helpers/rooms';
 import { fillProfile, roomSource } from '../inputProfile';
 import { coloringChecks, symbolFill } from '../schemas/coloring';
 import type { Checklist } from './core';
+import { segments } from './lines';
 import { cellReport } from './projection';
 
 const supported = new Set(coloringChecks);
@@ -19,7 +20,7 @@ export const coloring: Checklist = ctx => cellReport(ctx, view => {
   const black = new Set<string>();
   const targets = new Set<string>();
   if (Object.entries(answer).some(([key, contents]) =>
-    key !== 'surfaces' && !(key === 'lines' && profile.clue === 'pillars') && contents && Object.keys(contents).length)) return null;
+    key !== 'surfaces' && !(key === 'lines' && (profile.clue === 'pillars' || profile.clue === 'loopMajority')) && contents && Object.keys(contents).length)) return null;
   for (const [id, mark] of Object.entries(answer.surfaces)) {
     if (mark.id !== id || mark.layer !== 'answer' || !b.cells.has(mark.cellId) || targets.has(mark.cellId) ||
         typeof mark.color !== 'string' || (mark.displayMode !== undefined && mark.displayMode !== 'dot' && mark.displayMode !== 'fill'))
@@ -54,6 +55,17 @@ export const coloring: Checklist = ctx => cellReport(ctx, view => {
   };
   const data = { black: indices(black), labels: pairs(hints.labels), vertices: hints.vertices,
     boundary: hints.boundary, dots: hints.dots, directions, checks };
+  if (profile.clue === 'loopMajority') {
+    if (black.size !== targets.size) return null;
+    for (const [key, line] of Object.entries(answer.lines)) {
+      if (key !== line.id || line.layer !== 'answer' || line.lineTarget !== 'cell' || line.style !== 'solid' ||
+          line.isFree || line.directed !== undefined || line.boundaryClue || line.strokeId !== undefined ||
+          line.fromX !== undefined || line.toX !== undefined || line.fromY !== undefined || line.toY !== undefined ||
+          line.arrowDirection !== undefined) return null;
+    }
+    const paths = segments(view);
+    return paths && { coloring: { ...data, paths } };
+  }
   if (roomSource(ctx.schema) === 'grid') {
     const parts = partitionRooms(ctx);
     if (!parts) return null;

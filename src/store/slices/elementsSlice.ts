@@ -1,7 +1,7 @@
 import { pencilTips } from '../../constraints/helpers/pencilMarks';
 import { boxMark } from '../../constraints/helpers/boxMarks';
 import { isArrowPuzzle } from '../../constraints/schemas/arrowClues';
-import { dotTone, guideDirection, guideSymbol, mazeCode, mazeSymbol, pointSites, validCountDirection } from '../../constraints/helpers/fillMarks';
+import { contactValue, guideDirection, guideSymbol, mazeCode, mazeSymbol, pointSites, validCountDirection } from '../../constraints/helpers/fillMarks';
 import { coffeeCircles, hasCirclePaths } from '../../constraints/helpers/circlePaths';
 import { contactClue, countedArrow, fillQuota, symbolFill } from '../../constraints/schemas/coloring';
 import { vertexRows } from '../../constraints/helpers/vertexRows';
@@ -215,7 +215,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if ((tilePuzzle() || fixedFillNumber(currentSchemaId)) && Object.values(puzzle.problem.numbers)
       .some(n => n.position === 'center' && n.cellId === id)) return true;
     const clue = fillProfile(currentSchemaId)?.clue;
-    if ((clue === 'guide' || clue === 'maze') && Object.values(puzzle.problem.symbols).some(s => atCell(s, id))) return true;
+    if ((clue === 'guide' || clue === 'maze' || clue === 'roadMajority') && Object.values(puzzle.problem.symbols).some(s => atCell(s, id))) return true;
     if (symbolFill(clue) && Object.values(puzzle.problem.symbols)
       .some(s => atCell(s, id) && (clue === 'camps' ? s.symbolType === 'treePine' : circleClue(s.symbolType)))) return true;
     // On a circle the shading is fixed, while the digit is a player entry.
@@ -411,14 +411,17 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         get().currentSchemaId === null && get().workspaceHexRooms)) return '';
     const id = generateSurfaceId();
     const fullElement: SurfaceElement = { ...element, id };
-    if (get().currentSchemaId === 'shugaku') {
+    const kurarin = get().currentSchemaId === 'kurarin';
+    if (kurarin || get().currentSchemaId === 'shugaku') {
       if (!isBlackSurface(fullElement)) return '';
       const answer = get().puzzle.answer;
       const occupied = Object.values(answer.surfaces).find(s => s.cellId === element.cellId);
       if (occupied) return occupied.id;
-      const bed = Object.values(answer.lines).find(l => l.from === element.cellId || l.to === element.cellId);
+      const previous = Object.values(answer.lines).filter(l => l.from === element.cellId || l.to === element.cellId);
       const add = createAddSurfaceAction(fullElement);
-      applyClues(bed ? createBatchAction([createRemoveLineAction(bed.id,bed),add], 'Replace futon with passage') : add);
+      applyClues(previous.length ? createBatchAction([
+        ...previous.map(l => createRemoveLineAction(l.id, l)), add,
+      ], kurarin ? 'Replace loop segments with shading' : 'Replace futon with passage') : add);
       return id;
     }
     if (geometry() && (geometry() !== 'triangle' || element.layer !== 'problem' ||
@@ -572,8 +575,11 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       applyClues(old ? createBatchAction([createRemoveLineAction(old.id, old), add], 'Change pencil side') : add);
       return id;
     }
-    if (state.currentSchemaId === 'shugaku') {
+    const kurarin = state.currentSchemaId === 'kurarin';
+    if (kurarin || state.currentSchemaId === 'shugaku') {
       const { from, to } = element;
+      if (element.fromX !== undefined || element.fromY !== undefined || element.toX !== undefined ||
+          element.toY !== undefined || element.arrowDirection !== undefined || element.strokeId !== undefined) return '';
       if (element.layer !== 'answer' || element.isFree || element.directed || element.boundaryClue ||
           element.style !== 'solid' || element.lineTarget !== 'cell' || element.fromType !== 'cell' ||
           element.toType !== 'cell' || from === undefined || to === undefined || from === to ||
@@ -582,16 +588,16 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       const board = lattice(ctx);
       const side = board && getLitsBorders(ctx,board)?.between.get(litsBorderKey(from,to));
       if (!side || element.edgeId !== undefined && element.edgeId !== side.id) return '';
-      for (const bed of Object.values(lines)) {
-        if (bed.from === from && bed.to === to) return bed.id;
-        if (bed.from === from || bed.from === to || bed.to === from || bed.to === to) return '';
+      for (const line of Object.values(lines)) {
+        if (line.from === from && line.to === to || kurarin && line.from === to && line.to === from) return line.id;
+        if (!kurarin && (line.from === from || line.from === to || line.to === from || line.to === to)) return '';
       }
       let id: string;
       do { id = generateLineIdCompact(); } while (Object.hasOwn(lines, id));
       const replace = Object.values(state.puzzle.answer.surfaces).filter(s => s.cellId === from || s.cellId === to)
         .map(s => createRemoveSurfaceAction(s.id,s));
       const add = createAddLineAction({ ...element, id });
-      applyClues(replace.length ? createBatchAction([...replace, add], 'Place futon') : add);
+      applyClues(replace.length ? createBatchAction([...replace, add], kurarin ? 'Place loop segment' : 'Place futon') : add);
       return id;
     }
     const division = divisionProfile(state.currentSchemaId);
@@ -1344,8 +1350,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
           if (pointType !== 'cell' || !b.cells.has(element.cellId) ||
               (!star && guideDirection(element.symbolType) < 0)) return '';
         } else {
-          const tone = dotTone(fill.clue, element.symbolType);
-          if (!tone || (tone === 'gray' && pointType === 'cell') ||
+          if (!contactValue(fill.clue, pointType, element.symbolType) ||
               !pointSites(ctx, b)?.[pointType]?.has(element.cellId)) return '';
         }
         // Moving the star keeps both arrow records, even on the two
@@ -1358,7 +1363,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         if (old && star && !b.cells.has(old.cellId)) return '';
         const id = old?.id ?? generateSymbolId();
         const actions: PuzzleAction[] = old ? [createRemoveSymbolAction(old.id, old)] : [];
-        if (guide) for (const mark of Object.values(state.puzzle.answer.surfaces)) {
+        if (guide || fill.clue === 'roadMajority' && pointType === 'cell') for (const mark of Object.values(state.puzzle.answer.surfaces)) {
           if (mark.cellId === element.cellId) actions.push(createRemoveSurfaceAction(mark.id, mark));
         }
         actions.push(createAddSymbolAction({ ...element, pointType, id }));
