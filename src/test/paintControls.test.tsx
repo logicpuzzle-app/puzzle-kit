@@ -77,3 +77,36 @@ it('positions the number pad inside the canvas and keeps its size on reopen', ()
   rerender(true);
   expect(result.current.panelPosition).toEqual({ x: 160, y: 148 });
 });
+
+it('sends Paint strokes to the correct handler after a cross, color or anchor change', () => {
+  const { store, result } = setup();
+  const choose = (category: 'line' | 'freehand') => act(() => result.current.handleCategorySelect(category));
+  const cross = () => act(() => result.current.handleInputModeSelect('peke'));
+  const red = PAINT_COLOR_SWATCHES[2];
+  choose('line');
+  expect(store.getState().toolSettings).toMatchObject({
+    currentTool: 'line-normal', lineGridPoints: ['cell'], lineDirections: ['orthogonal'],
+  });
+  cross();
+  choose('freehand');
+  act(() => result.current.handleSwatchSelect(red.id, red.color));
+  expect(store.getState()).toMatchObject({
+    currentInputMode: 'line',
+    toolSettings: { currentTool: 'line-normal', currentCategory: 'line', lineDirections: ['freehand'], color: red.color },
+  });
+  choose('line');
+  cross();
+  act(() => result.current.handleLineAnchorChange('vertex'));
+  expect(store.getState()).toMatchObject({
+    currentInputMode: 'line',
+    toolSettings: { currentTool: 'edge-normal', lineGridPoints: ['vertex'], lineDirections: ['orthogonal'], color: red.color },
+  });
+  choose('freehand');
+  expect(store.getState().toolSettings.currentTool).toBe('line-normal');
+  choose('line');
+  expect(store.getState().toolSettings).toMatchObject({
+    currentTool: 'edge-normal', currentCategory: 'edge', lineGridPoints: ['vertex'], lineDirections: ['orthogonal'],
+  });
+  act(() => result.current.handleLineAnchorChange('cell'));
+  expect(store.getState().toolSettings).toMatchObject({ currentTool: 'line-normal', lineGridPoints: ['cell'] });
+});

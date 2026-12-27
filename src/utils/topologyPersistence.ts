@@ -4,7 +4,8 @@ import { prepareLegacySplits } from './topology/legacySplits';
 import { editedGrid } from './topology/retainedEdits';
 import type { GridConfig, PuzzleExport } from '../types';
 import type { GridTopology, TopologyPreset } from './gridTopology';
-import { applyTopologyPreset, gridConfigToTopology } from './gridTopology';
+import { applyTopologyPreset } from './gridTopology';
+import { restorePreSnapshotTopology } from './topology/converter';
 import { deserializeTopology, serializeTopology } from './serialization';
 import { createGridReferenceTopology } from './topology/gridExclusions';
 import { prepareLegacyMerges } from './topology/legacyMerges';
@@ -46,11 +47,11 @@ export function restoreBoard(grid: GridConfig, settings: Settings): { topology: 
     ? restoreLegacySculptSnapshot(settings.topology, grid, settings) : null;
   let topology = settings.topology !== undefined
     ? deserializeTopology(migratedSculpt ? serializeTopology(migratedSculpt) : settings.topology)
-    : settings.useTopology ? applyTopologyPreset(gridConfigToTopology(grid), {
+    : settings.useTopology ? applyTopologyPreset(restorePreSnapshotTopology(grid), {
         preset: settings.topologyPreset as TopologyPreset,
         intensity: settings.topologyIntensity,
       })
-    : createGridReferenceTopology(grid);
+    : createGridReferenceTopology(grid, restorePreSnapshotTopology);
   if (legacyTriangle && settings.topology !== undefined) topology = restoreLegacyTriangleFootprint(topology, grid);
   if (grid.gridType === 'triangle' && grid.triangleColumnUnit !== (topology.sourceConfig?.triangleColumnUnit ?? 'cell')) {
     throw new Error('Grid and topology disagree on triangle column units');

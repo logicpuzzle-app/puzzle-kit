@@ -2,6 +2,7 @@
  * Export handlers for MenuBar
  * Handles JSON, SVG, and PNG exports
  */
+import { tryWriteText } from '../../../utils/export';
 import { getBoardLayout } from '../../../utils/boardLayout';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import { captureTopologySettings } from '../../../utils/topologyPersistence';
@@ -207,7 +208,7 @@ export const createExportHandlers = (options: ExportHandlersOptions) => {
   };
 
   const handleShareUrl = async (
-    setShareUrl: (url: string) => void,
+    setShareUrl: (url: string, copied: boolean) => void,
     setShareUrlDialogOpen: (open: boolean) => void
   ) => {
     const adapter = getDefaultStorageAdapter();
@@ -239,8 +240,7 @@ export const createExportHandlers = (options: ExportHandlersOptions) => {
 
     try {
       const result = await adapter.save(puzzleData);
-      await navigator.clipboard.writeText(result.url);
-      setShareUrl(result.url);
+      setShareUrl(result.url, await tryWriteText(result.url));
       setShareUrlDialogOpen(true);
     } catch (error) {
       console.error('[Share URL] Failed to save puzzle:', error);

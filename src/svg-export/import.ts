@@ -1,3 +1,4 @@
+import { cutouts } from './geometry';
 import { ExportError, type ExportErrorKey } from './errors';
 import { readPenpaPayload } from '../utils/penpaCompat';
 import { PenpaColors, SurfaceColorPalette } from '../constants/colors';
@@ -50,42 +51,6 @@ function record(value: unknown): RecordData {
 // Twice the midpoint identifies a unit grid side in either direction.
 export function sideKey([x, y]: Point, [u, v]: Point) {
   return x + u + ',' + (y + v);
-}
-
-// A free edge can straddle the rim of a cut-out and an internal divider.
-export function* gridSides([a, b]: Segment): Generator<Segment> {
-  const dx = Math.sign(b[0] - a[0]),
-    dy = Math.sign(b[1] - a[1]);
-  if (dx && dy) return;
-  const length = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]);
-  let start = a;
-  for (let i = 1; i <= length; i++) {
-    const end: Point = i === length ? b : [a[0] + i * dx, a[1] + i * dy];
-    yield [start, end];
-    start = end;
-  }
-}
-
-// Penpa+ "枠消" stores erased sides, unlike a board edit which removes cells.
-// Only regions connected through erased sides to the exterior are cut-outs.
-function traceCutouts(cols: number, rows: number, missing: Set<number>, erased: Set<string>) {
-  const pending: Point[] = [];
-  for (let x = 0; x < cols; x++) pending.push([x, -1], [x, rows]);
-  for (let y = 0; y < rows; y++) pending.push([-1, y], [cols, y]);
-  for (const i of missing) pending.push([i % cols, Math.floor(i / cols)]);
-  while (pending.length) {
-    const [x, y] = pending.pop()!;
-    for (const [dx, dy] of directions) {
-      const u = x + dx,
-        v = y + dy;
-      if (u < 0 || v < 0 || u >= cols || v >= rows || missing.has(v * cols + u)) continue;
-      // Midpoint between adjacent cell centres, in half-cell units.
-      if (!erased.has(x + u + 1 + ',' + (y + v + 1))) continue;
-      missing.add(v * cols + u);
-      pending.push([u, v]);
-    }
-  }
-  requireData(missing.size < cols * rows, 'print.error.empty');
 }
 
 function unpack(input: string) {
@@ -197,7 +162,7 @@ function parseBoard(input: string): Board {
     ['circle_S', 0.22],
     ['circle_SS', 0.13],
   ]);
-  const erased = new Set<string>();
+  const erased = new Map<string, Point>();
   function layer(data: RecordData, solution: boolean): Layer {
     const marks: Mark[] = [];
     const issues: Layer['issues'] = [];
@@ -212,7 +177,7 @@ function parseBoard(input: string): Board {
         if (name === 'deletelineE' && !solution && value === 1 && /^\d+,\d+$/.test(key)) {
           const [a, b] = key.split(',').map((n) => vertices.get(Number(n)));
           if (a && b && Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1) {
-            erased.add(sideKey(a, b));
+            erased.set(sideKey(a, b), [a[0] + b[0], a[1] + b[1]]);
             continue;
           }
         } else if (name === 'surface' && at && typeof value === 'number' && SurfaceColorPalette[value]) {
@@ -312,18 +277,15 @@ function parseBoard(input: string): Board {
   if (erased.size) {
     // A problem border can replace an erased thin line. Solution marks
     // must never affect the shape of the question.
-    const openings = new Set(erased);
-    for (const mark of problem.marks) {
-      if (mark.kind !== 'edge') continue;
-      for (const [a, b] of gridSides(mark.points)) openings.delete(sideKey(a, b));
-    }
-    traceCutouts(cols, rows, missing, openings);
+    const borders = problem.marks.flatMap((m) => m.kind === 'edge' ? [m.points] : []);
+    for (const i of cutouts({ cols, rows, missing }, [...erased.values()], borders)) missing.add(i);
+    requireData(missing.size < cols * rows, 'print.error.empty');
   }
   return {
     rows,
     cols,
     missing,
-    erased,
+    erased: new Set(erased.keys()),
     problem,
     solution: layer(record(raw.pu_a ?? {}), true),
   };

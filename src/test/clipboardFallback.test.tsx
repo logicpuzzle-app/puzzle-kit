@@ -3,6 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ImportExportDialog } from '../components/dialogs/ImportExportDialog';
 import { createPuzzleStore } from '../store/puzzleStore';
 import { PuzzleStoreProvider } from '../store/puzzleStoreContext';
+import { createExportHandlers } from '../components/toolbar/menu/exportHandlers';
+import { createModalStore } from '../store/modalStore';
+import * as storage from '../modules/storage';
 import { copyToClipboard } from '../utils/export';
 
 const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
@@ -112,4 +115,20 @@ it('ignores late completions after another attempt and after reopening the dialo
   show(true);
   await act(async () => done());
   expect(screen.queryByText('URL copied to clipboard!')).toBeNull();
+});
+
+it('keeps the share link when storage succeeds and clipboard access is denied', async () => {
+  const state = createPuzzleStore().useStore.getState();
+  const modalStore = createModalStore();
+  const showLink = vi.fn();
+  const save = vi.fn(async () => ({ id: 'test', url: '/?id=test', createdAt: new Date() }));
+  vi.spyOn(storage, 'getDefaultStorageAdapter').mockReturnValue({
+    name: 'memory', isAvailable: () => true, save,
+    load: async () => null, generateUrl: () => '/?id=test', parseUrl: () => 'test',
+  });
+  const handlers = createExportHandlers({ ...state, modalStore, setActiveMenu: () => {}, t: key => key });
+  await handlers.handleShareUrl(showLink, () => {});
+  expect(save).toHaveBeenCalledOnce();
+  expect(showLink).toHaveBeenCalledWith('/?id=test', false);
+  expect(modalStore.getState().alertModal.isOpen).toBe(false);
 });

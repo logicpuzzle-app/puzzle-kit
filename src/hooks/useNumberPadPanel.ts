@@ -82,7 +82,11 @@ export function useNumberPadPanel({
     const anchorX = alignRight && rootRect.width >= 900
       ? rootRect.width - width - PANEL_MARGIN
       : anchorRect.left - rootRect.left + (anchorRect.width - width) / 2;
-    const anchorY = anchorRect.top - rootRect.top + anchorRect.height - height - PANEL_MARGIN;
+    // Keep the zoom controls clickable when the panel starts on their side.
+    const zoom = anchorRef.current?.querySelector('[data-canvas-zoom]')?.getBoundingClientRect();
+    const overlaps = zoom && zoom.left < rootRect.left + anchorX + width && zoom.right > rootRect.left + anchorX;
+    const bottom = alignRight && overlaps ? Math.min(anchorRect.bottom, zoom.top) : anchorRect.bottom;
+    const anchorY = Math.max(anchorRect.top - rootRect.top, bottom - rootRect.top - height - PANEL_MARGIN);
 
     const { position, size } = clampPanelWithinBounds({ x: anchorX, y: anchorY }, { width, height });
     setPanelSize(size);

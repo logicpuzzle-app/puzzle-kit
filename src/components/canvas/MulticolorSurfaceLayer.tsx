@@ -6,12 +6,12 @@
  * This matches Penpa-edit's multicolor surface mode.
  */
 
-import React, { useMemo } from 'react';
+import React from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
-import { getCellIndexMap, getCellCorners } from '../../utils/gridUtils';
+import { cellArea } from './cellArea';
 import { getPenpaColor } from '../../types/penpaElements';
 import type { DataLayerType, MulticolorSurfaceElement } from '../../types';
-import type { TopologyVertex } from '../../utils/gridTopology';
+
 
 interface MulticolorSurfaceLayerProps {
   /** Whether the layer is visible */
@@ -136,7 +136,7 @@ const MulticolorCell: React.FC<{
 };
 
 /**
- * Render a multicolor cell in topology mode
+ * Render a multicolor cell with a polygonal outline
  * Uses polygon vertices and center to create sections
  * - 'x' pattern: divide by lines from center to vertices (triangles)
  * - 'cross' pattern: divide by lines from center to edge midpoints (quadrilaterals)
@@ -247,36 +247,6 @@ export const MulticolorSurfaceLayer: React.FC<MulticolorSurfaceLayerProps> = ({
   const { grid, puzzle, useTopology, topology, showProblemLayer, showAnswerLayer } = useCanvasRenderState();
   const multicolorSurfaces = puzzle.multicolorSurfaces;
 
-  const cellData = useMemo(() => {
-    const data: Map<string, { x: number; y: number; polygon?: { x: number; y: number }[]; center?: { x: number; y: number } }> = new Map();
-
-    if (useTopology) {
-      if (!topology) return data;
-      for (const [cellId, topoCell] of topology.cells) {
-        const vertices = topoCell.boundaryVertices
-          .map(vId => topology.vertices.get(vId))
-          .filter((v): v is TopologyVertex => v !== undefined)
-          .map(v => v.position);
-
-        if (vertices.length < 3 || vertices.length !== topoCell.boundaryVertices.length) continue;
-
-        data.set(cellId, {
-          x: 0,
-          y: 0,
-          polygon: vertices,
-          center: topoCell.center,
-        });
-      }
-
-      return data;
-    }
-
-    for (const [cellId, { row, col }] of getCellIndexMap(grid)) {
-      data.set(cellId, getCellCorners(row, col, grid)[0]);
-    }
-
-    return data;
-  }, [grid, useTopology, topology]);
 
   if (!visible || !multicolorSurfaces) {
     return null;
@@ -299,10 +269,10 @@ export const MulticolorSurfaceLayer: React.FC<MulticolorSurfaceLayerProps> = ({
   return (
     <g className="multicolor-surface-layer" data-layer={layer ?? 'both'}>
       {elements.map((element) => {
-        const cellInfo = cellData.get(element.cellId);
+        const cellInfo = cellArea(element.cellId, { grid, useTopology, topology });
         if (!cellInfo) return null;
 
-        if (useTopology && cellInfo.polygon && cellInfo.center) {
+        if (cellInfo.polygon) {
           return (
             <MulticolorCellTopology
               key={element.id}
@@ -317,8 +287,8 @@ export const MulticolorSurfaceLayer: React.FC<MulticolorSurfaceLayerProps> = ({
           <MulticolorCell
             key={element.id}
             element={element}
-            x={cellInfo.x}
-            y={cellInfo.y}
+            x={cellInfo.center.x - grid.cellSize/2}
+            y={cellInfo.center.y - grid.cellSize/2}
             size={grid.cellSize}
           />
         );
