@@ -320,9 +320,19 @@ work. Editing or cancelling one board invalidates its request, including
 while it waits for another board to finish.
 
 Use `npm run check:solver-sdk` to verify the pinned upstream files. With
-Chromium installed for Playwright and the Engine examples synced,
-`npm run check:solver-examples` exercises the local SDK offline on the
-example data. It checks the Tapa examples as well if that pack is installed.
+Playwright Chromium installed, `npm run check:solver-presets` needs only
+the Kit checkout. It solves each built-in example offline, checks the
+restored answer in both solver and manual modes, and submits a changed
+answer. Fillomino accepts either digits or borders, so its edit contradicts
+a region size. CI runs this check in the production smoke job.
+
+With Engine examples synced, `npm run check:solver-examples` runs the
+preset checks and the larger fixture suite. Each SDK provider must be
+listed exactly once across the Engine, custom and Tapa sources. Shared
+genres can have multiple providers. Ayeheya uses the manifest record
+`rule-0071` and its verified custom example file. The Tapa fixture suite
+runs only when that pack is installed. Preset log rows use `preset`,
+while fixture rows use `version` and `pid`. Count the two sets separately.
 The check also changes one answer in each shading, number-entry and
 partition and line example, including a confirmed blank when there are no free digits.
 It asks the SDK to solve each piece puzzle again with one border printed.

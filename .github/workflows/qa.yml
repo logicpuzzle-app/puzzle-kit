@@ -133,6 +133,8 @@ jobs:
       - name: Production build
         id: build
         run: npm run build
+      - name: Check built-in examples with the offline solver-kit SDK
+        run: npm run check:solver-presets
       - name: Production Chromium smoke
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npm run qa:production
