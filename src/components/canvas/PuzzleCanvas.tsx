@@ -98,7 +98,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
   // solver's path just as they are above the player's strokes.
   const mirrors = currentSchemaId === 'reflect';
   const pathOnTop = currentSchemaId === null && isSolverMode && workspaceEdgeChoice === 'cell';
-  const clueOnTop = tileProfile(currentSchemaId) === 'slant' || currentSchemaId === null && (isSolverMode && !!workspaceSymbolReading || pathOnTop ||
+  const clueOnTop = currentSchemaId === 'nanameguri' || tileProfile(currentSchemaId) === 'slant' || currentSchemaId === null && (isSolverMode && !!workspaceSymbolReading || pathOnTop ||
     workspaceGeometry === 'diagonal' || workspaceGeometry === 'marked-pairs');
 
   // Trial mode opacity for current answer layer:

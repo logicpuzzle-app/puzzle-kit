@@ -15,7 +15,7 @@ pub(in crate::check) enum Bend {
 }
 
 impl Bend {
-    fn corner(g: &Grid, i: usize, a: usize, b: usize) -> Option<Self> {
+    pub(in crate::check::paths) fn corner(g: &Grid, i: usize, a: usize, b: usize) -> Option<Self> {
         let (r, c) = g.pos[i];
         let ((y, x), (v, u)) = (g.pos[a], g.pos[b]);
         // Incidence has already been checked. Each corner must have

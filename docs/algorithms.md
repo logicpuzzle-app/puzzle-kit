@@ -487,3 +487,24 @@ submitted path and the number k of strokes have to satisfy
 This bounds k by the triangular sum and fixes d for each k. The checker
 never adds a segment or tries a different path. The SDK requires numbered
 balls. Manual play and board files support both kinds.
+
+## Nanameguri
+
+The `diagonal` room-loop profile sends the same current cell slots,
+drawn lines and wall pairs as the other room loops. Each marked cell has
+one additional, temporary face in Rust. Its top side belongs to one
+triangle and its bottom side to the other. The slope decides which of
+these touches the left side. Flooding across unblocked sides includes
+isolated half-cells and allows both faces to join again elsewhere.
+
+Every marked cell needs exactly two strokes on the same face. Each
+region must be visited by the submitted cycle in one continuous section.
+Diagnostics map the affected faces back to their cells. In an unfinished
+drawing a valid turn still reports a bend for the SVG overlay. The bend
+uses the same Rust corner calculation as Firewalk. It never changes the
+answer strokes, hit targets, undo history or saved puzzle.
+
+The SDK query uses border bits followed by base-three groups of whole
+cells, backslashes and slashes. It needs a diagonal or more than one
+region to rule out the empty drawing. The manual checker always requires
+a nonempty cycle.

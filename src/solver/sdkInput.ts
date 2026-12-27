@@ -49,9 +49,10 @@ const allowUnknown = new Set(['litherslink', 'nuriloop', 'nurikabe', 'nurimisaki
   'slither', 'lightup', 'cbanana', 'shikaku', 'fillomino', 'hashikake']);
 
 export class UnsupportedSolverInput extends Error {
-  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze' | 'manualFloors' | 'manualGolf' | 'manualCastle' | 'manualFirefly' | 'manualHebi';
+  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze' | 'manualRegions' | 'manualFloors' | 'manualGolf' | 'manualCastle' | 'manualFirefly' | 'manualHebi';
   constructor(reason: UnsupportedSolverInput['reason'] = 'unsupportedInput') {
-    super(reason === 'manualFloors' ? 'Automatic solving needs a printed upper floor limit.' :
+    super(reason === 'manualRegions' ? 'Draw a diagonal or separate the board into regions for automatic solving.' :
+      reason === 'manualFloors' ? 'Automatic solving needs a printed upper floor limit.' :
       reason === 'manualGolf' ? 'Automatic solving needs a number on every ball.' :
       reason === 'manualCastle' ? 'Add a white wall or a positive segment count for automatic solving.' :
       reason === 'manualFirefly' ? 'Automatic solving requires a dot on every firefly.' :
@@ -280,11 +281,14 @@ function roomLoopUrl({ pid, clue }: RoomLoop, b: Lattice, grid: GridConfig, prob
   const hints = roomLoopLayout(ctx, clue, b);
   requireInput(hints);
   const prefix = 'https://puzz.link/p?' + pid + '/' + b.w + '/' + b.h + '/';
-  if (clue === 'symbols' || clue === 'unused' || clue === 'all') {
+  // With no diagonal and just one region the SDK can accept an empty drawing.
+  if (clue === 'diagonal' && !hints.labels.size && new Set(hints.roomOf.values()).size < 2)
+    throw new UnsupportedSolverInput('manualRegions');
+  if (clue === 'diagonal' || clue === 'symbols' || clue === 'unused' || clue === 'all') {
     const walls = encodeBordersFromWalls(grid, problem).borderData;
     if (clue === 'all') return prefix + walls;
     const cells = b.rows.flat();
-    return prefix + walls + (clue === 'symbols' ? multiDigit(cells.map(id => hints.labels.get(id) ?? 0), 3)
+    return prefix + walls + (clue === 'symbols' || clue === 'diagonal' ? multiDigit(cells.map(id => hints.labels.get(id) ?? 0), 3)
       : multiDigit(cells.map(id => Number(hints.unused.has(id))), 2));
   }
   for (const n of hints.labels.values()) requireInput(n <= 4095);

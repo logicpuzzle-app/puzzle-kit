@@ -1217,6 +1217,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const target = resolveBoardPoint(element.cellId, element.pointType, get());
     if (ruleWorkspace() && !target) return '';
     const tile = tilePuzzle();
+    const diagonal = get().currentSchemaId === 'nanameguri';
+    if (diagonal && (element.layer !== 'problem' || !target || !liveCell(element.cellId) ||
+        tileValue('diagonal', element) === undefined)) return '';
     if (tile && (!target || (element.layer === 'problem' ? tile !== 'slant' :
       tileValue(tile, element) === undefined || !liveCell(element.cellId)))) return '';
     const sites = digitSites();
@@ -1462,7 +1465,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (coffee && (pointType !== 'cell' || !liveCell(element.cellId) || !coffeeCircles.includes(element.symbolType) ||
         element.rotation !== 0)) return '';
     if (element.layer === 'problem' && !coffee && hasCirclePaths(state.currentSchemaId)) return '';
-    const choices = coffee ? coffeeCircles : element.layer === 'answer' && pointType === 'cell' ? cellAnswers() : undefined;
+    const choices = diagonal ? tileOptions('diagonal').map(t => t.symbol as string) :
+      coffee ? coffeeCircles : element.layer === 'answer' && pointType === 'cell' ? cellAnswers() : undefined;
     const boundary = element.layer === 'problem' && activeRing() === 'boundary-runs';
     if (boundary) {
       if ((pointType !== 'vertex' && pointType !== 'edge') || element.pointType !== pointType ||

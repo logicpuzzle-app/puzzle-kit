@@ -85,6 +85,10 @@ function fixture(sample: Sample, pid: string) {
       problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: sampleDirection(value) };
     } else if (division || genre === 'tontonbeya') {
       problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: divisionMark(value, division?.clue ?? 'sign') };
+    } else if (genre === 'nanameguri') {
+      assert(value === 'slash' || value === 'backslash');
+      problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'large',
+        symbolType: value === 'slash' ? 'diagonal-slash' : 'diagonal-backslash' };
     } else if (genre === 'moon-or-sun') {
       assert(value === 'sun' || value === 'moon');
       problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'medium',

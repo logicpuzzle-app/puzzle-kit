@@ -146,3 +146,61 @@ it('rejects a full but empty Nagenawa board even if all edge reports are present
   const empty = sdk('nagenawa', ring.map(item => ({ ...item, item: 'cross' })));
   expect(() => solverKitResult('nagenawa', grid, problem, empty)).toThrow(InvalidSolverOutput);
 });
+
+it('keeps diagonals and sides on their original records when their positions move', () => {
+  const { session, s, store, check } = board('nanameguri');
+  expect(url(open('nanameguri',true))).toMatch(/\/v5icvqos002k64060$/);
+  const mark = { ...base, cellId: 'a|b', pointType: 'cell' as const, symbolType: 'diagonal-backslash' as const, rotation: 0 };
+  expect(s.addSymbol({ ...mark, pointType: 'vertex' })).toBe('');
+  expect(s.addSymbol({ ...mark, rotation: 90 })).toBe('');
+  expect(s.addSymbol({ ...mark, cellId: 'cell-1-1' })).toBe('');
+  expect(s.addSymbol({ ...mark, symbolType: 'circle' })).toBe('');
+  const record = s.addLine(wall('border / 2'));
+  expect(() => url(session)).toThrow(/separate/);
+  const id = s.addSymbol(mark);
+  expect(id).toBeTruthy();
+  expect(url(session)).toMatch(/\/0g90$/);
+  const before = solverBoard(store.getState());
+  expect(s.addSymbol({ ...mark, symbolType: 'diagonal-slash' })).toBe(id);
+  expect(before.matches(store.getState())).toBe(false);
+  expect(url(session)).toMatch(/\/0gi0$/);
+  s.undo();
+  expect(url(session)).toMatch(/\/0g90$/);
+  s.redo();
+  store.setState({ topology: rotateFixture(s.topology!) });
+  expect(url(session)).toMatch(/\/080i$/);
+  const { problem } = store.getState().puzzle;
+  expect(problem.symbols[id].cellId).toBe('a|b');
+  expect(problem.lines[record].edgeId).toBe('border / 2');
+  for (const change of [{ cellId: 'cell-1-1' }, { pointType: 'edge' }, { rotation: 90 }, { symbolType: 'circle' }]) {
+    const bad = structuredClone(store.getState().puzzle);
+    Object.assign(bad.problem.symbols[id],change);
+    expect(check(bad).errors.map(e => e.failcode)).toContain('unavailable');
+  }
+  const bad = structuredClone(store.getState().puzzle);
+  bad.problem.symbols.second = { ...bad.problem.symbols[id], id:'second' };
+  expect(check(bad).errors.map(e => e.failcode)).toContain('unavailable');
+});
+
+it('rejects a blank loop and counts the unvisited triangle at a corner', () => {
+  const { session, s, store, check } = board('nanameguri');
+  const first = s.addLine(wall('border / 1'));
+  expect(() => url(session)).toThrow(/separate/);
+  s.addLine(wall('border / 7'));
+  expect(url(session)).toMatch(/\/o000$/);
+  const view = solverBoard(store.getState());
+  const read = (result: KitResult) => view.result(solverKitResult('nanameguri',view.grid,view.problem,result));
+  expect(() => read(sdk('nanameguri',ring.map(item => ({ ...item, item: 'cross' }))))).toThrow(InvalidSolverOutput);
+  expect(() => read(sdk('nanameguri',ring.slice(1)))).toThrow(InvalidSolverOutput);
+  expect(() => read(sdk('moonsun'))).toThrow(InvalidSolverOutput);
+  const solved = read(sdk('nanameguri'));
+  const puzzle = { ...store.getState().puzzle, answer: solved.answer! };
+  expect(check(puzzle).complete).toBe(true);
+  expect(puzzle.problem.lines[first].edgeId).toBe('border / 1');
+  const diagonal = { ...base, id:'diagonal', cellId:'a|b', pointType:'cell' as const,
+    symbolType:'diagonal-slash' as const, rotation:0 };
+  puzzle.problem.symbols[diagonal.id] = diagonal;
+  expect(check(puzzle).errors.map(e => e.failcode)).toContain('diagonalRooms');
+  puzzle.problem.symbols[diagonal.id].symbolType = 'diagonal-backslash';
+  expect(check(puzzle).errors.map(e => e.failcode)).toContain('diagonalTurn');
+});

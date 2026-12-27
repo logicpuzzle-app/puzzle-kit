@@ -302,7 +302,8 @@ export function useElementToolHandler({
 
       const clue = dataLayer === 'problem' ? fillProfile(currentSchemaId)?.clue : undefined;
       const guide = clue === 'guide';
-      const cellSymbol = symbolFill(clue) || guide || dataLayer === 'problem' && currentSchemaId === 'coffeemilk';
+      const cellSymbol = symbolFill(clue) || guide || dataLayer === 'problem' &&
+        (currentSchemaId === 'coffeemilk' || currentSchemaId === 'nanameguri');
       const contact = contactClue(clue);
       const entry = dataLayer === 'problem' && entryProfile(currentSchemaId);
       if (currentSchemaId === null && live.workspaceGeometry || tileProfile(currentSchemaId) || clue === 'vertex' || contact || cellSymbol || entry) {

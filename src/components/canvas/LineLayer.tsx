@@ -1,4 +1,4 @@
-import { FireBends } from './FireBends';
+import { RouteBends } from './RouteBends';
 import { isPairClue } from '../../types/boundaryClue.js';
 import { resolveLinePoints } from '../../utils/lineReferences';
 import React, { useMemo } from 'react';
@@ -327,8 +327,8 @@ export const LineLayer: React.FC<LineLayerProps> = ({ layer }) => {
   return (
     <g className={`line-layer-${layer}`}>
       {lines}
-      {layer === 'answer' && currentSchemaId === 'firewalk' &&
-        <FireBends grid={grid} useTopology={useTopology} topology={topology}
+      {layer === 'answer' && (currentSchemaId === 'firewalk' || currentSchemaId === 'nanameguri') &&
+        <RouteBends diagonal={currentSchemaId === 'nanameguri'} grid={grid} useTopology={useTopology} topology={topology}
           problem={puzzle.problem} answer={puzzle.answer} />}
     </g>
   );

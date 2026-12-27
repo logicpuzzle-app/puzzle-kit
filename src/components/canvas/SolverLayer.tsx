@@ -28,7 +28,7 @@ import type { SurfaceElement, NumberElement, SymbolElement, Point } from '../../
 import type { TopologyVertex } from '../../utils/gridTopology';
 import { ArrowSite } from './ArrowSite';
 import { AntRank } from './AntRank';
-import { FireBends } from './FireBends';
+import { RouteBends } from './RouteBends';
 import { OverlayLines } from './OverlayLine';
 import { renderSymbol } from './symbols';
 
@@ -330,8 +330,8 @@ export const SolverLayer: React.FC = () => {
           return point && <AntRank key={n.id} start point={point} size={cellSize} text={n.value} color="#171717" />;
         })}
       </g>}
-      {currentSchemaId === 'firewalk' && !isPartialResult &&
-        <FireBends grid={grid} useTopology={useTopology} topology={topology}
+      {(currentSchemaId === 'firewalk' || currentSchemaId === 'nanameguri') && !isPartialResult &&
+        <RouteBends diagonal={currentSchemaId === 'nanameguri'} grid={grid} useTopology={useTopology} topology={topology}
           problem={puzzle.problem} answer={solverResult} color={lineColor} />}
       {symbols}
       {numbers}
