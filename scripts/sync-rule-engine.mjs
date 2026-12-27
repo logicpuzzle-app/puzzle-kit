@@ -149,6 +149,7 @@ async function includeBoardSamples(directory) {
       const { genre, n: _serial, hash: _hash, ...sample } = entry.sample;
       const fields = row.editor.profile.regions ? ['h', 'w', 'cells', 'borders'] : ['h', 'w', 'cells'];
       if (profile?.style === 'bend-arrows') fields.push('shape');
+      if (profile?.profile?.outsideClue) fields.push('outside');
       if (profile?.profile?.vertexClue) fields.push('vertexClues');
       if (genre !== entry.id || entry.count !== row.examples.base ||
           !Object.keys(sample).every(key => fields.includes(key))) continue;

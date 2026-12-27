@@ -1,6 +1,6 @@
 import { readBoundaryRun } from '../../../constraints/helpers/boundaryRuns';
 import { angleGlyph, tileGlyph } from './GeometrySymbols';
-import { readVertexSymbol, segmentLabel, turnCount } from '../../../utils/vertexClueSymbols';
+import { jointMark, readVertexSymbol, segmentLabel, turnCount } from '../../../utils/vertexClueSymbols';
 import { getTextSymbolValue } from '../../../utils/textSymbols';
 /**
  * Main symbol rendering function
@@ -113,6 +113,16 @@ export const renderSymbol = (type: string, props: SymbolProps): React.ReactEleme
   if (isBattleshipSymbol(type)) return <BattleshipSymbol type={type} {...props} />;
   const tile = tileGlyph(type, props);
   if (tile) return tile;
+  const joint = jointMark(type);
+  if (joint) {
+    const { x, y, size, color } = props;
+    return <g transform={`translate(${x} ${y})`} data-joint={joint.label}>
+      {joint.index === 0 ? <circle r={size * .17} fill={color} /> : <>
+        <circle r={size * .32} fill="white" />
+        <text x={0} y={0} dy=".35em" textAnchor="middle" fontWeight="bold" fontSize={size * .56} fill={color}>{joint.label}</text>
+      </>}
+    </g>;
+  }
   const clue = readVertexSymbol(type);
   if (clue === 'acute' || clue === 'right-angle' || clue === 'obtuse' || clue === 'question')
     return angleGlyph(clue, props);
@@ -174,8 +184,11 @@ export const renderSymbol = (type: string, props: SymbolProps): React.ReactEleme
 
   switch (type) {
     // Circles
+    case 'circle-empty':
+    case 'circle-unshade':
     case 'circle':
       return <CircleSymbol {...props} />;
+    case 'circle-shade':
     case 'circle-filled':
       return <FilledCircleSymbol {...props} />;
     case 'circle-double':
