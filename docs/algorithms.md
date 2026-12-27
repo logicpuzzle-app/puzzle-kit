@@ -360,6 +360,32 @@ list. A failed cell lookup that allows a miss returns null. A failed
 list or required geometry operation raises RangeError. No row is
 reused across calls.
 
+### Public hex points
+
+Operations 33–39 use the circumradius, equal to half the editor's
+hexagonal cell size. Use 1 for dimensionless queries. The eight fields
+are width, height, border, a second column and row, and three zeros.
+
+- 33 selects a column and row in rectangular strips with odd rows shifted
+  half a width. The public helper does not clip to a board. Kinds 11 and
+  12 serve the editor's nearest-cell operation. 34 gives the center.
+- 35 returns six pixel pairs clockwise from the top of a hexagon.
+  36 returns the in-bounds neighbors in NW, NE, W, E, SW, SE order.
+  37 gives the distance between two offset positions in hex steps.
+- 38 gives the padded width and height, cell count, first edge slot and
+  total point count. 39 takes the padded row in y. It emits one row per
+  call with a maximum of 16 MiB. The 22 values for each cell are its
+  center x/y, logical row/column, six adjacent slots, six corner slots and
+  three edge x/y pairs. Use −1 for missing indices or neighbors. The
+  remaining records contain each new vertex slot, x/y and inside flag.
+  A vertex is inside if any incident cell is inside. Integer half-width
+  and half-radius steps identify shared corners, even at fractional sizes.
+
+All slots belong to the returned point list. The legacy edge block
+retains its offset. On a nonempty grid the last padded width minus one
+vertices follow the edges. Invalid dimensions, excessive rows and
+nonfinite coordinates raise RangeError before a point list is returned.
+
 ## Rebuild and test
 
 The release compiler runs on Apple Silicon macOS (aarch64-apple-darwin).

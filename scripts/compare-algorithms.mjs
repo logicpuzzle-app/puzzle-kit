@@ -30,7 +30,7 @@ function client(bytes) {
     values.forEach((v, i) => view.setFloat64(8 * i, v, true));
     const out = grid(kind, x, y, radius);
     if (!out) { assert.equal(length(), 0); return null; }
-    assert(length() % 8 === 0 && length() <= (kind >= 30 && kind <= 32 ? 16*1024*1024 : 64));
+    assert(length() % 8 === 0 && length() <= ((kind >= 30 && kind <= 32 || kind === 39) ? 16*1024*1024 : kind === 35 || kind === 36 ? 96 : 64));
     const data = new DataView(memory.buffer, out, length());
     return Array.from({ length: length() / 8 }, (_, i) => data.getFloat64(i * 8, true));
   };
@@ -112,6 +112,24 @@ export function compareModules(embedded, rebuilt) {
     sample([2.75*size,2*alt+alt*(2/3)-alt/6,1,2,3*size,2*alt+alt*(2/3)+alt/3,1,3],32,0,0,size,pyr);
     sample(null,30,0,4,size,pyr);
     sample(null,29,0,0,size,[0,1e8,1,0,0,0,0,0]);
+    const hexFields = [4,3,0,3,3,0,0,0];
+    const width = Math.sqrt(3)*size;
+    sample([0,1],33,width/2,1.5*size,size,hexFields);
+    sample([-1,1],33,width/2-size/100,1.5*size,size,hexFields);
+    sample([width,2.5*size],34,0,1,size,hexFields);
+    sample(Array.from({ length:6 },(_,j) => Math.PI/3*j - Math.PI/2)
+      .flatMap(a => [Math.cos(a)*size,Math.sin(a)*size]),35,0,0,size,hexFields);
+    sample([1,0,2,0,0,1,2,1,1,2,2,2],36,1,1,size,hexFields);
+    sample([1,0,0,1],36,0,0,size,hexFields);
+    sample([5],37,0,0,size,hexFields);
+    sample([4,3,12,47,86],38,0,0,size,hexFields);
+    sample(null,39,0,3,size,hexFields);
+    sample(null,38,0,0,size,[1e8,2,0,0,0,0,0,0]);
+    const dirs = [Math.PI/6,Math.PI/2,5*Math.PI/6];
+    sample([width/2,size,0,0,-1,-1,-1,-1,-1,-1,1,2,3,4,5,6,
+      ...dirs.flatMap(a => [width/2+Math.cos(a)*(width/2),size-Math.sin(a)*(width/2)]),
+      1,width/2,0,1,2,width,size/2,1,3,width,3*size/2,1,4,width/2,2*size,1,5,0,3*size/2,1,6,0,size/2,1],
+      39,0,0,size,[1,1,0,0,0,0,0,0]);
     sample([0,0], 11, pad + 4*alt, pad + 1.25*size);
     sample(null, 12, pad + 4*alt, pad + 1.25*size);
     sample([0,1], 12, pad + 4.5*alt, pad + 1.25*size);

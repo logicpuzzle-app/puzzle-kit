@@ -283,6 +283,9 @@ pub fn grid_sample(kind: u32, at: [f64; 2], radius: f64, data: &[u8]) -> Option<
     if (20..=32).contains(&kind) {
         return crate::triangles::query(kind, at, radius, fields);
     }
+    if (33..=39).contains(&kind) {
+        return crate::hex_points::query(kind, at, radius, fields);
+    }
     let g = Rect::new(fields)?;
     let (h, w) = g.extent();
     if kind == 4 {

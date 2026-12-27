@@ -8,6 +8,7 @@ mod diagnostic;
 mod faces;
 mod graph;
 mod grid;
+mod hex_points;
 mod hit;
 mod print;
 pub use grid::grid_sample;
