@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 133 presets with a built-in example, editing, answer checks and board files | All 133 use the bundled solver-kit SDK |
+| Standard puzzles | 134 presets with a built-in example, editing, answer checks and board files | All 134 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 

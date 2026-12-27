@@ -14,7 +14,7 @@ import { TreePineIcon } from '../icons/AnimalIconComponents';
 import { LineHint } from '../../rules/PerimeterTools';
 import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
 import { fillOutside, fillPlacement, fillQuota } from '../../constraints/schemas/coloring';
-import { abcFits, abcLetters } from '../../constraints/helpers/entryClues';
+import { abcFits, abcLetters, sumDigitsFit, sumLimit } from '../../constraints/helpers/entryClues';
 import { alphabet } from '../../constraints/helpers/cellLetters';
 import { entryRim } from '../../constraints/schemas/numberEntries';
 import { boardCounts } from '../../constraints/helpers/boardCounts';
@@ -48,6 +48,22 @@ function FloorLimit({ edit }: { edit: boolean }) {
   return <label className="inline-flex items-center gap-1.5 py-1 text-sm">
     <input type="checkbox" checked={unlimited} onChange={event => setUnlimited(event.target.checked)} />
     {t('bdwalk.unlimited')}
+  </label>;
+}
+
+function SumDigits({ edit }: { edit: boolean }) {
+  const { t } = useTranslation();
+  const { rows, cols } = usePuzzleStore(s => s.grid);
+  const puzzle = usePuzzleStore(s => s.puzzle);
+  const setCount = usePuzzleStore(s => s.setRuleCount);
+  const max = sumLimit(puzzle.problem, rows, cols);
+  if (!edit) return <span className="text-sm">{t('ruleDb.sumDigits')} 1–{max}</span>;
+  return <label className="flex items-center gap-1 text-sm">{t('ruleDb.sumDigits')}
+    <select className="input-office" value={max} onChange={e => setCount('sumDigits', Number(e.target.value))}>
+      {!max && <option disabled value={0}>—</option>}
+      {Array.from({ length: boardCounts.sumDigits.max() }, (_, i) =>
+        <option key={i} value={i + 1} disabled={!sumDigitsFit(puzzle, i + 1)}>1–{i + 1}</option>)}
+    </select>
   </label>;
 }
 
@@ -175,6 +191,7 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
         })}
       </div>
 
+      {rim === 'sum-runs' && <SumDigits edit={edit} />}
       {rim === 'first-letter' ? <LetterSet edit={edit} /> : edit && rim && <LineHint store={store} reading={rim} />}
       {outside === 'line-count' && <LineHint store={store} reading={outside} countLabel={t('fill.' + clue)} />}
       {outside === 'stream-runs' && <LineHint store={store} reading={outside} countLabel={t('fill.runs')} />}

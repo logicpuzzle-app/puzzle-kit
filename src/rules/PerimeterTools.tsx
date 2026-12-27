@@ -51,12 +51,12 @@ function TextHint({ initial, length, apply, label, kind, side }: {
     if (normalized !== null) apply(normalized);
   }}>
     <label>{label}{' '}
-      <input className="input-office w-24" value={text} placeholder={streams ? '1,?,*' : grouped ? '1,2' : '÷3/2'} maxLength={grouped ? 100 : 48}
+      <input className="input-office w-24" value={text} placeholder={streams ? '1,?,*' : kind === 'sum-runs' ? '3,?,5' : grouped ? '1,2' : '÷3/2'} maxLength={grouped ? 100 : 48}
         title={streams ? t('fill.streamHelp') : runs ? t('fill.runsHelp') : undefined}
         aria-invalid={normalized === null} onChange={e => setText(e.target.value)} />
     </label>
     <button className="btn-office" disabled={normalized === null}>{t('ruleDb.apply')}</button>
-    {normalized === null && <span role="alert">{t(streams ? 'fill.streamInvalid' : kind === 'white-run-sums' ? 'ruleDb.whiteSumInvalid' : grouped ? 'ruleDb.rimGroupInvalid' : 'ruleDb.rimInvalid')}</span>}
+    {normalized === null && <span role="alert">{t(streams ? 'fill.streamInvalid' : kind === 'sum-runs' ? 'ruleDb.sumInvalid' : kind === 'white-run-sums' ? 'ruleDb.whiteSumInvalid' : grouped ? 'ruleDb.rimGroupInvalid' : 'ruleDb.rimInvalid')}</span>}
   </form>;
 }
 
@@ -79,7 +79,7 @@ export function LineHint({ store: useBoard, reading, countLabel, letters, runs =
   const minimum = outsideMinimum(kind);
   const sign = kind === 'pole-counts' ? poleSign(side) : undefined;
   const label = runs ? t('fill.runs') : countLabel ?? (sign ? t(sign === '+' ? 'ruleDb.polePositive' : 'ruleDb.poleNegative') :
-    kind === 'white-run-sums' ? t('ruleDb.rim.white-run-sums') : orderedRuns(kind, side) ? t('ruleDb.rimOrdered') :
+    kind === 'sum-runs' ? t('ruleDb.sumRuns') : kind === 'white-run-sums' ? t('ruleDb.rim.white-run-sums') : orderedRuns(kind, side) ? t('ruleDb.rimOrdered') :
     reading ? t('ruleDb.rim.' + reading) : t('ruleDb.rimCount'));
   const labels = { top: 'ruleDb.rimColumns', left: 'ruleDb.rimRows', right: 'ruleDb.rimRight', bottom: 'ruleDb.rimBottom' };
   const [position, setPosition] = useState(0);

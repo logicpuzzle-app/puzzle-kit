@@ -394,7 +394,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
     ? findNumberEntry(puzzle.problem.numbers, effectiveCellId, 'center')?.number.clueShade : undefined;
   const entry = entryProfile(currentSchemaId);
   const abc = entry === 'abc';
-  const blockMax = entry === 'blocks' ? entryMax(entry, grid.rows, grid.cols) : undefined;
+  const blockMax = entry === 'blocks' || entry === 'sums' ? entryMax(entry, grid.rows, grid.cols, puzzle.problem) : undefined;
   const keys = pairs ? [...pairs] : !letters ? [] : fillInput || abc ? domain.marks : domain.limit === 'lineLetters' ? [...letterSet(params?.lineLetters ?? 0)] :
     Array.from(new Set(params?.list?.join(''))).sort();
   const wall = editableLayer === 'answer' && usesWallDigits(workspaceRing);
