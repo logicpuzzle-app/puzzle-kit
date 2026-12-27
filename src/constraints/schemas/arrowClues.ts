@@ -1,6 +1,8 @@
 import type { ConstraintSchema, InputMode } from '../types';
 
 export const arrowPuzzles = [
+  { pid: 'castle', name: 'Castle Wall', genre: 'castle-wall', key: 'rule-0119',
+    checks: ['castleDegree','castleLoop','castleWall','castleArrow','castleSide','castleCount'] },
   { pid: 'firefly', name: 'Firefly', genre: 'hotaru-beam', key: 'rule-0081',
     checks: ['beamDegree', 'beamDirection', 'beamSource', 'beamTurns', 'beamConnected'] },
   { pid: 'hebiichigo', name: 'Hebi-Ichigo', genre: 'hebi-ichigo', key: 'rule-0025',
@@ -9,11 +11,11 @@ export const arrowPuzzles = [
 
 export type ArrowPuzzle = typeof arrowPuzzles[number]['pid'];
 export function isArrowPuzzle(pid: unknown): pid is ArrowPuzzle {
-  return pid === 'firefly' || pid === 'hebiichigo';
+  return pid === 'castle' || pid === 'firefly' || pid === 'hebiichigo';
 }
 
 export const arrowSchemas = arrowPuzzles.map<ConstraintSchema>(({pid, name, checks}) => {
-  const beam = pid === 'firefly';
+  const beam = pid !== 'hebiichigo';
   const play: InputMode[] = beam ? ['line', 'peke'] : ['number'];
   const text = (key: string) => ({
     title: 'constraint.arrows.' + key + '.title', description: 'constraint.arrows.' + key + '.description',

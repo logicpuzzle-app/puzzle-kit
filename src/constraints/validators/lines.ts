@@ -1,3 +1,4 @@
+import { castleClues, pipeClues } from '../helpers/wallPipes';
 import { directedClues } from '../helpers/directedClues';
 import { circleClues, type CirclePath } from '../helpers/circlePaths';
 import type { LitsContext } from '../helpers/litsBorders';
@@ -92,6 +93,22 @@ function circlePaths(pid: CirclePath): Checklist {
     return labels && paths && { [pid]: { paths, labels: view.pairs(labels) } };
   });
 }
+
+export const castle = checklist(view => {
+  const { problem, answer } = view.ctx.puzzle;
+  if (!onlyLoopFields(answer, ['lines', 'symbols']) || !singleCellLines(answer.lines)) return null;
+  const walls = castleClues(view.b, problem);
+  const paths = segments(view, false, true);
+  return paths && walls && { castle: { paths, walls: view.pairs(walls) } };
+});
+
+export const loopsp = checklist(view => {
+  const { problem, answer } = view.ctx.puzzle;
+  if (!onlyLoopFields(answer, ['lines', 'symbols']) || !singleCellLines(answer.lines)) return null;
+  const layout = pipeClues(view.b, problem);
+  const paths = segments(view, false, true);
+  return layout && paths && { loopsp: { paths, circles: view.pairs(layout.circles), pipes: view.pairs(layout.pipes) } };
+});
 
 export const firefly = checklist(view => {
   const { problem, answer } = view.ctx.puzzle;

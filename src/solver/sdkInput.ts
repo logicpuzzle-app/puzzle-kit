@@ -1,4 +1,5 @@
 import { countdown } from '../algorithms/countdown';
+import { castleClues, pipeClues, pipeTypes } from '../constraints/helpers/wallPipes';
 import { directedClues } from '../constraints/helpers/directedClues';
 import { arrowPuzzles, isArrowPuzzle } from '../constraints/schemas/arrowClues';
 import { circleClues, hasCirclePaths } from '../constraints/helpers/circlePaths';
@@ -47,9 +48,10 @@ const allowUnknown = new Set(['litherslink', 'nuriloop', 'nurikabe', 'nurimisaki
   'slither', 'lightup', 'cbanana', 'shikaku', 'fillomino', 'hashikake']);
 
 export class UnsupportedSolverInput extends Error {
-  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze' | 'manualFirefly' | 'manualHebi';
+  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze' | 'manualCastle' | 'manualFirefly' | 'manualHebi';
   constructor(reason: UnsupportedSolverInput['reason'] = 'unsupportedInput') {
-    super(reason === 'manualFirefly' ? 'Automatic solving requires a dot on every firefly.' :
+    super(reason === 'manualCastle' ? 'Add a white wall or a positive segment count for automatic solving.' :
+      reason === 'manualFirefly' ? 'Automatic solving requires a dot on every firefly.' :
       reason === 'manualHebi' ? 'Automatic solving requires a printed number on at least one wall.' :
       reason === 'manualMaze' ? 'Automatic solving needs one start and one goal in distinct cells.' :
       reason === 'manualBomb' ? 'Automatic solving requires numbered bombs with no adjacent starts.' :
@@ -66,7 +68,7 @@ function encodeArrow([d, n]: readonly [number, number]) {
   return String(d + (n >= 16 ? 5 : 0)) + (n === -1 ? '.' : n.toString(16));
 }
 
-function sequence(values: (string | undefined)[], blanksFrom: '5' | 'a' | 'g' | 'k' = 'g') {
+function sequence(values: (string | undefined)[], blanksFrom: '5' | 'a' | 'g' | 'k' | 'n' = 'g') {
   let body = '', blanks = 0;
   const flush = () => {
     if (blanksFrom !== 'g') {
@@ -511,7 +513,41 @@ export function solverKitUrl(pid: string, grid: GridConfig, input: PuzzleElement
   const problem = mergeDirectionalCluesIntoNumbersForLayer(input);
   const b = lattice({ grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' });
   requireInput(b && b.cells.size === b.w * b.h && b.rows.every(row => row.length === b.w));
-  if (isArrowPuzzle(pid)) {
+  if (pid === 'castle') {
+    const walls = castleClues(b, problem);
+    requireInput(walls);
+    // The public SDK otherwise counts a completely empty drawing as a loop.
+    if (![...walls.values()].some(([color,,n]) => color === 1 || n > 0))
+      throw new UnsupportedSolverInput('manualCastle');
+    const body = sequence(b.rows.flat().map(id => {
+      const wall = walls.get(id);
+      if (!wall) return;
+      const [color,d,n] = wall;
+      requireInput(d !== 0 || n === -1);
+      return color + encodeArrow([d,n]);
+    }), 'a');
+    return 'https://puzz.link/p?castle/' + b.w + '/' + b.h + '/' + body;
+  }
+  if (pid === 'loopsp') {
+    const layout = pipeClues(b, problem);
+    requireInput(layout);
+    // Loop numbers are equality labels. The SDK accepts only positive
+    // labels, so temporarily give zero an unused name in this URL.
+    const printed = new Set(layout.circles.values());
+    let zero = 1;
+    if (printed.has(0)) {
+      while (printed.has(zero)) zero++;
+      requireInput(zero <= 4095);
+    }
+    const body = sequence(b.rows.flat().map(id => {
+      const pipe = layout.pipes.get(id);
+      if (pipe !== undefined) return pipeTypes.find(p => p.mask === pipe)!.token;
+      const n = layout.circles.get(id);
+      return n === undefined ? undefined : n === -1 ? '.' : encodeNumber16(n === 0 ? zero : n);
+    }), 'n');
+    return 'https://puzz.link/p?loopsp/' + b.w + '/' + b.h + '/' + body;
+  }
+  if (isArrowPuzzle(pid) && pid !== 'castle') {
     const clues = directedClues(pid, b, problem);
     requireInput(clues);
     const marks = [...clues.values()];

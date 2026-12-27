@@ -191,10 +191,11 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     return tile ? tileOptions(tile).map(t => t.symbol as string) :
       get().currentSchemaId === null ? get().workspaceCellAnswers : undefined;
   };
+  const cellLoop = (pid: string | null) => pid === 'firefly' || pid === 'castle' || pid === 'loopsp';
   const exclusiveEdge = () => {
     const state = get();
     if (state.currentSchemaId === null) return state.workspaceEdgeChoice;
-    return terrainProfile(state.currentSchemaId) === 'reflect' || state.currentSchemaId === 'firefly' ||
+    return terrainProfile(state.currentSchemaId) === 'reflect' || cellLoop(state.currentSchemaId) ||
       hasCirclePaths(state.currentSchemaId) ? 'cell' : undefined;
   };
   const activeRing = () => get().currentSchemaId === null ? get().workspaceRing : undefined;
@@ -370,7 +371,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Surface operations
   addSurface: (element) => {
-    if (isArrowPuzzle(get().currentSchemaId)) return '';
+    if (isArrowPuzzle(get().currentSchemaId) || get().currentSchemaId === 'loopsp') return '';
     const division = divisionProfile(get().currentSchemaId);
     if (division === 'chocolate') {
       if (element.layer !== 'problem' || !canEditLayer(element.layer) || !liveCell(element.cellId) ||
@@ -509,7 +510,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Line operations
   addLine: (element) => {
-    if (get().currentSchemaId === 'hebiichigo' || (get().currentSchemaId === 'firefly' &&
+    if (get().currentSchemaId === 'hebiichigo' || (cellLoop(get().currentSchemaId) &&
         (element.layer !== 'answer' || element.isFree || element.directed || element.boundaryClue || element.lineTarget !== 'cell'))) return '';
     if (tilePuzzle()) return '';
     if (!canEditLayer(element.layer)) {
@@ -882,6 +883,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         element.candidates || (element.layer === 'answer' ? sightPuzzle !== 'hebiichigo' || element.direction !== undefined :
         element.direction !== undefined && ![0,1,2,3,4].includes(element.direction)))) return '';
     const numbered = numberedLineProfile(get().currentSchemaId);
+    if ((sightPuzzle === 'castle' || numbered === 'loopsp') &&
+        (element.layer !== 'problem' || element.position !== 'center' || element.sightOrder !== undefined)) return '';
     if (numbered && (!domain || !liveCell(element.cellId) || element.direction !== undefined ||
         element.angle !== undefined || element.candidates)) return '';
     if ((tilePuzzle() || division || terrainProfile(get().currentSchemaId) === 'reflect') && (element.layer !== 'problem' || !domain || !liveCell(element.cellId) ||
@@ -893,7 +896,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         (countedArrow(fill.clue)
           ? !validCountDirection(element.direction, element.value)
           : (element.direction ?? 0) !== 0))) return '';
-    if (element.clueShade !== undefined && (fill?.clue !== 'dual' ||
+    if (element.clueShade !== undefined && ((fill?.clue !== 'dual' && sightPuzzle !== 'castle') ||
         (element.clueShade !== 'black' && element.clueShade !== 'white'))) return '';
     const sight = domain?.sight && element.layer === 'problem' && element.position === 'corner' && element.cornerIndex === 1;
     if (domain && ((!sight && element.position !== 'center') || !inDomain(domain, element.value))) return '';
@@ -936,6 +939,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       const action = createAddNumberAction(fullElement);
       if (layer === 'problem') placeClue(element.cellId, action, sightPuzzle === 'hebiichigo', 'pathNumber');
       else entryAnswer(element.cellId, action);
+      return id;
+    }
+    if (numbered === 'loopsp') {
+      placeClue(element.cellId, createAddNumberAction(fullElement), false, 'pathNumber');
       return id;
     }
     if (numbered === 'armyants') {
@@ -1083,7 +1090,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (appearance?.direction !== undefined && (sightPuzzle ?
         layer !== 'problem' || ![0,1,2,3,4].includes(appearance.direction) : !countedArrow(fill?.clue))) return;
     if (countedArrow(fill?.clue) && !validCountDirection(appearance?.direction ?? element?.direction, value)) return;
-    if (appearance?.clueShade !== undefined && (fill?.clue !== 'dual' ||
+    if (appearance?.clueShade !== undefined && ((fill?.clue !== 'dual' && state.currentSchemaId !== 'castle') ||
         (appearance.clueShade !== 'black' && appearance.clueShade !== 'white'))) return;
     const sight = domain?.sight && element?.position === 'corner' && element.cornerIndex === 1;
     if (domain && (!element || (!sight && element.position !== 'center') || !inDomain(domain, value) ||
@@ -1097,7 +1104,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         ...element,
         value,
         ...(appearance?.direction !== undefined && { direction: appearance.direction }),
-        ...(appearance?.clueShade && { clueShade: appearance.clueShade }),
+        ...(appearance && (appearance.clueShade || state.currentSchemaId === 'castle' && 'clueShade' in appearance) &&
+          { clueShade: appearance.clueShade }),
         color: appearance?.color ?? element.color,
         size: appearance?.size ?? element.size,
       };
@@ -1155,7 +1163,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Symbol operations
   addSymbol: (element) => {
-    if (get().currentSchemaId === 'hebiichigo' || (get().currentSchemaId === 'firefly' &&
+    if (get().currentSchemaId === 'hebiichigo' || (cellLoop(get().currentSchemaId) &&
         (element.layer !== 'answer' || element.pointType !== 'edge' || element.symbolType !== 'cross'))) return '';
     if (divisionProfile(get().currentSchemaId)) return '';
     if (!canEditLayer(element.layer)) return '';

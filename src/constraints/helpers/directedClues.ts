@@ -4,7 +4,7 @@ import { onlyLoopFields } from './roomLoopLayout.js';
 import { arrowCounts } from './arrowCounts.js';
 import type { Lattice } from './lattice.js';
 
-export function directedClues(pid: ArrowPuzzle, b: Lattice, problem: PuzzleElements) {
+export function directedClues(pid: Exclude<ArrowPuzzle, 'castle'>, b: Lattice, problem: PuzzleElements) {
   if (b.cells.size !== b.h * b.w || !onlyLoopFields(problem, ['numbers'])) return null;
   const counts = arrowCounts(b, problem);
   if (!counts || counts.size !== Object.keys(problem.numbers).length) return null;
