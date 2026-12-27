@@ -74,13 +74,13 @@ describe('Puzzle Kit rule bridge', () => {
         expect(binding!.constraints.find(c => c.rule.id === 'nurikabe.island-numbers')?.refs)
           .toEqual(['/tools/0', '/tools/1', '/tools/2']);
         expect(binding!.unmappedRefs).toEqual([]);
-        expect(binding!.solver).toBe('cspuz');
+        expect(binding!.solver).toBe('solver-kit');
       }
       expect(binding!.tools.map(tool => tool.tool).sort()).toEqual([...(doc.editor?.tools ?? [])].sort());
       expect(binding!.tools.filter(tool => !tool.targets.length)).toEqual([]);
       if (pid === 'kakuro') expect(binding!.tools.find(tool => tool.tool === 'outside-sum')?.targets)
         .toEqual(['kakuro.clue-cells']);
-      if (pid === 'sudoku') expect(binding!.solver).toBeNull();
+      if (pid === 'sudoku') expect(binding!.solver).toBe('solver-kit');
     }
   });
 
@@ -225,7 +225,9 @@ describe('Puzzle Kit rule bridge', () => {
 
   it('uses the same fallback order as the editor, with no implied solver', () => {
     const yes = { hasSolver: () => true }, no = { hasSolver: () => false };
-    expect(selectRuleSolver('slither', { cspuz: yes, solverKit: yes })).toBe('cspuz');
+    expect(selectRuleSolver('slither', { cspuz: yes, solverKit: yes })).toBe('solver-kit');
+    expect(selectRuleSolver('slither', { cspuz: yes, solverKit: no })).toBe('cspuz');
+    expect(selectRuleSolver('slither', { cspuz: yes, solverKit: yes }, true)).toBe('rule-engine');
     expect(selectRuleSolver('slither', { cspuz: no, solverKit: yes })).toBe('solver-kit');
     expect(selectRuleSolver('slither', { cspuz: no, solverKit: no })).toBeNull();
     expect(selectRuleSolver(null, { cspuz: yes, solverKit: yes })).toBeNull();

@@ -137,7 +137,7 @@ describe('named sets', () => {
     const alias = parseRuleCatalog({ ...base, id: 'my-set', recordId: undefined,
       solver: { genre: 'my-set', constraints: [...cs].reverse() } })[0];
     expect(resolveRule(alias, puzzleKitHost, adapters)?.schema.pid).toBe('lits');
-    expect(adapters.resolve(cs, puzzleKitHost)?.solver).toBe('cspuz');
+    expect(adapters.resolve(cs, puzzleKitHost)?.solver).toBe('solver-kit');
     const changed = parseRuleCatalog({ ...base, solver: { genre: 'lits',
       constraints: [...cs.slice(0, 2), { type: 'relation', operator: 'other' }] } })[0];
     expect(resolveRule(changed, puzzleKitHost, adapters)).toBeNull();
