@@ -1,7 +1,8 @@
 import { projectEdits } from './topology/retainedEdits';
 import pako from 'pako';
 import { encodeStorageJson, decodeStorageJson } from './storageJson';
-import { EDITOR_AUTO_SAVE, legacyStoreAutoSave, writeEditorAutoSave } from './autoSaveStorage';
+import { EDITOR_AUTO_SAVE, clearEditorAutoSave, currentDraftKey, writeEditorAutoSave } from './autoSaveStorage';
+import { readDraft } from './largeDraft';
 import type { PuzzleExport, GridConfig, PuzzleState } from '../types';
 import type { GridTopology, TopologyCell, TopologyVertex, TopologyEdge } from './topology/types';
 import { projectMerges } from './topology/retainedMerge';
@@ -189,8 +190,9 @@ export function autoSave(
   state: PuzzleState,
   metadata?: PuzzleExport['metadata'],
   topologySettings?: PuzzleExport['topologySettings'],
-  constraintSettings?: PuzzleExport['constraintSettings']
-): void {
+  constraintSettings?: PuzzleExport['constraintSettings'],
+  current?: () => boolean,
+): void | Promise<void> {
   const data: PuzzleExport = {
     version: PUZZLE_VERSION,
     ...(constraintSettings ? { constraintSettings } : {}),
@@ -204,7 +206,7 @@ export function autoSave(
   if (topologySettings) {
     data.topologySettings = topologySettings;
   }
-  writeEditorAutoSave(encodeStorageJson(data));
+  return writeEditorAutoSave(encodeStorageJson(data), current);
 }
 
 export function loadAutoSave(): PuzzleExport | null {
@@ -218,8 +220,16 @@ export function loadAutoSave(): PuzzleExport | null {
   }
 }
 
+export async function loadLargeAutoSave(key: string): Promise<PuzzleExport> {
+  const bytes = await readDraft(key);
+  if (currentDraftKey() !== key) throw new Error('Saved draft changed');
+  const file = decodeStorageJson<PuzzleExport>(bytes);
+  if (!file?.grid || !file.state) throw new Error('Invalid saved draft');
+  return file;
+}
+
 export function clearAutoSave(): void {
-  if (legacyStoreAutoSave() === null) localStorage.removeItem(EDITOR_AUTO_SAVE);
+  clearEditorAutoSave();
 }
 
 export interface SavedPuzzleInfo {
