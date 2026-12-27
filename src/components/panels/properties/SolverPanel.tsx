@@ -23,7 +23,7 @@ export const SolverPanel: React.FC = () => {
   } = usePuzzleStore();
   const { handleCancelSolver, handleRetrySolver } = useBoardSolver();
 
-  const manual = solverStatus === 'error' && solverErrorCode === 'manualSign';
+  const manual = solverStatus === 'error' && (solverErrorCode === 'manualSign' || solverErrorCode === 'manualBomb');
 
   // Don't render if not in solver mode
   if (!isSolving && !isSolverMode && !solverStatus) {
@@ -144,7 +144,7 @@ export const SolverPanel: React.FC = () => {
 
       {!isSolving && manual && (
         <p role="status" className="mb-3 rounded-sm border border-blue-200 bg-blue-50 p-2 text-xs leading-relaxed text-blue-900">
-          {t('solver.manualSign')}
+          {t(solverErrorCode === 'manualBomb' ? 'solver.manualBomb' : 'solver.manualSign')}
         </p>
       )}
 

@@ -53,9 +53,9 @@ with [before/after recordings](docs/qa/evidence-touch-webkit-20260906/README.md)
 
 The [Rust and WebAssembly algorithms](docs/algorithms.md) run standard
 checklists and produce conflict explanations locally.
-Open `/rules/?source=presets` for all 117 standard puzzles, including Creek,
+Open `/rules/?source=presets` for all 118 standard puzzles, including Creek,
 Stostone, Cross the Streams, Disconnection, Dominion, Light and Shadow, Ripple Effect, Tontonbeya, Skyscrapers, Doppelblock, Easy as ABC,
-Coffee Milk, Mintonette, Litherslink, Nurikabe Loop, Key West, Slant, Shakashaka, Slash Pack, Star Battle, Tents, No Three, Tetrochain K and Y, Guide Arrow, Yajisan Kazusan,
+Coffee Milk, Mintonette, Time Bomb, Litherslink, Nurikabe Loop, Key West, Slant, Shakashaka, Slash Pack, Star Battle, Tents, No Three, Tetrochain K and Y, Guide Arrow, Yajisan Kazusan,
 Araf, Fillmat, Four Cells, Five Cells, Heteromino, Square Jam, Double Choco, Sendai-Miyagi, La Paz, Narrowfence, NIKOJI,
 Sashigane, Compass, Tetrominous, Pentominous, Lohkous, Country Road, Detour,
 Double Back, Moon or Sun, Nagenawa, All or Nothing, Yajilin (Regions),

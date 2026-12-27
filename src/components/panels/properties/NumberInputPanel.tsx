@@ -449,7 +449,10 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
       </button>)}
     {!letters && digits.map(digit =>
       <button key={digit} type="button" className="btn-office w-10 justify-center sm:w-8"
-        disabled={isDisabled || digitValue(digit) === undefined} onClick={() => handleNumberClick(digit)}>{digit}</button>)}
+        title={count === 'timebomb' && digitValue(digit) === '0' ? t('puzzle.bombRock') : undefined}
+        disabled={isDisabled || digitValue(digit) === undefined} onClick={() => handleNumberClick(digit)}>
+        {count === 'timebomb' && digitValue(digit) === '0' && <span aria-hidden>●</span>}{digit}
+      </button>)}
     {wall && [['?', 'ruleDb.unknownWall'], ['0', 'ruleDb.whiteDot']].map(([value, label]) =>
       <button key={value} type="button" className="btn-office w-10 justify-center sm:w-8" title={t(label)}
         aria-label={t(label)} disabled={isDisabled || !domain?.marks.includes(value)}
