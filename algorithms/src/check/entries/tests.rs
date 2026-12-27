@@ -9,6 +9,7 @@ fn input(values: &[i64], names: &[&str]) -> Input {
         rooms: None,
         outside: None,
         rim: None,
+        sums: None,
         dots: None,
         checks: names.iter().map(|&s| s.to_owned()).collect(),
         entries: values
@@ -453,4 +454,92 @@ fn reject_malformed_goal_and_arrow_submissions() {
     let mut v = make();
     v.blocked.push(0);
     rejects(v);
+}
+
+fn sums() -> Input {
+    let mut data = input(
+        &[1, 2, 0, 3, 0, 3, 0, 0, 0, 2],
+        &["valueComplete", "valueLineOnce", "valueRunSums"],
+    );
+    data.blocked = vec![2, 4, 6, 7, 8];
+    data.given.push(data.entries.remove(0));
+    data.sums = Some(sums::Clues {
+        max: 3,
+        top: vec![
+            Some(vec![4]),
+            None,
+            None,
+            Some(vec![3]),
+            Some(vec![UNKNOWN]),
+        ],
+        left: vec![Some(vec![3, UNKNOWN]), Some(vec![3, 2])],
+    });
+    data
+}
+
+#[test]
+fn sum_runs_preserve_axes_and_allow_unclued_all_black_lines() {
+    let g = grid(2, 5);
+    assert!(check(&g, sums()).checks.values().all(|r| r.ok));
+    let mut data = sums();
+    data.sums.as_mut().unwrap().left[1] = Some(vec![2, 3]);
+    assert_eq!(
+        check(&g, data).checks["valueRunSums"].elements,
+        Some(vec![5, 6, 7, 8, 9])
+    );
+    let mut data = sums();
+    data.sums.as_mut().unwrap().top[2] = Some(vec![UNKNOWN]);
+    assert_eq!(
+        check(&g, data).checks["valueRunSums"].elements,
+        Some(vec![2, 7])
+    );
+}
+
+#[test]
+fn a_sum_question_needs_exactly_one_run() {
+    let g = grid(2, 5);
+    for list in [vec![3], vec![UNKNOWN], vec![UNKNOWN, 3, UNKNOWN]] {
+        let mut data = sums();
+        data.sums.as_mut().unwrap().left[0] = Some(list);
+        assert!(!check(&g, data).checks["valueRunSums"].ok);
+    }
+}
+
+#[test]
+fn sums_distinguish_missing_duplicate_and_blocked_entries() {
+    let g = grid(2, 5);
+    let mut data = sums();
+    data.blocked.remove(0);
+    let report = check(&g, data);
+    assert!(!report.checks["valueComplete"].ok);
+    assert!(report.checks["valueRunSums"].ok);
+    let mut data = sums();
+    data.entries[0].1 = 1;
+    assert!(!check(&g, data).checks["valueLineOnce"].ok);
+    let mut data = sums();
+    data.blocked.push(0);
+    assert!(evaluate(&g, &mut Report::default(), data).is_none());
+}
+
+#[test]
+fn sums_reject_invalid_dimensions_parameters_and_values() {
+    let g = grid(2, 5);
+    let invalid = |data| evaluate(&g, &mut Report::default(), data).is_none();
+    for max in [0, 2, 10] {
+        let mut data = sums();
+        data.sums.as_mut().unwrap().max = max;
+        assert!(invalid(data));
+    }
+    let mut data = sums();
+    data.sums.as_mut().unwrap().top.pop();
+    assert!(invalid(data));
+    let mut data = sums();
+    data.given[0].1 = UNKNOWN;
+    assert!(invalid(data));
+    for clue in [vec![], vec![0], vec![46], vec![-2], vec![1, 2]] {
+        let mut data = sums();
+        data.sums.as_mut().unwrap().left[0] = Some(vec![1]);
+        data.sums.as_mut().unwrap().top[4] = Some(clue);
+        assert!(invalid(data));
+    }
 }

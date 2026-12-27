@@ -6,6 +6,7 @@ type Reading =
   | { circles: number[] }
   | { groups: { values: number[]; capacity: number } }
   | { hundredths: number[] }
+  | { sumRuns: { values: number[]; length: number } }
   | { whiteSums: { values: number[]; length: number } }
   | { roman: string }
   | { powers: number[] }

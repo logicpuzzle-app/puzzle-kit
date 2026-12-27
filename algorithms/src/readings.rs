@@ -11,9 +11,19 @@ pub(crate) enum Reading {
     Groups { values: Vec<u8>, capacity: u8 },
     Hundredths(Vec<u16>),
     WhiteSums { values: Vec<u8>, length: u32 },
+    SumRuns { values: Vec<i64>, length: usize },
     Roman(String),
     Powers(Vec<u8>),
     Colors(Vec<u8>),
+}
+
+/// A question consumes one nonempty run, unlike a missing outside clue.
+/// The editor accepts single digits 1..=9. Check the grammar without
+/// assigning any digits or deciding whether the clues are solvable.
+pub(crate) fn sum_runs(values: &[i64], length: usize) -> bool {
+    !values.is_empty()
+        && values.len() <= length.div_ceil(2).min(9)
+        && values.iter().all(|&v| v == -1 || (1..=45).contains(&v))
 }
 
 impl Reading {
@@ -32,6 +42,7 @@ impl Reading {
             }
             Hundredths(values) => areas(&values),
             WhiteSums { values, length } => white_sums(&values, length),
+            SumRuns { values, length } => sum_runs(&values, length),
             Roman(text) => roman(&text),
             // Only zero versus positive matters for a tower of powers.
             // Adjacent zeroes are the only way to obtain a 0^0 subexpression.

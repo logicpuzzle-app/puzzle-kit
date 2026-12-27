@@ -303,6 +303,10 @@ export function compareModules(embedded, rebuilt) {
     for (const values of [[0], [1, 2, 3, 4, 5], [3, 3], [15], [2, 2], [8, 7]])
       check({ reading: { whiteSums: { length, values } } });
   }
+  for (const length of [1, 2, 3, 4, 5, 9, 17, 50]) {
+    for (const values of [[], [-1], [0], [-2], [45], [46], [3, -1], [1, 2, 3, 4, 5]])
+      check({ reading: { sumRuns: { length, values } } });
+  }
   check({ reading: { powers: [2, -1, 3] } }, false);
   check({ reading: { sums: { values: [3] } } }, false);
   check({ expressions: 3 });
@@ -465,6 +469,16 @@ export function compareModules(embedded, rebuilt) {
         outside: Array.from({ length: 16 }, (_, i) => !letters && i >= 4 && i < 12 ? null : i % 2 + 1) };
       check({ validate: { board: four, rules: { entries: data } } });
     }
+  }
+  for (let mask = 0; mask < 128; mask++) {
+    const entries = [], blocked = [];
+    for (let i = 0; i < 16; i++) {
+      if ((mask >> (i % 7)) & 1) blocked.push(i);
+      else entries.push([i, ((i + Math.floor(i / 4)) % 4) + 1]);
+    }
+    const sums = { max: 4, top: [[-1, 3], null, [6], [-1]], left: [[3, -1], [4], null, [10]] };
+    check({ validate: { board: four, rules: { entries: { entries, blocked, given: [], sums,
+      checks: ['valueComplete', 'valueLineOnce', 'valueRunSums'] } } } });
   }
   const divisionChecks = [
     'divideBorders', 'divideThree', 'divideFour', 'divideFive', 'divideSides', 'divideHetero',

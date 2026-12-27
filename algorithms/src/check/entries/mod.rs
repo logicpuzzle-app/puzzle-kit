@@ -3,6 +3,7 @@
 use super::*;
 use std::collections::BTreeSet;
 mod perimeter;
+mod sums;
 use perimeter::Rim;
 
 #[cfg(test)]
@@ -22,6 +23,7 @@ pub(super) struct Input {
     // Top, right, bottom, left. Each side keeps its natural index direction.
     outside: Option<Vec<Option<usize>>>,
     rim: Option<Rim>,
+    sums: Option<sums::Clues>,
     // All horizontal neighbours, then all vertical neighbours, in row order.
     dots: Option<Vec<u8>>,
     checks: BTreeSet<String>,
@@ -44,6 +46,17 @@ pub(super) fn evaluate(g: &Grid, report: &mut Report, input: Input) -> Option<()
             || input.outside.is_some()
             || input.dots.is_some()
             || input.rim.is_some())
+    {
+        return None;
+    }
+    if input.sums.is_some()
+        && (input.signs
+            || input.arrows
+            || input.rooms.is_some()
+            || input.rim.is_some()
+            || input.outside.is_some()
+            || input.dots.is_some()
+            || input.given.iter().any(|&(_, n)| n == UNKNOWN))
     {
         return None;
     }
@@ -121,6 +134,9 @@ pub(super) fn evaluate(g: &Grid, report: &mut Report, input: Input) -> Option<()
     });
     if let Some(rooms) = input.rooms {
         p.rooms(&mut c, &rooms, input.signs, input.arrows)?;
+    }
+    if let Some(sums) = input.sums {
+        p.run_sums(&mut c, sums)?;
     }
     if let Some(outside) = input.outside {
         p.perimeter(&mut c, input.rim.unwrap_or_default(), &outside)?;

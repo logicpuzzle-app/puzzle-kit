@@ -134,6 +134,10 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   submitted position for counts, spacing, district areas, visibility and
   local relations. The surrounding code maps a dot to an internal edge
   through the two incident cells and keeps the sides of a line distinct.
+  Japanese Sums accepts rectangular boards. The Rust checker splits the
+  submitted digits at explicit black cells. A missing digit defers the
+  affected sum to the completion check. Each question consumes one run.
+  The SDK adapter reverses and pads the clues for the wire format only.
   For Doppelblock the two explicit black blocks partition a line. The
   interior sum excludes both endpoints and may be zero. For Easy as ABC
   the projection uses the chosen one-based alphabet for both givens and
