@@ -3,7 +3,7 @@ import { pencilClues } from '../helpers/pencilClues';
 import { borders } from '../helpers/lattice';
 import { buildingClues, golfClues } from '../helpers/routeClues';
 import { castleClues, pipeClues } from '../helpers/wallPipes';
-import { directedClues } from '../helpers/directedClues';
+import { boxClues, directedClues } from '../helpers/directedClues';
 import { circleClues, type CirclePath } from '../helpers/circlePaths';
 import type { LitsContext } from '../helpers/litsBorders';
 import { loopWalls, onlyLoopFields } from '../helpers/roomLoopLayout';
@@ -161,6 +161,22 @@ export const loopsp = checklist(view => {
   const paths = segments(view, false, true);
   return layout && paths && { loopsp: { paths, circles: view.pairs(layout.circles), pipes: view.pairs(layout.pipes) } };
 });
+
+function boxMoves(view: View) {
+  const { problem, answer } = view.ctx.puzzle;
+  if (!onlyLoopFields(answer, ['lines', 'symbols']) || !singleCellLines(answer.lines)) return null;
+  const clues = boxClues(view.b, problem);
+  const paths = segments(view, false, true);
+  return paths && clues && { yajisoko: {
+    paths, boxes: view.indices(clues.boxes), walls: view.indices(clues.walls), arrows: view.pairs(clues.arrows),
+  } };
+}
+
+export const yajisoko = checklist(boxMoves);
+
+export function boxArrivals(ctx: LitsContext) {
+  return cellReport(ctx, boxMoves)?.arrivals;
+}
 
 export const firefly = checklist(view => {
   const { problem, answer } = view.ctx.puzzle;

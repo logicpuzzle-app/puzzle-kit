@@ -143,9 +143,11 @@ function fixture(sample: Sample, pid: string) {
         problem.numbers[common.id] = { ...number, ...wallExample(value) };
       } else if (genre === 'slalom' || genre === 'loop-special' || genre === 'herugolf' || genre === 'building-walk') {
         problem.numbers[common.id] = { ...number, value: value === 'circle' ? '?' : String(value) };
+      } else if (genre === 'yajisan-sokoban' && (value === 'box' || value === 'wall')) {
+        problem.numbers[common.id] = { ...number, value, direction: 0 };
       } else if (genre === 'hebi-ichigo' && value === 'wall') {
         problem.numbers[common.id] = { ...number, value: '?', direction: 0 };
-      } else if (genre === 'hotaru-beam' || genre === 'hebi-ichigo' || genre === 'yajilin' || genre === 'tetro-chain-y' || genre === 'yajisan-kazusan') {
+      } else if (genre === 'yajisan-sokoban' || genre === 'hotaru-beam' || genre === 'hebi-ichigo' || genre === 'yajilin' || genre === 'tetro-chain-y' || genre === 'yajisan-kazusan') {
         const [name, count] = String(value).split(':');
         const direction = directions.get(name as Parameters<typeof directions.get>[0]);
         assert(direction && /^\d+$/.test(count));
@@ -222,6 +224,7 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
   for (const [index, sample] of samples.entries()) {
     const { grid, problem } = fixture(sample, pid);
     if (pid === 'sudoku' && ![4, 6, 9, 16, 25].includes(sample.w) ||
+        pid === 'yajisoko' && sample.cells.includes('wall') ||
         pid === 'tasquare' && sample.cells.includes(0)) {
       assert.throws(() => solverKitUrl(pid, grid, problem), UnsupportedSolverInput);
       unsupported++;
@@ -282,7 +285,7 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
       // An independent negative control for each unique SDK solution.
       // A single flipped free cell must break at least one checked rule.
       const entry = entryById.get(pid);
-      const strokes = pid === 'shugaku' && Object.keys(answer.answer.lines).length > 0 || pid === 'castle' || pid === 'firefly' || numberedLineById.has(pid) || divisionById.has(pid) || roomLoopById.has(pid) || terrainById.has(pid);
+      const strokes = pid === 'shugaku' && Object.keys(answer.answer.lines).length > 0 || pid === 'castle' || pid === 'yajisoko' || pid === 'firefly' || numberedLineById.has(pid) || divisionById.has(pid) || roomLoopById.has(pid) || terrainById.has(pid);
       const tile = tileById.get(pid);
       if (coloringById.has(pid) || entry || tile || strokes || pid === 'hebiichigo' || pid === 'ayeheya') {
         if (pid === 'lapaz') {

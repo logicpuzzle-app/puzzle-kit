@@ -295,9 +295,9 @@ export function runDataDrivenValidation(
 
   // A complete partition can be a single room with no internal walls.
   // Only a full set of checks can certify an empty answer.
-  // A file of ants can also be correct without moving any ant.
+  // A file of ants or boxes can be correct without any movement.
   const emptyAllowed = (schema.problem.some(rule => rule.input?.division) ||
-    (schema.pid === 'armyants' || schema.pid === 'hebiichigo') && hasElements(normalizedPuzzle.problem.numbers)) &&
+    (schema.pid === 'armyants' || schema.pid === 'hebiichigo' || schema.pid === 'yajisoko') && hasElements(normalizedPuzzle.problem.numbers)) &&
     enabledRules.size > 0 && enabledRules.size === schema.validation.length;
   const complete = errors.length === 0 && (hasAnswerElements || emptyAllowed);
   const undecided = unavailable || !hasAnswerElements && !complete;

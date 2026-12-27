@@ -103,6 +103,18 @@ const samples = new Map<string, Sample>([
       null, 'pipe-lr', null, null, 'pipe-lu',
     ],
   }],
+  ['yajisoko', { h: 6, w: 6,
+    cells: [
+      'right:1', 'left:0', 'right:4', 'left:1', 'left:1', 'box',
+      null, 'left:0', 'left:0', null, 'box', 'up:2',
+      'box', 'left:2', 'box', 'up:0', 'up:0', null,
+      'up:0', 'up:1', 'box', 'right:1', 'down:0', 'down:3',
+      'up:0', 'up:1', 'down:2', 'left:1', 'down:0', 'left:1',
+      'down:0', 'right:0', 'box', 'left:1', 'down:0', 'down:0',
+    ],
+  }],
+
+
   ['firefly', { h: 5, w: 5,
     cells: [
       null, null, null, null, null,
@@ -812,12 +824,17 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
       if (!state.addNumber({ ...common, position: 'center', ...clue })) throw Error('Unavailable loop clue');
       continue;
     }
+    if (provider === 'yajisoko' && (value === 'box' || value === 'wall')) {
+      if (!state.addNumber({ ...common, position: 'center', value, direction: 0 }))
+        throw Error('Unavailable box mark');
+      continue;
+    }
     if (provider === 'hebiichigo' && value === 'wall') {
       if (!state.addNumber({ ...common, position: 'center', value: '?', direction: 0 }))
         throw Error('Unavailable wall clue');
       continue;
     }
-    if (provider === 'tetrochain' || provider === 'yajikazu' || provider === 'firefly' || provider === 'hebiichigo') {
+    if (provider === 'tetrochain' || provider === 'yajikazu' || provider === 'yajisoko' || provider === 'firefly' || provider === 'hebiichigo') {
       const [name, digits] = String(value).split(':');
       const direction = ({ up: 1, down: 2, left: 3, right: 4 } as const)[name as 'up' | 'down' | 'left' | 'right'];
       if (!direction || !state.addNumber({ ...common, position: 'center', value: digits, direction }))

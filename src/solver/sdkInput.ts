@@ -5,8 +5,8 @@ import { slalomCourse } from '../constraints/helpers/slalom';
 import { countdown } from '../algorithms/countdown';
 import { buildingClues, golfClues } from '../constraints/helpers/routeClues';
 import { castleClues, pipeClues, pipeTypes } from '../constraints/helpers/wallPipes';
-import { directedClues } from '../constraints/helpers/directedClues';
-import { arrowPuzzles, isArrowPuzzle } from '../constraints/schemas/arrowClues';
+import { boxClues, directedClues } from '../constraints/helpers/directedClues';
+import { arrowPuzzles } from '../constraints/schemas/arrowClues';
 import { circleClues, hasCirclePaths } from '../constraints/helpers/circlePaths';
 import { tileById } from '../constraints/schemas/tilePuzzles';
 import { tileClues } from '../constraints/helpers/tileClues';
@@ -53,7 +53,7 @@ const allowUnknown = new Set(['litherslink', 'nuriloop', 'nurikabe', 'nurimisaki
   'slither', 'lightup', 'cbanana', 'shikaku', 'fillomino', 'hashikake']);
 
 export class UnsupportedSolverInput extends Error {
-  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze' | 'manualRegions' | 'manualSlalom' | 'manualPencil' | 'manualFloors' | 'manualGolf' | 'manualCastle' | 'manualFirefly' | 'manualHebi';
+  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze' | 'manualRegions' | 'manualSlalom' | 'manualPencil' | 'manualFloors' | 'manualGolf' | 'manualCastle' | 'manualBoxes' | 'manualFirefly' | 'manualHebi';
   constructor(reason: UnsupportedSolverInput['reason'] = 'unsupportedInput') {
     super(reason === 'manualRegions' ? 'Draw a diagonal or separate the board into regions for automatic solving.' :
       reason === 'manualPencil' ? 'Pencils with a printed zero require manual checking.' :
@@ -61,6 +61,7 @@ export class UnsupportedSolverInput extends Error {
       reason === 'manualSlalom' ? 'The gate orders cannot be placed on separate black posts.' :
       reason === 'manualGolf' ? 'Automatic solving needs a number on every ball.' :
       reason === 'manualCastle' ? 'Add a white wall or a positive segment count for automatic solving.' :
+      reason === 'manualBoxes' ? 'The SDK cannot encode forbidden squares on a box route.' :
       reason === 'manualFirefly' ? 'Automatic solving requires a dot on every firefly.' :
       reason === 'manualHebi' ? 'Automatic solving requires a printed number on at least one wall.' :
       reason === 'manualMaze' ? 'Automatic solving needs one start and one goal in distinct cells.' :
@@ -617,7 +618,26 @@ export function solverKitUrl(pid: string, grid: GridConfig, input: PuzzleElement
     }), 'n');
     return 'https://puzz.link/p?loopsp/' + b.w + '/' + b.h + '/' + body;
   }
-  if (isArrowPuzzle(pid) && pid !== 'castle') {
+  if (pid === 'yajisoko') {
+    const hints = boxClues(b, problem);
+    requireInput(hints);
+    if (hints.walls.size) throw new UnsupportedSolverInput('manualBoxes');
+    const body = sequence(b.rows.flat().map(id => {
+      if (hints.boxes.has(id)) return '.';
+      const clue = hints.arrows.get(id);
+      if (!clue) return;
+      const [direction, n] = clue;
+      // An unspecified direction in this SDK imposes no count. For
+      // mandatory coverage, no ray can contain this many destinations.
+      if (n === -1) return 'a';
+      const limit = Math.max(b.h,b.w);
+      const encoded = 10 + direction + 5 * (n === -2 ? limit : Math.min(n,limit));
+      requireInput(encoded <= 4095);
+      return encodeNumber16(encoded);
+    }));
+    return 'https://puzz.link/p?yajisoko/' + b.w + '/' + b.h + '/' + body;
+  }
+  if (pid === 'firefly' || pid === 'hebiichigo') {
     const clues = directedClues(pid, b, problem);
     requireInput(clues);
     const marks = [...clues.values()];

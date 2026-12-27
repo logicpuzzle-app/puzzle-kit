@@ -70,7 +70,7 @@ const placementMarks = new Map([
   ['nothree', 'block'], ['tetrochaink', 'fill'], ['tetrochain', 'block'],
   ['yajikazu', 'block'], ['guidearrow', 'fill'], ['nurimaze', 'fill'],
 ]);
-const pathPids = new Set(['slalom', 'pencils', 'shugaku', 'bdwalk', 'herugolf', 'castle', 'loopsp', 'firefly', 'armyants', 'timebomb', 'coffeemilk', 'mintonette', 'keywest', 'nuriloop', 'mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
+const pathPids = new Set(['yajisoko', 'slalom', 'pencils', 'shugaku', 'bdwalk', 'herugolf', 'castle', 'loopsp', 'firefly', 'armyants', 'timebomb', 'coffeemilk', 'mintonette', 'keywest', 'nuriloop', 'mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
 
 // The SDK explicitly marks each interior side between playable cells as a
 // wall or a cross. Keep this set local to the request, including its margins.
@@ -563,7 +563,7 @@ function drawLinks(data: Raw['answer'], grid: GridConfig, { line }: Writer) {
 // answer. The two edge lattices have opposite parity and different rims.
 // Firefly uses even coordinates for centers, with a bold wall between
 // them. Hebi-Ichigo reports numbers or blank dots at odd centers.
-function drawArrows(board: Board, pid: Exclude<ArrowPuzzle, 'castle'>, grid: GridConfig, problem: PuzzleElements, out: Writer, full: boolean) {
+function drawArrows(board: Board, pid: Exclude<ArrowPuzzle, 'castle' | 'yajisoko'>, grid: GridConfig, problem: PuzzleElements, out: Writer, full: boolean) {
   const { width: w, height: h } = board;
   const sites = new Set<number>();
   const slots = solverSlots(grid);
@@ -730,7 +730,11 @@ function draw(result: KitResult, pid: string, grid: GridConfig, problem: PuzzleE
   const { raw, engine } = result;
   const board = raw.fallback?.board ?? raw.board;
   const loop = roomLoopById.get(pid);
-  if (isArrowPuzzle(pid) && pid !== 'castle') {
+  if (pid === 'yajisoko') {
+    requireAnswer(board && board.width === grid.cols && board.height === grid.rows && Array.isArray(board.data));
+    return drawCellLoop(board, false, out, result.answerKind === 'full' && result.solutions === '1');
+  }
+  if (pid === 'firefly' || pid === 'hebiichigo') {
     requireAnswer(board && board.width === grid.cols && board.height === grid.rows && Array.isArray(board.data));
     return drawArrows(board, pid, grid, problem, out, result.answerKind === 'full' && result.solutions === '1');
   }

@@ -1,4 +1,5 @@
 import { pencilTips } from '../../constraints/helpers/pencilMarks';
+import { boxMark } from '../../constraints/helpers/boxMarks';
 import { isArrowPuzzle } from '../../constraints/schemas/arrowClues';
 import { dotTone, guideDirection, guideSymbol, mazeCode, mazeSymbol, pointSites, validCountDirection } from '../../constraints/helpers/fillMarks';
 import { coffeeCircles, hasCirclePaths } from '../../constraints/helpers/circlePaths';
@@ -194,7 +195,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       get().currentSchemaId === null ? get().workspaceCellAnswers : undefined;
   };
   const plainPath = (pid: string | null | undefined) => pid === 'slalom' || pid === 'loopsp' || pid === 'bdwalk' || pid === 'herugolf';
-  const cellLoop = (pid: string | null) => pid === 'firefly' || pid === 'castle' || plainPath(pid);
+  const cellLoop = (pid: string | null) => pid === 'yajisoko' || pid === 'firefly' || pid === 'castle' || plainPath(pid);
   const exclusiveEdge = () => {
     const state = get();
     if (state.currentSchemaId === null) return state.workspaceEdgeChoice;
@@ -957,6 +958,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const division = divisionProfile(get().currentSchemaId);
     if (get().currentSchemaId === 'coffeemilk') return '';
     const sightPuzzle = get().currentSchemaId;
+    if (sightPuzzle === 'yajisoko' && (element.sightOrder !== undefined || element.clueShade !== undefined ||
+        boxMark(element.value, element.direction) === undefined)) return '';
     if (isArrowPuzzle(sightPuzzle) && (!domain || !liveCell(element.cellId) || element.angle !== undefined ||
         element.candidates || (element.layer === 'answer' ? sightPuzzle !== 'hebiichigo' || element.direction !== undefined :
         element.direction !== undefined && ![0,1,2,3,4].includes(element.direction)))) return '';
@@ -1164,6 +1167,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         !liveCell(element.cellId) || layer !== 'problem')) return;
     if (fill && (!element || layer !== 'problem' || !domain || !liveCell(element.cellId))) return;
     const sightPuzzle = isArrowPuzzle(state.currentSchemaId);
+    if (state.currentSchemaId === 'yajisoko' && (layer !== 'problem' ||
+        boxMark(value, appearance?.direction ?? element?.direction) === undefined)) return;
     if (sightPuzzle && (!element || element.id !== id || element.layer !== layer || !domain || !liveCell(element.cellId))) return;
     if (appearance?.direction !== undefined && (sightPuzzle ?
         layer !== 'problem' || ![0,1,2,3,4].includes(appearance.direction) : !countedArrow(fill?.clue))) return;

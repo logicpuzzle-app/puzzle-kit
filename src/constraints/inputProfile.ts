@@ -71,6 +71,7 @@ export function clueKeypad(s: Selection) {
 
 export function clueNumbers(s: Selection): NumberSpec | undefined {
   const pid = schema(s)?.pid;
+  if (pid === 'yajisoko') return { min: 0, max: 4095, marks: ['?', 'box', 'wall', '∞'] };
   if (isArrowPuzzle(pid)) return { min: 0, max: pid === 'hebiichigo' ? 5 : 255, marks: ['?'] };
   const line = numberedLineProfile(s);
   if (line === 'pencils') return { min: 0, max: 4095, marks: ['?'] };
