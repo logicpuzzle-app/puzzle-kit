@@ -5,6 +5,7 @@ import { hasRoomCount } from './schemas/roomLoops';
 import { divisionDomain } from './helpers/divisionClues';
 import { countedArrow, fillGivenWhite, numberFill } from './schemas/coloring';
 import { alphabet } from './helpers/cellLetters';
+import { isArrowPuzzle } from './schemas/arrowClues.js';
 import type { NumberSpec } from './helpers/numberSpec';
 import { constraintCatalog } from './ConstraintCatalog';
 import type { ConstraintSchema } from './types';
@@ -51,7 +52,7 @@ export const usesRingClues = (s: Selection) => !!schema(s)?.problem.some(rule =>
 export const entryProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.entry)?.input?.entry;
 export const tileProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.tiles)?.input?.tiles;
 export const numberedLineProfile = (s: Selection) => schema(s)?.problem.find(r => r.input?.numberedLine)?.input?.numberedLine;
-export const answerKeypad = (s: Selection) => !!entryProfile(s) || numberedLineProfile(s) === 'keywest' || numberedLineProfile(s) === 'armyants';
+export const answerKeypad = (s: Selection) => !!entryProfile(s) || schema(s)?.pid === 'hebiichigo' || numberedLineProfile(s) === 'keywest' || numberedLineProfile(s) === 'armyants';
 export const terrainProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.terrain)?.input?.terrain;
 export const roomLoopProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.roomLoop)?.input?.roomLoop;
 export const divisionProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.division)?.input?.division;
@@ -61,12 +62,14 @@ export const cellSurfacesOnly = (s: Selection) => !!(tileProfile(s) || fillProfi
   divisionProfile(s) === 'domino' || divisionProfile(s) === 'chocolate');
 export function clueKeypad(s: Selection) {
   if (tileProfile(s)) return tileProfile(s) !== 'slant';
-  if (numberedLineProfile(s) || entryProfile(s) === 'abc' || entryProfile(s) === 'signs' || entryProfile(s) === 'directions' || divisionProfile(s) || hasRoomCount(roomLoopProfile(s)) || terrainNumbers(terrainProfile(s))) return true;
+  if (isArrowPuzzle(schema(s)?.pid) || numberedLineProfile(s) || entryProfile(s) === 'abc' || entryProfile(s) === 'signs' || entryProfile(s) === 'directions' || divisionProfile(s) || hasRoomCount(roomLoopProfile(s)) || terrainNumbers(terrainProfile(s))) return true;
   const clue = fillProfile(s)?.clue;
   return countedArrow(clue) || clue === 'letters' || clue === 'dual' || clue === 'positive' || clue === 'tiles';
 }
 
 export function clueNumbers(s: Selection): NumberSpec | undefined {
+  const pid = schema(s)?.pid;
+  if (isArrowPuzzle(pid)) return { min: 0, max: pid === 'firefly' ? 255 : 5, marks: ['?'] };
   const line = numberedLineProfile(s);
   if (line === 'armyants') return { min: 1, max: 4095, marks: ['?'], clueFrame: 'circle' };
   if (line === 'mintonette' || line === 'timebomb') return { min: 0, max: 4095, marks: ['?'], clueFrame: 'circle' };

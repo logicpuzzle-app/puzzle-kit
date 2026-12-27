@@ -205,7 +205,7 @@ export function useNumberKeyboard() {
         sign && /^[1-4]$/.test(keyValue) ? roomSigns[Number(keyValue) - 1] :
         !domain.lengths && domain.marks.includes(keyValue) ? keyValue : nextDigit(domain, old?.number.value, keyValue);
       if (!next || (sign || directions) && !domain.marks.includes(next)) return;
-      if (hasArrowPad(currentSchemaId)) writeCountArrow(state, cellId, next);
+      if (dataLayer === 'problem' && hasArrowPad(currentSchemaId)) writeCountArrow(state, cellId, next);
       else if (old) state.updateNumber(old.id, next);
       else state.addNumber({ cellId, value: next, layer: dataLayer, position: 'center', size: 'large', color: toolSettings.color });
       return;

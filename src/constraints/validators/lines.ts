@@ -1,3 +1,4 @@
+import { directedClues } from '../helpers/directedClues';
 import { circleClues, type CirclePath } from '../helpers/circlePaths';
 import type { LitsContext } from '../helpers/litsBorders';
 import { loopWalls, onlyLoopFields } from '../helpers/roomLoopLayout';
@@ -85,20 +86,39 @@ export const yajilin = checklist(view => {
 function circlePaths(pid: CirclePath): Checklist {
   return checklist(view => {
     const { problem, answer } = view.ctx.puzzle;
-    if (!onlyLoopFields(answer, ['lines', 'symbols']) || Object.entries(answer.lines).some(([id, line]) =>
-      id !== line.id || line.layer !== 'answer' || line.isFree || line.directed || line.boundaryClue ||
-      line.lineTarget !== 'cell')) return null;
+    if (!onlyLoopFields(answer, ['lines', 'symbols']) || !singleCellLines(answer.lines)) return null;
     const labels = circleClues(pid, view.b, problem);
     const paths = segments(view, false, true);
     return labels && paths && { [pid]: { paths, labels: view.pairs(labels) } };
   });
 }
 
+export const firefly = checklist(view => {
+  const { problem, answer } = view.ctx.puzzle;
+  if (!onlyLoopFields(answer, ['lines', 'symbols']) || !singleCellLines(answer.lines)) return null;
+  const clues = directedClues('firefly', view.b, problem);
+  const paths = segments(view, false, true);
+  return paths && clues && { firefly: { paths, clues: view.pairs(clues) } };
+});
+
+export const hebiichigo = checklist(view => {
+  const { problem, answer } = view.ctx.puzzle;
+  if (!onlyLoopFields(answer, ['numbers']) || !plainCellNumbers(answer, 'answer')) return null;
+  const clues = directedClues('hebiichigo', view.b, problem);
+  const entries = numbers(cellLabels(view.b, answer), /^[1-5]$/);
+  if (!clues || !entries || entries.size !== Object.keys(answer.numbers).length) return null;
+  return { hebiichigo: { clues: view.pairs(clues), entries: view.pairs(entries) } };
+});
+
+function singleCellLines(lines: View['ctx']['puzzle']['answer']['lines']) {
+  return Object.entries(lines).every(([id, line]) => id === line.id && line.layer === 'answer' &&
+    !line.isFree && !line.directed && !line.boundaryClue && line.lineTarget === 'cell');
+}
+
 function antMoves(view: View) {
   const { problem, answer } = view.ctx.puzzle;
   if (!onlyLoopFields(answer, ['lines', 'symbols', 'numbers']) || !plainCellNumbers(answer, 'answer') ||
-      Object.entries(answer.lines).some(([id, line]) => id !== line.id || line.layer !== 'answer' ||
-        line.isFree || line.directed || line.boundaryClue || line.lineTarget !== 'cell')) return null;
+      !singleCellLines(answer.lines)) return null;
   const given = circleClues('armyants', view.b, problem);
   const entries = numbers(cellLabels(view.b, answer), /^[1-9]\d{0,3}$/);
   const paths = segments(view, false, true);
