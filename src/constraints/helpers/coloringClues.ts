@@ -130,6 +130,8 @@ export function coloringClues(profile: Profile, ctx: LitsContext, b: Lattice): C
     if (!values || values.size !== Object.keys(problem.numbers).length) return null;
     for (const [id, n] of Object.entries(problem.numbers)) {
       if (n.id !== id || n.direction || n.angle || n.layer !== 'problem' || n.position !== 'center') return null;
+      if (clue === 'pillars' && (n.sightOrder !== undefined || n.candidates ||
+          n.angle !== undefined || n.direction !== undefined && n.direction !== 0)) return null;
       if (clue === 'dual') {
         if (n.clueShade === 'black') printedBlack.add(n.cellId);
         else if (n.clueShade !== 'white') return null;

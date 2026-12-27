@@ -68,7 +68,7 @@ const placementMarks = new Map([
   ['nothree', 'block'], ['tetrochaink', 'fill'], ['tetrochain', 'block'],
   ['yajikazu', 'block'], ['guidearrow', 'fill'], ['nurimaze', 'fill'],
 ]);
-const pathPids = new Set(['bdwalk', 'herugolf', 'castle', 'loopsp', 'firefly', 'armyants', 'timebomb', 'coffeemilk', 'mintonette', 'keywest', 'nuriloop', 'mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
+const pathPids = new Set(['shugaku', 'bdwalk', 'herugolf', 'castle', 'loopsp', 'firefly', 'armyants', 'timebomb', 'coffeemilk', 'mintonette', 'keywest', 'nuriloop', 'mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
 
 // The SDK explicitly marks each interior side between playable cells as a
 // wall or a cross. Keep this set local to the request, including its margins.
@@ -272,7 +272,7 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
         layer: 'answer', color: '#008000' };
     }
   }
-  function line(r: number, c: number, horizontal: boolean, double = false) {
+  function line(r: number, c: number, horizontal: boolean, double = false, reverse = false) {
     requireAnswer(Number.isInteger(r) && Number.isInteger(c));
     const axis = horizontal ? 'h' : 'v';
     const id = record(axis + '/' + r + '/' + c);
@@ -281,9 +281,10 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
     const wall = !!dividers || pid === 'shikaku' || pid === 'fillomino';
     requireAnswer(point === 'cell' || wall || pid === 'slither' || pid === 'litherslink');
     requireAnswer(!double || pid === 'hashikake');
+    const start = slots[point](r, c), end = slots[point](nextRow, nextCol);
     answer.lines[id] = {
       id, layer: 'answer', lineTarget: point === 'cell' ? 'cell' : wall ? 'wall' : 'edge',
-      fromType: point, toType: point, from: slots[point](r, c), to: slots[point](nextRow, nextCol),
+      fromType: point, toType: point, from: reverse ? end : start, to: reverse ? start : end,
       ...(point === 'vertex' && { edgeId: slots.edge(axis, r, c) }),
       style: double ? 'double' : 'solid', thickness: wall ? 'thick' : 'normal', color: '#008000',
     };
@@ -626,6 +627,57 @@ function drawNumberedLines(board: Board, pid: string, out: Writer, complete: boo
   }
 }
 
+// The SDK marks pillows with a square, feet with a dot, and the one
+// internal edge of each futon with a cross. Coordinates are positions in
+// this SDK response, never board IDs. Adjacent bedding must stay separate.
+function drawFutons(board: Board, grid: GridConfig, problem: PuzzleElements, { line, mark }: Writer, full: boolean) {
+  const { width, height } = board;
+  const stride = 2 * width + 1;
+  const slots = solverSlots(grid);
+  const pillars = new Set(Object.values(problem.numbers).map(n => n.cellId));
+  const sites = new Map<number, string>();
+  for (const { x, y, color, item } of board.data) {
+    if (color !== 'green') continue;
+    const site = y * stride + x;
+    requireAnswer(Number.isInteger(x) && Number.isInteger(y) && x > 0 && y > 0 &&
+      x < 2 * width && y < 2 * height && !sites.has(site) && typeof item === 'string');
+    if (x % 2 && y % 2) {
+      const r = (y - 1) / 2, c = (x - 1) / 2;
+      requireAnswer(!pillars.has(slots.cell(r,c)) && (item === 'block' || item === 'square' || item === 'dot'));
+      if (item === 'block') mark(r,c,'shade');
+    } else requireAnswer(x % 2 !== y % 2 && (item === 'cross' || item === 'boldWall'));
+    sites.set(site,item);
+  }
+  const paired = new Set<number>();
+  const bed = (v?: string) => v === 'square' || v === 'dot';
+  for (let r = 0; r < height; r++) for (let c = 0; c < width; c++) {
+    const a = (2*r + 1) * stride + 2*c + 1;
+    const left = sites.get(a);
+    if (full) requireAnswer(!!left !== pillars.has(slots.cell(r,c)));
+    for (const horizontal of [true,false]) {
+      if (horizontal ? c + 1 === width : r + 1 === height) continue;
+      const step = horizontal ? 1 : stride;
+      const side = sites.get(a + step);
+      const b = a + 2 * step;
+      const right = sites.get(b);
+      if (full) requireAnswer(!!side === (bed(left) || bed(right)));
+      if (side !== 'cross') continue;
+      requireAnswer(!pillars.has(slots.cell(r,c)) &&
+        !pillars.has(slots.cell(r + Number(!horizontal), c + Number(horizontal))) &&
+        !paired.has(a) && !paired.has(b) &&
+        (left === undefined || bed(left)) && (right === undefined || bed(right)));
+      paired.add(a);
+      paired.add(b);
+      // A common report may omit pillow orientation. Only show a pair
+      // with both cell roles and its internal edge explicitly confirmed.
+      if (!left || !right) continue;
+      requireAnswer(left !== right && (horizontal || right === 'square'));
+      line(r, c, horizontal, false, right === 'square');
+    }
+  }
+  if (full) for (const [site, role] of sites) if (bed(role)) requireAnswer(paired.has(site));
+}
+
 function draw(result: KitResult, pid: string, grid: GridConfig, problem: PuzzleElements, out: Writer) {
   const { raw, engine } = result;
   const board = raw.fallback?.board ?? raw.board;
@@ -633,6 +685,10 @@ function draw(result: KitResult, pid: string, grid: GridConfig, problem: PuzzleE
   if (isArrowPuzzle(pid) && pid !== 'castle') {
     requireAnswer(board && board.width === grid.cols && board.height === grid.rows && Array.isArray(board.data));
     return drawArrows(board, pid, grid, problem, out, result.answerKind === 'full' && result.solutions === '1');
+  }
+  if (pid === 'shugaku') {
+    requireAnswer(board && board.width === grid.cols && board.height === grid.rows && Array.isArray(board.data));
+    return drawFutons(board, grid, problem, out, result.answerKind === 'full' && result.solutions === '1');
   }
   if (numberedLineById.has(pid)) {
     requireAnswer(board && board.width === grid.cols && board.height === grid.rows && Array.isArray(board.data));
@@ -676,6 +732,7 @@ export function solverKitResult(pid: string, grid: GridConfig, problem: PuzzleEl
   requireAnswer(result.status === 'ok');
   const loop = roomLoopById.get(pid);
   if (loop) requireAnswer(result.kind === loop.sdkKind);
+  if (pid === 'shugaku') requireAnswer(result.kind === 'school_trip');
   if (pid === 'cts') requireAnswer(result.kind === 'cross_the_streams');
   if (pid === 'castle' || pid === 'loopsp') requireAnswer(result.kind === (pid === 'castle' ? 'castle_wall' : 'loop_special'));
   else if (isArrowPuzzle(pid) || pid === 'roma' || pid === 'nurimaze' || pid === 'dbchoco' || pid === 'sendai' || pid === 'lapaz' || pid === 'tontonbeya' || pid === 'narrowfence' || terrainById.has(pid) || tileById.has(pid) || numberedLineById.has(pid)) requireAnswer(result.kind === pid);

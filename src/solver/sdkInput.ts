@@ -72,7 +72,7 @@ function encodeArrow([d, n]: readonly [number, number]) {
   return String(d + (n >= 16 ? 5 : 0)) + (n === -1 ? '.' : n.toString(16));
 }
 
-function sequence(values: (string | undefined)[], blanksFrom: '5' | 'a' | 'g' | 'i' | 'k' | 'n' = 'g') {
+function sequence(values: (string | undefined)[], blanksFrom: '5' | '6' | 'a' | 'g' | 'i' | 'k' | 'n' = 'g') {
   let body = '', blanks = 0;
   const flush = () => {
     if (blanksFrom !== 'g') {
@@ -490,6 +490,10 @@ function coloringUrl(profile: Coloring, b: Lattice, grid: GridConfig, problem: P
     return prefix + encodeBordersFromWalls(grid, problem).borderData + '/' + exterior;
   }
   const values = b.rows.flat().map(id => hints.labels.get(id));
+  if (clue === 'pillars') {
+    requireInput(hints.labels.size < b.w * b.h);
+    return prefix + sequence(values.map(v => v === undefined ? undefined : v === -1 ? '5' : String(v)), '6');
+  }
   if (clue === 'maze') {
     if (values.includes(5) || values.filter(v => v === 1).length !== 1 || values.filter(v => v === 2).length !== 1)
       throw new UnsupportedSolverInput('manualMaze');

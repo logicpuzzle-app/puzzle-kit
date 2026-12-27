@@ -20,6 +20,8 @@ export const colorings: readonly Coloring[] = [
     clue: 'majority', min: 0, checks: ['fillSome', 'fillFour', 'fillCornerNetwork', 'fillDifferentTouch', 'fillChainTone'] },
   { pid: 'tetrochain', name: 'Tetrochain Y', genre: 'tetro-chain-y', key: 'rule-0504',
     clue: 'arrowWhite', min: 0, max: 255, checks: ['fillSome', 'fillFour', 'fillCornerNetwork', 'fillDifferentTouch', 'fillArrowWhite'] },
+  { pid: 'shugaku', name: 'School Trip', genre: 'school-trip', key: 'rule-0058', clue: 'pillars', min: 0, max: 4,
+    checks: ['bedCover','bedDirection','bedCount','bedAccess','bedPassage','bedSquare'] },
   { pid: 'nurimaze', name: 'Nurimaze', genre: 'nuri-maze', key: 'rule-0016',
     clue: 'maze', min: 0, checks: ['fillGiveWhite', 'fillRoomColor', 'fillDarkSquare', 'fillLightSquare', 'fillWhite', 'fillTree', 'fillMaze'] },
   { pid: 'guidearrow', name: 'Guide Arrow', genre: 'guide-arrow', key: 'rule-0526',
@@ -120,7 +122,7 @@ export const numberFill = (clue: FillClue) => !symbolFill(clue) && !fillOutside(
   !contactClue(clue) && clue !== 'guide' && clue !== 'vertex' && clue !== 'bareRooms' && !fillQuota(clue);
 
 export const fillGivenWhite = (clue?: FillClue) =>
-  clue === 'arrowWhite' || clue === 'white' || clue === 'circle' || clue === 'positive' || clue === 'tiles' || clue === 'letters';
+  clue === 'pillars' || clue === 'arrowWhite' || clue === 'white' || clue === 'circle' || clue === 'positive' || clue === 'tiles' || clue === 'letters';
 
 function schema({ pid, name, clue, min, max, checks }: Coloring): ConstraintSchema {
   const rooms = hasFillRooms(clue);
@@ -155,10 +157,13 @@ function schema({ pid, name, clue, min, max, checks }: Coloring): ConstraintSche
     grid: 'square', gridStyle: 'normal', frameStyle: 'thick',
     ...(checks.includes('fillSeparate') && { noAdjacentShade: true }),
     ...(numberFill(clue) && { autoModeEdit: countedArrow(clue) ? 'direc' : rooms ? 'border-number' : 'number' }),
-    autoModePlay: 'cell',
-    inputModes: { edit, play: ['auto', 'shade', 'unshade'] },
+    ...(clue === 'pillars' ? { lineTarget: 'cell' as const } : { autoModePlay: 'cell' as const }),
+    inputModes: { edit, play: clue === 'pillars' ? ['line', 'shade', 'clear'] : ['auto', 'shade', 'unshade'] },
     problem,
-    answer: [{
+    answer: clue === 'pillars' ? [{
+      id: pid + '.beds', scope: 'answer', title: 'constraint.fill.futons.title',
+      description: 'constraint.fill.futons.description', targets: ['cell','edge'], toolPalette: ['line','shade'],
+    }] : [{
       id: pid + '.shade', scope: 'answer', title: 'constraint.cbanana.shadeCells.title',
       description: 'constraint.cbanana.shadeCells.description', targets: ['cell'],
       states: ['shade', 'unshade', 'none'], toolPalette: ['shade', 'unshade'],
