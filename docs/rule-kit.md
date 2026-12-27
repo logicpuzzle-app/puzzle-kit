@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 138 presets with a built-in example, editing, answer checks and board files | All 138 use the bundled solver-kit SDK |
+| Standard puzzles | 139 presets with a built-in example, editing, answer checks and board files | All 139 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -50,6 +50,7 @@ mark cells and use **Check Answer** to test your solution.
 | Star and arrows | Guide Arrow |
 | Boxes and counts | [Yajisan-Sokoban](/rules/?source=presets&rule=rule-0490) |
 | Gates in order | [Slalom](/rules/?source=presets&rule=rule-0006) |
+| Growing shapes | [Evolmino](/rules/?source=presets&rule=evolmino) |
 | Dots on a loop or road | [Kurarin](/rules/?source=presets&rule=kurarin), [Sansa Road](/rules/?source=presets&rule=sansa-road) |
 | Strings and outlines | [Balloon Box](/rules/?source=presets&rule=balloon-box) |
 | Pencil bodies and strokes | [Pencils](/rules/?source=presets&rule=rule-0049) |
@@ -115,6 +116,14 @@ The full catalog includes additional variants and numbered examples.
   direction from S works if all numbers agree. The SDK needs a separate
   black post for each numbered gate. A board edge counts as a post.
   Use Check Answer for layouts without enough posts or orders above 255.
+- In **Evolmino**, drag **Arrow** from cell to cell. Each blue
+  arrowhead shows the direction along that side. Retrace a segment to
+  erase it. **Block cell** removes any segments that touch that cell.
+  Undo restores them together. Use **Square** for a required black square.
+  In **Player**, add green squares. Each group of squares joined along
+  sides must touch an arrow in exactly one cell. Follow each arrow
+  through at least two groups. Each successive group adds one square
+  to the previous shape without turning or flipping it.
 - In **Kurarin** and **Sansa Road**, count the cells touching each
   dot. A black or white dot requires a majority of its color. Gray
   means a tie. Dots can sit on shared sides or interior intersections.

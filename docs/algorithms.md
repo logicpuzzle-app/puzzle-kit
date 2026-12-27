@@ -614,6 +614,24 @@ in this SDK, so the adapter stops before sending a query in that case.
 The adapter checks every returned interior side before revalidating
 the answer on the original board.
 
+## Evolmino
+
+Each submitted segment is a directed step between neighboring cells.
+Its position in the file does not specify its place in the arrow.
+The editor resolves both typed endpoints and checks any accompanying
+edge on the current board. Rust rejects forks, merges, cycles and
+steps through blocked cells. Each segment keeps its annotation ID.
+The solver-kit adapter records the negative and positive directions
+in separate streams of slots and omits fixed cells from answer coverage.
+
+Rust groups the submitted and printed squares by side adjacency and
+checks for one arrow contact per group and at least two per arrow.
+Consecutive groups must differ in size by one. A translation preserves
+row-major order, so the first square can only map to the first or
+second square in the next group. Testing these two offsets against
+the component labels takes linear time. The order here is determined
+by positions on the board, independently of any cell ID.
+
 ## Kurarin and Sansa Road
 
 The editor resolves each dot against the current cells, inner sides or
