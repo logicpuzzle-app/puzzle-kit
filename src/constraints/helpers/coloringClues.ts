@@ -1,3 +1,4 @@
+import { growthClues, type Growth } from './growth';
 import { contactPoints, fillDirections, mazeCode, type Dot, type ClueDirections } from './fillMarks';
 import { circleClue } from '../../utils/circleClues';
 import { readVertexSymbol } from '../../utils/vertexClueSymbols';
@@ -58,6 +59,7 @@ interface ColoringHints {
   boundary: FillBoundary;
   dots?: Dot[];
   directions?: ClueDirections;
+  growth?: Growth;
 }
 
 /** Lossless input shared by the checking and SDK boundaries. A vertex
@@ -67,6 +69,11 @@ export function coloringClues(profile: Profile, ctx: LitsContext, b: Lattice): C
   const { clue, min, max } = profile;
   const fields = new Set<string>();
   if (clue === 'vertex' || contactClue(clue) || clue === 'guide' || symbolFill(clue)) fields.add('symbols');
+  if (clue === 'growth') {
+    const growth = growthClues(ctx,b);
+    return growth && { growth, labels: new Map([...growth.blocked, ...growth.given].map(id => [id, growth.blocked.has(id) ? 1 : 2])),
+      printedBlack: growth.given, boundary: {} };
+  }
   if (numberFill(clue)) fields.add('numbers');
   if (fillQuota(clue)) fields.add('ruleParameters');
   if (fillOutside(clue)) {

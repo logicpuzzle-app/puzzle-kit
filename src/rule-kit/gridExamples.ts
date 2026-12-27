@@ -8,6 +8,7 @@ import { chocolateClue, divisionMark } from '../constraints/helpers/divisionClue
 import { dotSymbol, guideSymbol, mazeSymbol } from '../constraints/helpers/fillMarks';
 import { dotTargets } from '../constraints/helpers/entryClues';
 import { readOutsideSlot, sideAxis } from '../constraints/helpers/perimeter';
+import { growthMark, growthArrow } from '../constraints/helpers/growth';
 import type { createPuzzleStore } from '../store/puzzleStore';
 import { borders, lattice } from '../constraints/helpers/lattice';
 import { vertexRows } from '../constraints/helpers/vertexRows';
@@ -16,6 +17,7 @@ import { boundaryAppearance } from './edgeClues';
 import { lineLayout } from './lineSlots';
 
 interface Sample {
+  growthArrows?: number[][];
   h: number;
   w: number;
   cells: (number | string | null)[];
@@ -529,6 +531,17 @@ const samples = new Map<string, Sample>([
     edgeClues: [null, null, 'circle', null, null, null, null, null, null, 'circle', 'circle', null, null, null, null, null, null, null, null, null, null, null, 'circle', null, null, 'circle', null, null, null, null, null, null, 'circle', 'circle', null, null, null, null, 'circle', null],
     vertices: [null, null, null, null, null, null, null, 'circle', 'circle', 'circle', 'circle', null, null, 'circle', null, 'circle', 'circle', null, null, 'circle', null, null, null, null, null, null, null, 'circle', 'circle', null, null, null, null, null, null, null],
   }],
+  ['evolmino', { h: 5, w: 5,
+    growthArrows: [[12, 13, 14], [23, 22, 21], [8, 3, 2]],
+    cells: [
+      'unused', null, null, null, 'unused',
+      'unused', 'unused', 'unused', null, 'unused',
+      'unused', 'unused', null, null, null,
+      'unused', 'black', 'unused', 'unused', null,
+      'unused', null, null, null, 'unused',
+    ],
+  }],
+
   ['kurarin', { h: 4, w: 4,
     cells: [
       'white', null, null, 'white',
@@ -760,7 +773,7 @@ const samples = new Map<string, Sample>([
 export const hasGridExample = (provider: string) => samples.has(provider);
 
 export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStore'], pid: string, provider: string) {
-  const { h, w, cells, vertices, outside, edgeClues, clusterSize, abcSize, sumDigits, borders: sides } = samples.get(provider)!;
+  const { h, w, cells, growthArrows, vertices, outside, edgeClues, clusterSize, abcSize, sumDigits, borders: sides } = samples.get(provider)!;
   store.getState().newPuzzle({ rows: h, cols: w, gridType: 'square' });
   store.getState().setCurrentSchemaId(pid);
   store.getState().setActiveLayer('problem');
@@ -809,9 +822,18 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
     }
   }
   const keys = board.rows.flat();
+  for (const path of growthArrows ?? []) for (let i = 1; i < path.length; i++) {
+    if (!state.addLine(growthArrow(keys[path[i-1]],keys[path[i]]))) throw Error('Unavailable growth arrow');
+  }
   for (const [slot, value] of cells.entries()) {
     if (value === null) continue;
     const common = { layer: 'problem' as const, cellId: keys[slot], size: 'large' as const, color: '#000000' };
+    if (provider === 'evolmino') {
+      if ((value !== 'black' && value !== 'unused') ||
+          !state.addSymbol({ ...common, symbolType: growthMark[value], rotation: 0, pointType: 'cell' }))
+        throw Error('Unavailable growth cell');
+      continue;
+    }
     if (provider === 'balloon' && value === 'gray') {
       if (!state.addSurface({ layer: 'problem', cellId: common.cellId, color: grayClueColor }))
         throw Error('Unavailable balloon cell');

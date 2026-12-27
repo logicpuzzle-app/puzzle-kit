@@ -28,6 +28,7 @@ import { coloringById } from '../src/constraints/schemas/coloring';
 import { constraintCatalog } from '../src/constraints/ConstraintCatalog';
 import { readOutsideSlot, sideAxis } from '../src/constraints/helpers/perimeter';
 import { getLitsBorders } from '../src/constraints/helpers/litsBorders';
+import { growthMark, growthArrow } from '../src/constraints/helpers/growth';
 import { lattice, pair } from '../src/constraints/helpers/lattice';
 import { runDataDrivenValidation } from '../src/constraints/validators';
 import { orderedAdjacencies } from '../src/rule-kit/rooms';
@@ -47,6 +48,7 @@ interface Sample {
   clusterSize?: number;
   alphabet?: string;
   numbers?: number[];
+  growthArrows?: number[][];
   borders?: (0 | 1)[];
   vertexClues?: (ExampleVertex | null)[];
   edgeClues?: (keyof typeof dotSymbol | 'wall' | null)[];
@@ -77,11 +79,18 @@ function fixture(sample: Sample, pid: string) {
   }
   if (sample.clusterSize !== undefined) problem.ruleParameters = { clusterSize: sample.clusterSize };
   const ids = b.rows.flat();
+  for (const path of sample.growthArrows ?? []) for (let i = 1; i < path.length; i++) {
+    const id = 'stroke-' + Object.keys(problem.lines).length;
+    problem.lines[id] = { id, ...growthArrow(ids[path[i-1]],ids[path[i]]) };
+  }
   for (const [slot, value] of cells.entries()) {
     if (value === null) continue;
     const fill = genre === 'herugolf' ? undefined : terrainFill(value);
     const common = { cellId: ids[slot], id: 'fixture-' + slot, layer: 'problem' as const, color: '#000000' };
-    if (genre === 'balloon-box' && value === 'gray') {
+    if (genre === 'evolmino') {
+      assert(value === 'black' || value === 'unused');
+      problem.symbols[common.id] = { ...common, symbolType: growthMark[value], rotation: 0, pointType: 'cell', size: 'large' };
+    } else if (genre === 'balloon-box' && value === 'gray') {
       problem.surfaces[common.id] = { ...common, color: grayClueColor };
     } else if (genre === 'pencils') {
       const clue = pencilExample(value);

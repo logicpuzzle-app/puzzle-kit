@@ -14,6 +14,8 @@ export interface Coloring {
 // key and genre label the local menu. They do not authorize binding an
 // imported rule document or replacing an installed constraint set.
 export const colorings: readonly Coloring[] = [
+  { pid: 'evolmino', name: 'Evolmino', genre: 'evolmino', key: 'evolmino', clue: 'growth', min: 0,
+    checks: ['growthTouch', 'growthCount', 'growthStep'] },
   { pid: 'kurarin', name: 'Kurarin', genre: 'kurarin', key: 'kurarin',
     clue: 'loopMajority', min: 0, checks: ['fillChainTone', 'fillLoopDegree', 'fillLoopSingle'] },
   { pid: 'sansaroad', name: 'Sansa Road', genre: 'sansa-road', key: 'sansa-road',
@@ -113,7 +115,7 @@ export const hasFillRooms = (clue: FillClue) =>
   clue === 'maze' || clue === 'total' || clue === 'sides' || clue === 'tiles' || clue === 'bareRooms' || clue === 'stars' || clue === 'water';
 
 export const fillPlacement = (clue?: FillClue) =>
-  clue === 'stars' ? 'star' : clue === 'camps' ? 'tent' : clue === 'water' ? 'water' : undefined;
+  clue === 'growth' ? 'growth-square' : clue === 'stars' ? 'star' : clue === 'camps' ? 'tent' : clue === 'water' ? 'water' : undefined;
 export const fillQuota = (clue?: FillClue) => clue === 'stars' || clue === 'shoals';
 export const circleFill = (clue?: FillClue) => clue === 'dots' || clue === 'shoals' || clue === 'snake';
 export const symbolFill = (clue?: FillClue) => circleFill(clue) || clue === 'camps' || clue === 'maze';
@@ -124,7 +126,7 @@ export const contactClue = (clue?: FillClue) => clue === 'contact' || clue === '
   clue === 'loopMajority' || clue === 'roadMajority';
 export const countedArrow = (clue?: FillClue) => clue === 'arrowWhite' || clue === 'arrowShade';
 export const numberFill = (clue: FillClue) => !symbolFill(clue) && !fillOutside(clue) &&
-  !contactClue(clue) && clue !== 'guide' && clue !== 'vertex' && clue !== 'bareRooms' && !fillQuota(clue);
+  !contactClue(clue) && clue !== 'growth' && clue !== 'guide' && clue !== 'vertex' && clue !== 'bareRooms' && !fillQuota(clue);
 
 export const fillGivenWhite = (clue?: FillClue) =>
   clue === 'pillars' || clue === 'arrowWhite' || clue === 'white' || clue === 'circle' || clue === 'positive' || clue === 'tiles' || clue === 'letters';
@@ -136,7 +138,8 @@ function schema({ pid, name, clue, min, max, checks }: Coloring): ConstraintSche
   const outside = fillOutside(clue);
   const dots = circleFill(clue);
   const vertex = clue === 'vertex';
-  const edit: InputMode[] = clue === 'contact' ? ['point-circle', 'clear'] :
+  const edit: InputMode[] = clue === 'growth' ? ['growth-arrow', 'growth-square', 'growth-block', 'clear'] :
+    clue === 'contact' ? ['point-circle', 'clear'] :
     clue === 'roadMajority' ? ['road-triangle', 'point-black', 'point-gray', 'point-white', 'clear'] :
     clue === 'majority' || clue === 'loopMajority' ? ['point-black', 'point-gray', 'point-white', 'clear'] :
     clue === 'maze' ? ['border', 'maze-start', 'maze-goal', 'maze-circle', 'maze-triangle', 'maze-both', 'clear'] :
@@ -154,7 +157,7 @@ function schema({ pid, name, clue, min, max, checks }: Coloring): ConstraintSche
   problem.push({
     id: pid + '.clues', scope: 'problem', input: { ...(onlyBorders && { rooms: 'grid' }), ...(outside && { outside }), fill: { clue, min, ...(max !== undefined && { max }) } },
     title: 'constraint.fill.' + clue + '.title', description: 'constraint.fill.' + clue + '.description',
-    targets: contactClue(clue) ? ['cell', 'edge', 'vertex'] : [onlyBorders ? 'border' : vertex ? 'vertex' : 'cell'],
+    targets: clue === 'growth' ? ['cell','edge'] : contactClue(clue) ? ['cell', 'edge', 'vertex'] : [onlyBorders ? 'border' : vertex ? 'vertex' : 'cell'],
     toolPalette: clue === 'maze' ? edit.filter(mode => mode !== 'border') :
       countedArrow(clue) ? ['direc', 'number', 'clear'] : !numberFill(clue) && !vertex ? edit : ['number', 'clear'],
   });
@@ -167,7 +170,11 @@ function schema({ pid, name, clue, min, max, checks }: Coloring): ConstraintSche
     ...(draw ? { lineTarget: 'cell' as const } : { autoModePlay: 'cell' as const }),
     inputModes: { edit, play: draw ? ['line', 'shade', 'clear'] : ['auto', 'shade', 'unshade'] },
     problem,
-    answer: clue === 'loopMajority' ? [{
+    answer: clue === 'growth' ? [{
+      id: pid + '.shape', scope: 'answer', title: 'constraint.fill.growthPlace.title',
+      description: 'constraint.fill.growthPlace.description', targets: ['cell'],
+      states: ['shade', 'unshade', 'none'], toolPalette: ['shade', 'unshade'],
+    }] : clue === 'loopMajority' ? [{
       id: pid + '.loop', scope: 'answer', title: 'constraint.fill.loopDraw.title',
       description: 'constraint.fill.loopDraw.description', targets: ['cell', 'edge'], toolPalette: ['line', 'shade'],
     }] : clue === 'pillars' ? [{

@@ -1,3 +1,4 @@
+import { growthRequest } from '../helpers/growth';
 import { cellPaths } from '../helpers/cellPaths';
 import { coloringClues } from '../helpers/coloringClues';
 import { isBlackSurface } from '../helpers/lattice';
@@ -25,7 +26,7 @@ export const coloring: Checklist = ctx => cellReport(ctx, view => {
     if (mark.id !== id || mark.layer !== 'answer' || !b.cells.has(mark.cellId) || targets.has(mark.cellId) ||
         typeof mark.color !== 'string' || (mark.displayMode !== undefined && mark.displayMode !== 'dot' && mark.displayMode !== 'fill'))
       return null;
-    if ((profile.clue === 'island' || symbolFill(profile.clue) || profile.clue === 'dual') && hints.labels.has(mark.cellId)) return null;
+    if ((profile.clue === 'growth' || profile.clue === 'island' || symbolFill(profile.clue) || profile.clue === 'dual') && hints.labels.has(mark.cellId)) return null;
     if (isBlackSurface(mark)) black.add(mark.cellId);
     else if (mark.displayMode !== 'dot' && !['#a0ffa0', '#ffffff', '#fff', 'white'].includes(mark.color.toLowerCase()))
       return null;
@@ -48,6 +49,7 @@ export const coloring: Checklist = ctx => cellReport(ctx, view => {
   for (const id of hints.labels.keys()) {
     if (hints.printedBlack.has(id) || profile.clue === 'island') black.add(id);
   }
+  if (hints.growth) return growthRequest(view, hints.growth, black);
   const checks = ctx.schema.validation.flatMap(rule => rule.pzpr?.checklist ?? []).filter(name => supported.has(name));
   const directions = hints.directions && {
     star: hints.directions.star === undefined ? undefined : view.index(hints.directions.star),

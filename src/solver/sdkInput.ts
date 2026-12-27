@@ -24,6 +24,7 @@ import { divisionLayout } from '../constraints/helpers/divisionLayout';
 import { circleClue } from '../utils/circleClues';
 import { entryClues } from '../constraints/helpers/entryClues';
 import { entryById, type NumberEntryPreset } from '../constraints/schemas/numberEntries';
+import { validGrowth } from '../constraints/helpers/growth';
 import { coloringClues } from '../constraints/helpers/coloringClues';
 import { coloringById, type Coloring } from '../constraints/schemas/coloring';
 import { encode4CellData, encodeBordersFromWalls, encodeCircleClues, encodeRoomTotals } from '../utils/puzzlinkExporter';
@@ -450,6 +451,29 @@ function coloringUrl(profile: Coloring, b: Lattice, grid: GridConfig, problem: P
   const { pid, clue } = profile;
   const name = pid === 'canalview' ? 'canal' : pid === 'minesweeper' ? 'mines' : pid;
   const prefix = 'https://puzz.link/p?' + name + '/' + b.w + '/' + b.h + '/';
+  if (hints.growth) {
+    requireInput(validGrowth(ctx, hints.growth));
+    // Puzzlink uses two independent streams of sides, up/left first.
+    // 35 skips 35 empty positions without writing a segment.
+    const sites = b.h * (b.w - 1) + b.w * (b.h - 1);
+    const directions = [new Uint8Array(sites), new Uint8Array(sites)];
+    for (const [a, z] of hints.growth.arrows) {
+      const first = b.cells.get(a)!, last = b.cells.get(z)!;
+      const y = Math.min(first.row, last.row) - b.top, x = Math.min(first.col, last.col) - b.left;
+      const slot = first.row === last.row ? y * (b.w - 1) + x : b.h * (b.w - 1) + y * b.w + x;
+      directions[Number(first.row < last.row || first.col < last.col)][slot] = 1;
+    }
+    const cells = multiDigit(b.rows.flat().map(id => hints.labels.get(id) ?? 0), 3);
+    return prefix + cells + directions.map(bits => {
+      let gap = 0, text = '';
+      for (const used of bits) {
+        if (!used && ++gap < 35) continue;
+        text += gap.toString(36);
+        gap = 0;
+      }
+      return text + (gap ? gap.toString(36) : '');
+    }).join('');
+  }
   if (hints.dots) {
     // An all-black assignment with no cycle is accepted by SDK 1.15.
     if (clue === 'loopMajority' && !hints.dots.some(([, , t]) => t === 'white' || t === 'gray'))

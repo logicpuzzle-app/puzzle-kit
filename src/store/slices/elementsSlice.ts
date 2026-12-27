@@ -1,6 +1,7 @@
 import { pencilTips } from '../../constraints/helpers/pencilMarks';
 import { boxMark } from '../../constraints/helpers/boxMarks';
 import { isArrowPuzzle } from '../../constraints/schemas/arrowClues';
+import { growthMark, validGrowth } from '../../constraints/helpers/growth';
 import { contactValue, guideDirection, guideSymbol, mazeCode, mazeSymbol, pointSites, validCountDirection } from '../../constraints/helpers/fillMarks';
 import { coffeeCircles, hasCirclePaths } from '../../constraints/helpers/circlePaths';
 import { contactClue, countedArrow, fillQuota, symbolFill } from '../../constraints/schemas/coloring';
@@ -215,7 +216,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if ((tilePuzzle() || fixedFillNumber(currentSchemaId)) && Object.values(puzzle.problem.numbers)
       .some(n => n.position === 'center' && n.cellId === id)) return true;
     const clue = fillProfile(currentSchemaId)?.clue;
-    if ((clue === 'guide' || clue === 'maze' || clue === 'roadMajority') && Object.values(puzzle.problem.symbols).some(s => atCell(s, id))) return true;
+    if ((clue === 'growth' || clue === 'guide' || clue === 'maze' || clue === 'roadMajority') && Object.values(puzzle.problem.symbols).some(s => atCell(s, id))) return true;
     if (symbolFill(clue) && Object.values(puzzle.problem.symbols)
       .some(s => atCell(s, id) && (clue === 'camps' ? s.symbolType === 'treePine' : circleClue(s.symbolType)))) return true;
     // On a circle the shading is fixed, while the digit is a player entry.
@@ -539,6 +540,18 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
     const state = get();
     const lines = state.puzzle[element.layer].lines;
+    if (state.currentSchemaId === 'evolmino') {
+      if (element.layer !== 'problem' || element.directed !== undefined && element.directed !== 'midpoint' ||
+          element.arrowDirection !== undefined && element.arrowDirection !== 'forward') return '';
+      let id: string;
+      do { id = generateLineIdCompact(); } while (Object.hasOwn(lines, id));
+      const line = { ...element, id, directed: 'midpoint' as const, arrowDirection: 'forward' as const };
+      const problem = { ...state.puzzle.problem, lines: { ...lines, [id]: line } };
+      if (!validGrowth({ grid: state.grid, topology: state.topology, useTopology: state.useTopology,
+          puzzle: { ...state.puzzle, problem } })) return '';
+      applyClues(createAddLineAction(line));
+      return id;
+    }
     const balloon = state.currentSchemaId === 'balloon';
     if (balloon || state.currentSchemaId === 'pencils') {
       const ctx = { ...state, referenceMode: state.useTopology ? 'topology' as const : 'grid' as const };
@@ -1338,6 +1351,27 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const fill = fillProfile(get().currentSchemaId);
     if (fill) {
       if (element.layer !== 'problem' || !target) return '';
+      if (fill.clue === 'growth') {
+        const { symbolType, cellId } = element;
+        if (pointType !== 'cell' || !liveCell(cellId) || element.rotation !== 0 || element.directions ||
+            element.directionAngles || symbolType !== growthMark.black && symbolType !== growthMark.unused) return '';
+        const { problem, answer } = get().puzzle;
+        const matches = Object.values(problem.symbols).filter(s => s.pointType === 'cell' && s.cellId === cellId);
+        if (matches.length > 1) return '';
+        const [old] = matches;
+        if (old?.symbolType === symbolType) return old.id;
+        const id = old?.id ?? generateSymbolId();
+        const actions: PuzzleAction[] = old ? [createRemoveSymbolAction(old.id, old)] : [];
+        for (const mark of Object.values(answer.surfaces)) {
+          if (mark.cellId === cellId) actions.push(createRemoveSurfaceAction(mark.id,mark));
+        }
+        if (symbolType === growthMark.unused) for (const line of Object.values(problem.lines)) {
+          if (line.from === cellId || line.to === cellId) actions.push(createRemoveLineAction(line.id,line));
+        }
+        actions.push(createAddSymbolAction({ ...element, id, pointType }));
+        applyClues(actions.length === 1 ? actions[0] : createBatchAction(actions, 'Set growth cell'));
+        return id;
+      }
       if (contactClue(fill.clue) || fill.clue === 'guide') {
         if (!pointType || element.rotation !== 0 || element.directions || element.directionAngles) return '';
         const state = get();

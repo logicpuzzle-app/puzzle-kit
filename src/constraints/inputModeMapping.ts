@@ -82,6 +82,12 @@ export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
   ...Object.fromEntries(joints.map(({ mode }) => [mode, {
     ...intersection(0), symbolType: mode,
   }])) as Record<JointMode, ToolMapping>,
+  'growth-square': entryMark('square-filled', 'cell'),
+  'growth-block': entryMark('cross', 'cell'),
+  'growth-arrow': {
+    tool: 'line-normal', category: 'line', target: 'cell',
+    settings: { color: '#3975cb', lineStyle: 'solid', lineThickness: 'normal', lineGridPoints: ['cell'] },
+  },
   'road-triangle': entryMark(mazeSymbol.triangle, 'cell'),
   'point-circle': contactMark(dotSymbol.circle),
   'point-white': contactMark(dotSymbol.white),
