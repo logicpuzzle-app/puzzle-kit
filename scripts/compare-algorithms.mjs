@@ -30,7 +30,7 @@ function client(bytes) {
     values.forEach((v, i) => view.setFloat64(8 * i, v, true));
     const out = grid(kind, x, y, radius);
     if (!out) { assert.equal(length(), 0); return null; }
-    assert(length() % 8 === 0 && length() <= ((kind >= 30 && kind <= 32 || kind === 39) ? 16*1024*1024 : kind === 35 || kind === 36 ? 96 : 64));
+    assert(length() % 8 === 0 && length() <= ((kind >= 30 && kind <= 32 || kind === 39 || kind === 40) ? 16*1024*1024 : kind === 35 || kind === 36 ? 96 : 64));
     const data = new DataView(memory.buffer, out, length());
     return Array.from({ length: length() / 8 }, (_, i) => data.getFloat64(i * 8, true));
   };
@@ -112,6 +112,22 @@ export function compareModules(embedded, rebuilt) {
     sample([2.75*size,2*alt+alt*(2/3)-alt/6,1,2,3*size,2*alt+alt*(2/3)+alt/3,1,3],32,0,0,size,pyr);
     sample(null,30,0,4,size,pyr);
     sample(null,29,0,0,size,[0,1e8,1,0,0,0,0,0]);
+    const tiny = [1,1,0,0,0,0,0,0];
+    const corners = shipped.grid(40, 0, 0, 0.25, tiny);
+    assert.deepEqual(corners.slice(2,6), [0.2957531754730548, 0, 0.5290063509461096, 0.0625]);
+    sample(corners, 40, 0, 0, 0.25, tiny);
+    const cairo = [3, 2, pad, 0, 0, 0, 0, 0];
+    const faces = shipped.grid(40, 0, 0, size, cairo);
+    assert.equal(faces.length, 24 * 12);
+    for (let j = 0; j < faces.length; j += 12) {
+      assert.equal(faces[j], Math.floor(j / 72));
+      assert.equal(faces[j + 1], (j / 12) % 6);
+      assert(faces.slice(j + 2, j + 12).every(v => Number.isFinite(v) && v >= pad - 1e-10));
+    }
+    sample(faces, 40, 0, 0, size, cairo);
+    sample([], 40, 0, 0, size, [1,0,pad,0,0,0,0,0]);
+    sample(null, 40, 0, 0, 0, cairo);
+    sample(null, 40, 0, 0, size, [210,210,pad,0,0,0,0,0]);
     const hexFields = [4,3,0,3,3,0,0,0];
     const width = Math.sqrt(3)*size;
     sample([0,1],33,width/2,1.5*size,size,hexFields);

@@ -386,6 +386,26 @@ retains its offset. On a nonempty grid the last padded width minus one
 vertices follow the edges. Invalid dimensions, excessive rows and
 nonfinite coordinates raise RangeError before a point list is returned.
 
+## Cairo pentagons
+
+Grid operation 40 takes the cell size and the fields
+`[columns, rows, padding, 0, 0, 0, 0, 0]`. Each period contributes four
+clockwise pentagons. Rust reuses six anchors per period and keeps the
+current and next strips of the lattice for shared corners. This removes
+the pairwise search for duplicate points. For small scales above 0.2,
+preserve the two nearby edge midpoints selected by the old 0.1 distance
+threshold. At 0.2 and below the old lookup could lose entire sides.
+Use the actual anchors and reject a face if the topology builder merges
+two of its five corners.
+
+Each returned record contains a logical row and column and five x/y pairs.
+Centers are sorted by y then x after translation to the requested padding.
+Apply disabled cells after sorting so their removal does not move other
+cells. The 16 MiB limit applies to all faces together. Only the new-board
+generator allocates initial keys. Loading a saved topology resolves cells,
+vertices and edges in their respective maps. No local lattice index is
+written to a file as an entity reference.
+
 ## Rebuild and test
 
 The release compiler runs on Apple Silicon macOS (aarch64-apple-darwin).
