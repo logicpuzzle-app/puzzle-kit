@@ -1,17 +1,20 @@
 import type { Point, NumberElement } from '../../types';
 import type { ArrowPuzzle } from '../../constraints/schemas/arrowClues';
 
-type ArrowSiteProps = Pick<NumberElement, 'value' | 'direction'> & {
+type ArrowSiteProps = Pick<NumberElement, 'value' | 'direction' | 'clueShade'> & {
   pid: ArrowPuzzle;
   point: Point;
   size: number;
 };
 
-export function ArrowSite({ pid, point, size, value, direction = 0 }: ArrowSiteProps) {
+export function ArrowSite({ pid, point, size, value, direction = 0, clueShade }: ArrowSiteProps) {
   const beam = pid === 'firefly';
   const angle = [0, 0, 180, -90, 90][direction];
   const number = value !== '?';
   const ink = '#171717';
+  const wall = pid === 'castle';
+  const fg = !wall || clueShade === 'black' ? 'white' : ink;
+  const bg = !wall || clueShade === 'black' ? ink : clueShade ?? '#c4c4c4';
   return <g data-arrow-site={pid} data-direction={direction} data-clue={value}
     transform={'translate(' + point.x + ' ' + point.y + ') scale(' + size / 100 + ')'}
     textAnchor="middle" fontWeight="bold">
@@ -21,11 +24,12 @@ export function ArrowSite({ pid, point, size, value, direction = 0 }: ArrowSiteP
       {number && <text dy="0.35em" fill={ink} fontSize={[0, 52, 39, 27][value.length] ?? 24}
         x={[0, 0, 0, 7, -7][direction]} y={[0, 7, -7, 0, 0][direction]}>{value}</text>}
     </> : <>
-      <rect x={-50} y={-50} width={100} height={100} fill={ink} />
+      {wall ? <rect data-castle-wall={clueShade ?? 'gray'} x={-47} y={-47} width={94} height={94}
+        fill={bg} stroke={ink} strokeWidth={5} /> : <rect x={-50} y={-50} width={100} height={100} fill={ink} />}
       {!!direction && <path transform={'translate(' + (number ? -24 : 0) + ' 0) rotate(' + angle + ')'}
-        d="M0 17V-17 M-13 -4L0 -17L13 -4" fill="none" stroke="white" strokeWidth={6}
+        d="M0 17V-17 M-13 -4L0 -17L13 -4" fill="none" stroke={fg} strokeWidth={6}
         strokeLinecap="round" strokeLinejoin="round" />}
-      {number && <text dy="0.35em" fill="white" fontSize={60} x={direction ? 20 : 0} y={0}>{value}</text>}
+      {number && <text dy="0.35em" fill={fg} fontSize={wall ? [0,50,38,25][value.length] ?? 22 : 60} x={direction ? 17 : 0} y={0}>{value}</text>}
     </>}
   </g>;
 }

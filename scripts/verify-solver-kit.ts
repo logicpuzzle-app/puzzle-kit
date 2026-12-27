@@ -1,3 +1,4 @@
+import { wallExample } from '../src/constraints/helpers/wallPipes';
 import { roomArrows, roomDirection, sampleDirection } from '../src/constraints/helpers/roomDirections';
 import { numberedLineById } from '../src/constraints/schemas/numberedLines';
 import { tileById } from '../src/constraints/schemas/tilePuzzles';
@@ -124,7 +125,11 @@ function fixture(sample: Sample, pid: string) {
         symbolType: value === 'white' ? 'circle-empty' : 'circle-filled' };
     } else {
       const number = { ...common, position: 'center' as const, size: 'medium' as const };
-      if (genre === 'hebi-ichigo' && value === 'wall') {
+      if (genre === 'castle-wall') {
+        problem.numbers[common.id] = { ...number, ...wallExample(value) };
+      } else if (genre === 'loop-special') {
+        problem.numbers[common.id] = { ...number, value: value === 'circle' ? '?' : String(value) };
+      } else if (genre === 'hebi-ichigo' && value === 'wall') {
         problem.numbers[common.id] = { ...number, value: '?', direction: 0 };
       } else if (genre === 'hotaru-beam' || genre === 'hebi-ichigo' || genre === 'yajilin' || genre === 'tetro-chain-y' || genre === 'yajisan-kazusan') {
         const [name, count] = String(value).split(':');
@@ -263,7 +268,7 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
       // An independent negative control for each unique SDK solution.
       // A single flipped free cell must break at least one checked rule.
       const entry = entryById.get(pid);
-      const strokes = pid === 'firefly' || numberedLineById.has(pid) || divisionById.has(pid) || roomLoopById.has(pid) || terrainById.has(pid);
+      const strokes = pid === 'castle' || pid === 'firefly' || numberedLineById.has(pid) || divisionById.has(pid) || roomLoopById.has(pid) || terrainById.has(pid);
       const tile = tileById.get(pid);
       if (coloringById.has(pid) || entry || tile || strokes || pid === 'hebiichigo' || pid === 'ayeheya') {
         if (pid === 'lapaz') {

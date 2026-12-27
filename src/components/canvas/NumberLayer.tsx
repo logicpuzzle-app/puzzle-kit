@@ -12,6 +12,7 @@ import { circledCells, hintPosition } from './ringHintLayout';
 import { createTextColorResolver } from '../../utils/textContrast';
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
+import { pipeTypes } from '../../constraints/helpers/wallPipes';
 import { ArrowSite } from './ArrowSite';
 import { isArrowPuzzle } from '../../constraints/schemas/arrowClues';
 import { AntRank } from './AntRank';
@@ -197,7 +198,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       }
       if (site && num.position === 'center') {
         elements.push(<ArrowSite key={num.id} pid={site} point={center} size={cellSize}
-          value={num.value} direction={num.direction} />);
+          value={num.value} direction={num.direction} clueShade={num.clueShade} />);
         return;
       }
       if (shared && shared.has(num.cellId) && num.position === 'center') {
@@ -277,6 +278,25 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       }
       const spec = layer === 'problem' && num.position === 'center' ?
         (currentSchemaId === null ? workspaceNumbers?.problem : presetClues) : undefined;
+      if (spec && numberedLineProfile(currentSchemaId) === 'loopsp') {
+        const pipe = pipeTypes.find(p => p.mark === num.value);
+        if (pipe) {
+          // The transparent channel leaves the player's strokes visible.
+          const path = {
+            'pipe-cross': 'M-50 -13H-13V-50 M13 -50V-13H50 M50 13H13V50 M-13 50V13H-50',
+            'pipe-lr': 'M-50 -13H50 M-50 13H50',
+            'pipe-ud': 'M-13 -50V50 M13 -50V50',
+            'pipe-ur': 'M-13 -50V13H50 M13 -50V-13H50',
+            'pipe-lu': 'M13 -50V13H-50 M-13 -50V-13H-50',
+            'pipe-dl': 'M13 50V-13H-50 M-13 50V13H-50',
+            'pipe-rd': 'M-13 50V-13H50 M13 50V13H50',
+          };
+          elements.push(<path key={num.id} data-loop-pipe={pipe.mark} d={path[pipe.mark]}
+            transform={'translate(' + center.x + ' ' + center.y + ') scale(' + cellSize / 100 + ')'}
+            stroke="#474747" strokeLinejoin="round" strokeWidth={4.5} fill="none" />);
+          return;
+        }
+      }
       if (spec?.clueFrame === 'reflect') {
         const hint = mirrorClue(num.value);
         if (!hint) return;

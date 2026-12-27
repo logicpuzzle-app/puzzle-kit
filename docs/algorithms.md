@@ -406,6 +406,30 @@ generator allocates initial keys. Loading a saved topology resolves cells,
 vertices and edges in their respective maps. No local lattice index is
 written to a file as an entity reference.
 
+## Castle Wall and Loop Special
+
+The `castle` report reads a list of `[slot, [color, direction, count]]`
+walls. Zero, one and two select a neutral, inside and outside wall.
+Directions are none, north, south, west and east. A missing count is −1.
+Rust scans each row and column for parallel unit segments. Other walls
+do not stop a count. Classify the inside only for a single valid cycle
+by counting northward edges up to each wall. The SDK omits edges touching
+a wall. Require a line or cross on every other edge in a full answer.
+The public SDK can accept an empty drawing when there is no white wall
+or positive count. Offer manual play and checking on those boards.
+
+The `loopsp` report reads circle labels and pipe masks separately.
+Pipes are the arms north, south, west and east in bits 0 through 3.
+At a crossing follow each submitted line straight through as in the
+existing loop checker. Each cycle must have a circle, with −1 for a
+blank circle. Each distinct number belongs to exactly one cycle and
+each cycle has at most one distinct number. The SDK accepts only positive
+numbers. When zero is present, encode it as the first unused positive
+label up to 4095 for this request only. Reject an exhausted label space.
+Keep the original labels on the board and in its file. A printed pipe
+is never evidence of a submitted line. Read only confirmed green SDK
+segments and require coverage of every internal edge for a full answer.
+
 ## Rebuild and test
 
 The release compiler runs on Apple Silicon macOS (aarch64-apple-darwin).

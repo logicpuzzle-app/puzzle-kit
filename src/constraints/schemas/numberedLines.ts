@@ -9,6 +9,8 @@ interface Preset {
 }
 
 export const numberedLines: readonly Preset[] = [
+  { pid: 'loopsp', name: 'Loop Special', genre: 'loop-special', key: 'rule-0091',
+    checks: ['pipeDegree', 'pipeShape', 'pipeCircle', 'pipeNumber'] },
   { pid: 'armyants', name: 'Army Ants', genre: 'army-ants', key: 'rule-0163',
     checks: ['antPaths', 'antWalls', 'antLabels', 'antMissing', 'antRanks', 'antOrder'] },
   { pid: 'timebomb', name: 'Time Bomb', genre: 'time-bomb', key: 'rule-0281',
