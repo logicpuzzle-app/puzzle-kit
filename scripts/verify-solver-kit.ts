@@ -1,28 +1,28 @@
 import { roomArrows, roomDirection, sampleDirection } from '../src/constraints/helpers/roomDirections';
-import { arrowPuzzles } from '../src/constraints/schemas/arrowClues';
-import { numberedLineById, numberedLines } from '../src/constraints/schemas/numberedLines';
-import { tileById, tilePuzzles } from '../src/constraints/schemas/tilePuzzles';
+import { numberedLineById } from '../src/constraints/schemas/numberedLines';
+import { tileById } from '../src/constraints/schemas/tilePuzzles';
 import { tileOptions } from '../src/constraints/helpers/answerTiles';
-import { terrainLoops, terrainById } from '../src/constraints/schemas/terrainLoops';
+import { terrainById } from '../src/constraints/schemas/terrainLoops';
 import { terrainFill } from '../src/constraints/helpers/terrainClues';
-import { roomLoops, roomLoopById } from '../src/constraints/schemas/roomLoops';
+import { roomLoopById } from '../src/constraints/schemas/roomLoops';
 // The pack supplies only fixture data. No engine JS or WASM runs here.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, beforeAll, it } from 'vitest';
-import { chromium, type Browser, type Page } from '@playwright/test';
+import { customSources, sources, tapaProvider } from './solver-example-sources';
+import { viaSDK } from './solver-kit-browser';
+import { it } from 'vitest';
 import { dotSymbol, guideSymbol, mazeSymbol } from '../src/constraints/helpers/fillMarks';
 import { vertexRows } from '../src/constraints/helpers/vertexRows';
 import { vertexClueSlot, vertexSymbol } from '../src/utils/vertexClueSymbols';
-import { divisions, divisionById, isPiece } from '../src/constraints/schemas/divisions';
+import { divisionById, isPiece } from '../src/constraints/schemas/divisions';
 import { divisionLayout } from '../src/constraints/helpers/divisionLayout';
 import { pairedSigns, roomSign } from '../src/constraints/helpers/roomSigns';
 import { grayClueColor } from '../src/constraints/helpers/cellBackground';
 import { chocolateClue, divisionMark } from '../src/constraints/helpers/divisionClues';
-import { entryById, numberEntries } from '../src/constraints/schemas/numberEntries';
+import { entryById } from '../src/constraints/schemas/numberEntries';
 import { dotTargets, entryMax } from '../src/constraints/helpers/entryClues';
-import { coloringById, colorings } from '../src/constraints/schemas/coloring';
+import { coloringById } from '../src/constraints/schemas/coloring';
 import { constraintCatalog } from '../src/constraints/ConstraintCatalog';
 import { readOutsideSlot, sideAxis } from '../src/constraints/helpers/perimeter';
 import { getLitsBorders } from '../src/constraints/helpers/litsBorders';
@@ -30,10 +30,11 @@ import { lattice, pair } from '../src/constraints/helpers/lattice';
 import { runDataDrivenValidation } from '../src/constraints/validators';
 import { orderedAdjacencies } from '../src/rule-kit/rooms';
 import { solverKitUrl, UnsupportedSolverInput } from '../src/solver/sdkInput';
-import { solverKitResult, type KitResult } from '../src/solver/sdkResult';
+import { solverKitResult } from '../src/solver/sdkResult';
 import { createPuzzleStore } from '../src/store/puzzleStore';
 import { createEmptyElements } from '../src/store/slices/elements/state';
-import { loadManifest } from './pack-input';
+import { checkEngineInput } from './engine-input';
+import { digest, loadManifest } from './pack-input';
 
 interface Sample {
   genre: string;
@@ -51,26 +52,6 @@ interface Sample {
 const { dir, version, runtime } = loadManifest('engine');
 const base = createPuzzleStore().useStore.getState().grid;
 const directions = new Map([['up', 1], ['down', 2], ['left', 3], ['right', 4]] as const);
-const sources = [
-  ...arrowPuzzles.map(({ genre, pid }) => [genre, pid] as const),
-  ...numberedLines.map(({ genre, pid }) => [genre, pid] as const),
-  ...tilePuzzles.map(({ genre, pid }) => [genre, pid] as const),
-  ...terrainLoops.map(({ genre, pid }) => [genre, pid] as const),
-  ...roomLoops.map(({ genre, pid }) => [genre, pid] as const),
-  ...divisions.map(({ genre, pid }) => [genre, pid] as const),
-  ...numberEntries.map(({ genre, pid }) => [genre, pid] as const),
-  ...colorings.map(({ genre, pid }) => [genre, pid] as const),
-  ['numberlink', 'numlin'],
-  ['fillomino', 'fillomino'], ['akari', 'lightup'], ['simple-loop', 'simpleloop'],
-  ['lits', 'lits'], ['norinori', 'norinori'], ['akichiwake', 'akichi'],
-  ['nanro', 'nanro'], ['choco-banana', 'cbanana'],
-  ['shikaku', 'shikaku'], ['hashiwokakero', 'hashikake'],
-  ['nonogram', 'nonogram'], ['hitori', 'hitori'],
-  ['sudoku', 'sudoku'], ['kakuro', 'kakuro'], ['simple-gako', 'simplegako'],
-  ['slitherlink', 'slither'], ['masyu', 'mashu'], ['yajilin', 'yajilin'],
-  ['heyawake', 'heyawake'], ['nurikabe', 'nurikabe'], ['nurimisaki', 'nurimisaki'],
-] as const;
-
 function fixture(sample: Sample, pid: string) {
   const division = divisionById.get(pid);
   const { h, w, cells, genre } = sample;
@@ -209,45 +190,6 @@ function fixture(sample: Sample, pid: string) {
   return { grid, problem };
 }
 
-let browser: Browser;
-let page: Page;
-const errors: string[] = [];
-beforeAll(async () => {
-  browser = await chromium.launch();
-  const context = await browser.newContext({ serviceWorkers: 'block', offline: true });
-  const origin = 'https://solver-kit.invalid';
-  await context.route('**/*', route => {
-    const { origin: host, pathname } = new URL(route.request().url());
-    if (host === origin && pathname === '/') {
-      return route.fulfill({ contentType: 'text/html', body:
-        '<script type="module">import {solve} from "/solver-kit/sdk/v1/index.js"; window.solve = solve;</script>' });
-    }
-    if (host !== origin || !/^\/solver-kit\/[\w/-]+\.(?:js|wasm)$/.test(pathname)) {
-      errors.push('Unexpected request: ' + pathname);
-      return route.abort();
-    }
-    return route.fulfill({ path: join('public', pathname),
-      contentType: pathname.endsWith('.wasm') ? 'application/wasm' : 'text/javascript' });
-  });
-  page = await context.newPage();
-  page.on('pageerror', err => errors.push(err.message));
-  await page.goto(origin);
-  await page.waitForFunction(() => 'solve' in window);
-}, 60_000);
-afterAll(async () => {
-  await browser?.close();
-  assert.deepEqual(errors, []);
-}, 60_000);
-
-function viaSDK(url: string, deadline = 30_000) {
-  return page.evaluate(async ({ input, timeout }) => {
-    const { solve } = window as unknown as {
-      solve(text: string, options: { threads: number; signal: AbortSignal }): Promise<KitResult>;
-    };
-    return solve(input, { threads: 1, signal: AbortSignal.timeout(timeout) });
-  }, { input: url, timeout: deadline });
-}
-
 // On large boards these SDK searches may exceed the interactive deadline.
 // Build every request even in the fast run. Count timeouts separately from solutions.
 const slowWalks = new Set(['firewalk', 'forestwalk', 'morningwalk', 'waterwalk']);
@@ -323,7 +265,7 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
       const entry = entryById.get(pid);
       const strokes = pid === 'firefly' || numberedLineById.has(pid) || divisionById.has(pid) || roomLoopById.has(pid) || terrainById.has(pid);
       const tile = tileById.get(pid);
-      if (coloringById.has(pid) || entry || tile || strokes || pid === 'hebiichigo') {
+      if (coloringById.has(pid) || entry || tile || strokes || pid === 'hebiichigo' || pid === 'ayeheya') {
         if (pid === 'lapaz') {
           const changed = structuredClone(answer.answer);
           const [first] = Object.keys(changed.surfaces);
@@ -411,6 +353,25 @@ it.each(sources)('checks %s examples against the %s preset via solver-kit', asyn
   await verify(pid, selected);
 }, includeSlow || extended ? 1_800_000 : 600_000);
 
+// Several collections share the genre "custom". Use the exact record and
+// its verified data asset, never just the first row with that genre.
+it.each(customSources)('checks %s examples against the %s preset via solver-kit', async (record, pid) => {
+  const matching = runtime.programs.filter(p => p.doc.id === 'custom' && p.doc.recordId === record);
+  assert.equal(matching.length, 1);
+  const [program] = matching;
+  const hash = program.exampleDigest;
+  assert(hash && /^[a-f0-9]{64}$/.test(hash));
+  const bytes = readFileSync(join(dir, 'data', 'kit', hash + '.json'));
+  assert.equal(digest(bytes), hash);
+  const file: { data: Sample[] } = JSON.parse(bytes.toString());
+  const checkInput = checkEngineInput(program, file, false);
+  for (const [index, sample] of file.data.entries()) {
+    const { h, w, cells, borders } = sample;
+    checkInput(index + 1, { h, w, cells, borders });
+  }
+  await verify(pid, file.data);
+});
+
 const hasTapa = existsSync(join(process.env.RULE_KIT_TAPA_DIR ?? 'public/rule-tapa', 'manifest.json'));
 it.skipIf(!hasTapa)('checks standard square Tapa examples via solver-kit', async () => {
   const pack = loadManifest('tapa');
@@ -418,7 +379,7 @@ it.skipIf(!hasTapa)('checks standard square Tapa examples via solver-kit', async
   type Entry = { w: number; h: number; clues: [number, number[]][]; topo: string; m: string };
   const examples: Entry[] = JSON.parse(readFileSync(join(pack.dir, 'data/tapa.json'), 'utf8'));
   assert(program && examples.length && examples.length === program.examples.base);
-  await verify('tapa', examples.map(({ w, h, clues, topo, m }) => {
+  await verify(tapaProvider, examples.map(({ w, h, clues, topo, m }) => {
     assert(topo === 'square' && m === 'shade');
     const cells = Array<string | null>(w * h).fill(null);
     for (const [index, runs] of clues) {
