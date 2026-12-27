@@ -1,6 +1,6 @@
 import type { Point } from '../../types';
 import type { GridTopology, TopologyCell, TopologyEdge } from './types';
-import { isPointInPolygon } from './helpers';
+import { inPolygon } from './hit';
 import { projectCells } from './projectCells';
 
 export interface SplitEdit {
@@ -32,7 +32,7 @@ function validChord(points: Point[], start: number, end: number): boolean {
     if (i === start || i === end || j === start || j === end) continue;
     if (cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0) return false;
   }
-  return isPointInPolygon({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, points);
+  return inPolygon({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, points) === true;
 }
 
 /** A refinement may insert points along existing sides, never remove a corner,
@@ -68,7 +68,9 @@ function validRefinement(base: GridTopology, cell: TopologyCell, boundary: NonNu
  * vertex heights so intersections never depend on a vertex's ray-cast tie. */
 function interior(points: Point[]): Point | undefined {
   const mean = points.reduce((p, v) => ({ x: p.x + v.x / points.length, y: p.y + v.y / points.length }), { x: 0, y: 0 });
-  if (isPointInPolygon(mean, points)) return mean;
+  const inside = inPolygon(mean, points);
+  if (inside === null) return;
+  if (inside) return mean;
   const heights = [...new Set(points.map(p => p.y))].sort((a, b) => a - b);
   let best: Point | undefined, width = 0;
   for (let i = 1; i < heights.length; i++) {

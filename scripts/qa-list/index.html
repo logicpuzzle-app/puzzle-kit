@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Puzzle Kit QAリスト</title>
+<link rel="stylesheet" href="list.css">
+<script defer src="data.js"></script>
+<script defer src="list.js"></script>
+</head>
+<body>
+<a class="skip" href="#details">確認内容へ</a>
+<header class="top">
+  <div class="identity"><svg class="logo" viewBox="0 0 33 33" width="34" height="34" aria-hidden="true">
+    <rect width="33" height="33" rx="7" fill="#174562"/>
+    <path d="M5 6h10v10H5zM18 6h10v10H18zM5 19h10v9H5z" fill="#fff"/>
+    <path d="m18 23 3.5 3.5L29 18" stroke="#81e6c2" stroke-width="3" fill="none"/>
+  </svg><h1>Puzzle Kit <span>QAリスト</span></h1></div>
+  <div class="tools"><span id="version"></span><button id="about">検証範囲</button><a href="cases.json" download>全件 JSON</a></div>
+</header>
+<main>
+  <div id="metrics" aria-label="検証結果の概要"></div>
+  <div class="layout">
+    <aside aria-label="テスト一覧">
+      <div class="finder">
+        <div id="tabs"></div>
+        <input type="search" id="search" aria-label="テストを検索" placeholder="機能名、パズル名、IDで検索">
+        <div class="filter"><select id="filter" aria-label="絞り込み"></select><output id="found" aria-live="polite"></output></div>
+      </div>
+      <nav id="cases" aria-label="項目を選択"></nav>
+    </aside>
+    <article id="details" tabindex="-1" aria-label="テストの詳細"></article>
+  </div>
+  <noscript>画像の比較と絞り込みにはJavaScriptが必要です。同じフォルダの cases.json にも結果を収録しています。</noscript>
+</main>
+<dialog id="zoom">
+  <form method="dialog"><strong id="imageName"></strong><a id="original" target="_blank" rel="noopener">原寸で開く</a><button>閉じる</button></form>
+  <img alt="" id="large">
+</dialog>
+<dialog id="method">
+  <form method="dialog"><strong>検証範囲と再現手順</strong><button>閉じる</button></form>
+  <div id="methodBody"></div>
+</dialog>
+</body>
+</html>
