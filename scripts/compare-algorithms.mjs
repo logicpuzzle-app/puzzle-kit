@@ -349,6 +349,13 @@ export function compareModules(embedded, rebuilt) {
     check({ validate: { board: two, rules: { entries } } });
   }
   check({ validate: { board: two, rules: { entries: { ...signs, entries: [[0, 4]] } } } }, false);
+  const goalArrows = { arrows: true, checks: ['valueComplete','valueRoomDirections','valueGoal'],
+    given: [[0,5],[1,-1]], blocked: [], rooms: [[0,1],[2,3]] };
+  for (let code=0; code<125; code++) {
+    const entries = [1,2,3].map((i,k)=>[i,Math.floor(code/5**k)%5]).filter(([,n])=>n);
+    check({ validate: { board: two, rules: { entries: { ...goalArrows, entries } } } });
+  }
+  check({ validate: { board: two, rules: { entries: { ...goalArrows, entries: [[3,5]] } } } }, false);
   const towers = { checks: ['valueSkyline'], given: [[3, 1]], entries: [[0, 2], [1, 1], [2, 2]],
     blocked: [], outside: [2, 1, 1, 2, 1, 2, 2, 1] };
   check({ validate: { board: two, rules: { entries: towers } } });

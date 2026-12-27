@@ -1,3 +1,4 @@
+import { roomArrows, sdkArrows } from '../constraints/helpers/roomDirections';
 import { countdown } from '../algorithms/countdown';
 import { circleClues } from '../constraints/helpers/circlePaths';
 import { tileById } from '../constraints/schemas/tilePuzzles';
@@ -196,7 +197,7 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
     if (targets) {
       requireAnswer(!targets.blocked.has(cellId));
       const writable = targets.pending.delete(cellId);
-      if (targets.kind === 'signs') requireAnswer(writable);
+      if (targets.kind === 'signs' || targets.kind === 'directions') requireAnswer(writable);
       targets.occupied?.set(cellId, type === 'number');
       if (type === 'shade') {
         requireAnswer(targets.kind === 'blocks' && !targets.given.has(cellId));
@@ -247,7 +248,8 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
         layer: 'answer', rotation: 0, color: '#008000' };
     } else {
       requireAnswer(digitPids.has(pid) && digit && Number.isSafeInteger(digit) && digit > 0);
-      const value = targets?.kind === 'signs' ? pairedSigns[digit - 1] :
+      const value = targets?.kind === 'directions' ? roomArrows[digit - 1] :
+        targets?.kind === 'signs' ? pairedSigns[digit - 1] :
         targets?.letters ? targets.letters[digit - 1] : String(digit);
       const given = givens.get(cellId);
       if (given !== undefined && given !== '?') {
@@ -410,6 +412,12 @@ function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, di
     }
     if (targets) {
       requireAnswer(x % 2 && y % 2);
+      if (targets.kind === 'directions') {
+        const index = sdkArrows.findIndex(arrow => arrow === item);
+        requireAnswer(index >= 0);
+        mark(r, c, 'number', index + 1);
+        continue;
+      }
       if (targets.kind === 'signs') {
         const sign = signNames.findIndex(name => name === item);
         requireAnswer(sign >= 0 && sign < pairedSigns.length);
@@ -622,7 +630,7 @@ export function solverKitResult(pid: string, grid: GridConfig, problem: PuzzleEl
   const loop = roomLoopById.get(pid);
   if (loop) requireAnswer(result.kind === loop.sdkKind);
   if (pid === 'cts') requireAnswer(result.kind === 'cross_the_streams');
-  if (pid === 'nurimaze' || pid === 'dbchoco' || pid === 'sendai' || pid === 'lapaz' || pid === 'tontonbeya' || pid === 'narrowfence' || terrainById.has(pid) || tileById.has(pid) || numberedLineById.has(pid)) requireAnswer(result.kind === pid);
+  if (pid === 'roma' || pid === 'nurimaze' || pid === 'dbchoco' || pid === 'sendai' || pid === 'lapaz' || pid === 'tontonbeya' || pid === 'narrowfence' || terrainById.has(pid) || tileById.has(pid) || numberedLineById.has(pid)) requireAnswer(result.kind === pid);
   if (coloringById.get(pid)?.clue === 'bareRooms')
     requireAnswer(result.kind === (pid === 'invlitso' ? 'inverse_litso' : pid));
   if (result.solutions === '0') return { success: false, status: 'unsolvable', solutionCount: 0, time };

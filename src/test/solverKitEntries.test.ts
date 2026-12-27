@@ -143,6 +143,31 @@ it('requires an explicit digit or black block on every unprinted Doppelblock cel
   expect(() => solverKitUrl(pid, grid, createEmptyElements())).toThrow(UnsupportedSolverInput);
 });
 
+it('accepts Roma arrows only on blank cells or questions, never on printed arrows or goals', () => {
+  const pid = 'roma', p = createEmptyElements();
+  p.numbers.goal = hint('goal', slots.cell(0, 0), '●');
+  p.numbers.print = hint('print', slots.cell(1, 0), '→');
+  p.numbers.ask = hint('ask', slots.cell(0, 1), '?');
+  const data = ['arrowLeft', 'arrowUp'].map((item, i) => ({ x: 3, y: 1 + i * 2, item, color: 'green' }));
+  const solve = (r: KitResult) => solverKitResult(pid, grid, p, r);
+  expect(solverKitUrl(pid, grid, p)).toMatch(/roma\/2\/2\/005a4a$/);
+  const saved = solve(result(pid, data));
+  expect(Object.values(saved.answer!.numbers).map(n => [n.cellId, n.value])).toEqual([
+    [slots.cell(0, 1), '←'], [slots.cell(1, 1), '↑']]);
+  const common = (items: typeof data): KitResult => ({ ...result(pid, items), solutions: '2+', answerKind: 'common' });
+  const part = solve(common(data.slice(0, 1)));
+  expect(part.status).toBe('multiple');
+  expect(Object.values(part.partialAnswer!.numbers)).toHaveLength(1);
+  expect(() => solve(result(pid, data.slice(1)))).toThrow(InvalidSolverOutput);
+  expect(() => solve(result('sukoro', data))).toThrow(InvalidSolverOutput);
+  for (const change of [{ item: 'arrow' }, { item: 'dot' }, { item: '1' }, { x: 1 }, { x: 1, y: 3 }, { x: 2 }, { y: 0 }]) {
+    expect(() => solve(common([{ ...data[0], ...change }]))).toThrow(InvalidSolverOutput);
+  }
+  expect(() => solve(common([data[0], data[0]]))).toThrow(InvalidSolverOutput);
+  p.numbers.ask.value = '←';
+  expect(() => solve(result(pid, data))).toThrow(InvalidSolverOutput);
+});
+
 it('requires Tontonbeya shapes at distinct empty centers, never over a printed sign', () => {
   const pid = 'tontonbeya', p = createEmptyElements();
   p.numbers.x = hint('x', slots.cell(0, 0), '△');

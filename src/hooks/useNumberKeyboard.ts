@@ -1,3 +1,4 @@
+import { directionClues } from '../constraints/helpers/roomDirections';
 import { hasArrowPad, writeCountArrow } from './countArrowInput';
 import { roomSigns } from '../constraints/helpers/roomSigns';
 import { isPiece } from '../constraints/schemas/divisions';
@@ -171,7 +172,8 @@ export function useNumberKeyboard() {
     if (!cellId) return;
     const dataLayer = editableLayer;
 
-    if (locksGivens(currentSchemaId) && dataLayer === 'answer') {
+    const directions = entryProfile(currentSchemaId) === 'directions';
+    if (locksGivens(currentSchemaId) && dataLayer === 'answer' && !directions) {
       const hasProblemNumber = hasNumberAtCell(puzzle.problem.numbers, cellId) ||
         Boolean(findDirectionalNumberByCellId(puzzle.problem.numbers, cellId));
       if (hasProblemNumber) {
@@ -187,7 +189,7 @@ export function useNumberKeyboard() {
       const old = findNumberEntry(state.puzzle[dataLayer].numbers, cellId, 'center');
       const sign = entryProfile(currentSchemaId) === 'signs' ||
         divisionProfile(currentSchemaId) === 'sign' && dataLayer === 'problem';
-      if (!domain || !domain.max && !sign) return;
+      if (!domain || !domain.max && !sign && !directions || directions && !domain.marks.length) return;
       if (isDelete) {
         if (old && domain.clueFrame === 'reflect') {
           const next = eraseMirrorDigit(old.number.value);
@@ -199,9 +201,10 @@ export function useNumberKeyboard() {
         else if (old) state.updateNumber(old.id, old.number.value.slice(0, -1));
         return;
       }
-      const next = sign && /^[1-4]$/.test(keyValue) ? roomSigns[Number(keyValue) - 1] :
+      const next = directions && /^[1-5]$/.test(keyValue) ? directionClues[Number(keyValue) - 1] :
+        sign && /^[1-4]$/.test(keyValue) ? roomSigns[Number(keyValue) - 1] :
         !domain.lengths && domain.marks.includes(keyValue) ? keyValue : nextDigit(domain, old?.number.value, keyValue);
-      if (!next || sign && !domain.marks.includes(next)) return;
+      if (!next || (sign || directions) && !domain.marks.includes(next)) return;
       if (hasArrowPad(currentSchemaId)) writeCountArrow(state, cellId, next);
       else if (old) state.updateNumber(old.id, next);
       else state.addNumber({ cellId, value: next, layer: dataLayer, position: 'center', size: 'large', color: toolSettings.color });

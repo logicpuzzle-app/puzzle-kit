@@ -23,7 +23,7 @@ import { divisionProfile, entryProfile, fillProfile, givenShading } from '../../
 import { INPUT_MODE_ICONS } from './RibbonIcons';
 
 const markIcons = new Map<string, string>([
-  ['abc-letter', 'A'], ['forest', '▲'], ['tint', '◇'], ['water', '≋'], ['energy', 'ϟ'], ['piece', 'L'], ['lengths', '1?'],
+  ['room-arrow', '↑'], ['abc-letter', 'A'], ['forest', '▲'], ['tint', '◇'], ['water', '≋'], ['energy', 'ϟ'], ['piece', 'L'], ['lengths', '1?'],
   ['division-hole', '■'], ['division-gray', '▨'], ['point-circle', '○'], ['point-black', '●'], ['point-gray', '◍'], ['point-white', '○'],
   ['maze-start', 'S'], ['maze-goal', 'G'], ['maze-circle', '○'], ['maze-triangle', '△'], ['maze-both', 'S/G'],
   ['guide-star', '★'], ['guide-up', '↑'], ['guide-down', '↓'], ['guide-left', '←'], ['guide-right', '→'],
@@ -136,7 +136,8 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
               onClick={() => onModeChange(mode)}>{value}</button>;
           }
           const IconComponent = INPUT_MODE_ICONS[mode];
-          const label = mode === 'number' && entry === 'signs' ? 'room-sign'
+          const label = mode === 'number' && entry === 'directions' ? 'room-arrow'
+            : mode === 'number' && entry === 'signs' ? 'room-sign'
             : mode === 'number' && entry === 'abc' ? 'abc-letter'
             : mode === 'number' && divisionMode ? divisionMode
             : mode === 'number' && letters ? 'letters'

@@ -1,3 +1,4 @@
+import { roomArrows, roomDirection } from './roomDirections.js';
 import { upperBound } from '../../algorithms/bounds.js';
 import type { PuzzleElements, PuzzleState, SymbolElement } from '../../types';
 import type { EntryClue } from '../types';
@@ -58,6 +59,7 @@ export function abcFits({ problem, answer }: PuzzleState, letters: string) {
 export function entryMax(kind: EntryClue, h: number, w: number, problem?: PuzzleElements) {
   if (kind === 'abc') return problem ? abcLetters(problem, h, w).length : upperBound('alphabetLimit', h, w);
   if (kind === 'blocks') return h === w ? upperBound('blockDigits', h, w) : 0;
+  if (kind === 'directions') return roomArrows.length;
   if (kind === 'signs') return pairedSigns.length;
   if (kind === 'degree') return 4;
   if (kind === 'circles') return 999;
@@ -75,13 +77,13 @@ export function entryValues(kind: EntryClue, layer: 'problem' | 'answer', data: 
   for (const [id, n] of Object.entries(data.numbers)) {
     if (typeof n.value !== 'string' || kind === 'abc' && n.value.length !== 1) return null;
     if (n.id !== id || n.layer !== layer || n.direction || n.angle || n.position !== 'center') return null;
-    if (kind === 'signs') {
+    if (kind === 'signs' || kind === 'directions') {
       if (n.direction !== undefined || n.angle !== undefined || n.clueShade !== undefined ||
           n.sightOrder !== undefined || n.candidates) return null;
       if (layer === 'problem' && n.value === '?') values.set(n.cellId, -1);
       else {
-        const mark = roomSign(n.value);
-        if (!mark || mark > max) return null;
+        const mark = kind === 'directions' ? roomDirection(n.value) : roomSign(n.value);
+        if (!mark || mark > max && !(kind === 'directions' && layer === 'problem' && mark === 5)) return null;
         values.set(n.cellId, mark);
       }
       continue;

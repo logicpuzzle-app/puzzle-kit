@@ -167,7 +167,8 @@ export const SolverLayer: React.FC = () => {
     const elements: React.ReactElement[] = [];
 
     const preset = presetDigits(currentSchemaId);
-    const signs = entryProfile(currentSchemaId) === 'signs';
+    const entry = entryProfile(currentSchemaId);
+    const signs = entry === 'signs' || entry === 'directions';
     const shared = currentSchemaId === null && sharedDigitCells(workspaceNumbers, puzzle.problem);
     const circles = workspaceRing === 'circle-lengths' ? circledCells(puzzle.problem) : undefined;
     digits.forEach((num: NumberElement) => {

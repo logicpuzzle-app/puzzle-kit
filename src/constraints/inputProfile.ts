@@ -1,3 +1,4 @@
+import { roomArrows } from './helpers/roomDirections.js';
 import { pairedSigns } from './helpers/roomSigns';
 import { terrainNumbers } from './helpers/terrainClues';
 import { hasRoomCount } from './schemas/roomLoops';
@@ -21,6 +22,7 @@ export const numberBounds = (s: Selection) => schema(s)?.answer.find(rule => rul
 
 export function validAnswerNumber(s: Selection, value: string) {
   const bounds = numberBounds(s);
+  if (entryProfile(s) === 'directions') return roomArrows.some(arrow => arrow === value);
   if (entryProfile(s) === 'signs') return pairedSigns.some(mark => mark === value);
   if (entryProfile(s) === 'abc') return /^[A-Z]$/.test(value);
   if (!bounds) return true;
@@ -59,7 +61,7 @@ export const cellSurfacesOnly = (s: Selection) => !!(tileProfile(s) || fillProfi
   divisionProfile(s) === 'domino' || divisionProfile(s) === 'chocolate');
 export function clueKeypad(s: Selection) {
   if (tileProfile(s)) return tileProfile(s) !== 'slant';
-  if (numberedLineProfile(s) || entryProfile(s) === 'abc' || entryProfile(s) === 'signs' || divisionProfile(s) || hasRoomCount(roomLoopProfile(s)) || terrainNumbers(terrainProfile(s))) return true;
+  if (numberedLineProfile(s) || entryProfile(s) === 'abc' || entryProfile(s) === 'signs' || entryProfile(s) === 'directions' || divisionProfile(s) || hasRoomCount(roomLoopProfile(s)) || terrainNumbers(terrainProfile(s))) return true;
   const clue = fillProfile(s)?.clue;
   return countedArrow(clue) || clue === 'letters' || clue === 'dual' || clue === 'positive' || clue === 'tiles';
 }

@@ -1,13 +1,14 @@
 import { Delete, Eraser } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { compassCounts, compassDirections, emptyCompass } from '../../../constraints/helpers/compassClues';
+import { directionClues, directionNames, goal, roomArrows, roomDirection } from '../../../constraints/helpers/roomDirections';
 import { pairedSigns, roomSigns, signNames, roomSign } from '../../../constraints/helpers/roomSigns';
 import { RoomSignIcon } from '../../canvas/RoomSignIcon';
 import { nextDigit } from '../../../constraints/helpers/numberSpec';
 import { divisionAlphabet, divisionDomain, pieceLetters } from '../../../constraints/helpers/divisionClues';
 
 interface Props {
-  kind: 'sign' | 'signClue' | 'signAnswer' | 'letter' | 'compass' | 'tetra' | 'penta' | 'lengths';
+  kind: 'sign' | 'signClue' | 'signAnswer' | 'directionClue' | 'directionAnswer' | 'letter' | 'compass' | 'tetra' | 'penta' | 'lengths';
   disabled: boolean;
   current: string | null;
   write: (value: string) => void;
@@ -22,11 +23,13 @@ export function DivisionInput({ kind, current, disabled, write }: Props) {
   const clear = <button type="button" disabled={disabled || !current}
     className={'btn-office flex w-9 items-center justify-center !px-0' + (kind === 'penta' ? ' col-start-7 row-start-1 row-span-2' : '')}
     aria-label={t('action.clear')} onClick={() => write('')}><Eraser size={15} /></button>;
-  const signs = kind === 'sign' ? [...roomSigns, '?'] : kind === 'signClue' ? [...pairedSigns, '?'] :
-    kind === 'signAnswer' ? pairedSigns : undefined;
-  if (signs) return <div className="flex flex-wrap justify-center gap-1" role="group" aria-label={t('inputMode.room-sign')}>
+  const arrows = kind === 'directionClue' ? directionClues : kind === 'directionAnswer' ? roomArrows : undefined;
+  const signs = arrows ?? (kind === 'sign' ? [...roomSigns, '?'] : kind === 'signClue' ? [...pairedSigns, '?'] :
+    kind === 'signAnswer' ? pairedSigns : undefined);
+  if (signs) return <div className="flex flex-wrap justify-center gap-1" role="group" aria-label={t(arrows ? 'inputMode.room-arrow' : 'inputMode.room-sign')}>
     {signs.map(mark => {
-      const label = t('roomSign.' + (signNames[roomSign(mark) - 1] ?? 'question'));
+      const label = arrows ? (mark === goal ? t('roomDirection.goal') : mark === '?' ? t('roomDirection.question')
+        : t('direction.' + directionNames[roomDirection(mark) - 1])) : t('roomSign.' + (signNames[roomSign(mark) - 1] ?? 'question'));
       return <button key={mark} type="button" disabled={disabled} title={label}
         className="btn-office flex w-9 !px-0 items-center justify-center aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
         aria-pressed={current === mark} aria-label={label} onClick={() => write(mark)}>

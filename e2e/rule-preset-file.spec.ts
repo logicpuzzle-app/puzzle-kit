@@ -1012,6 +1012,51 @@ test('La Paz protects both kinds of clues and keeps a shaded cell through save, 
   expect((await save(page)).data.board.state).toEqual(data.board.state);
 });
 
+test('Roma fills a question while leaving goals and fixed arrows locked', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0100');
+  const { board } = (await save(page)).data;
+  const initial = board.state.problem.numbers;
+  const cells = board.topologySettings.topology.cells;
+  const center = (value: string) => {
+    const printed = Object.values(initial).find(n => n.value === value)!;
+    return new Map(cells).get(printed.cellId)!.center;
+  };
+  const [key, empty] = cells.find(([key]) => !Object.values(initial).some(n => n.cellId === key))!;
+  await button(page, 'Arrow').click();
+  await tap(page, isMobile, empty.center);
+  await button(page, 'Question mark').click();
+  const printed = (await save(page)).data.board.state.problem;
+  expect(Object.values(printed.numbers)).toContainEqual(expect.objectContaining({ cellId: key, value: '?' }));
+  await button(page, 'Solve').click();
+  await expect(page.locator('#puzzle-canvas .solver-layer [data-room-sign]')).toHaveCount(11);
+  await expect(page.locator('#puzzle-canvas [data-room-sign="?"]')).toHaveCount(1);
+  await button(page, 'Exit').click();
+  await button(page, 'Player').click();
+  await button(page, 'Arrow').click();
+  await expect(button(page, 'Goal')).toHaveCount(0);
+  await expect(button(page, 'Question mark')).toHaveCount(0);
+  for (const value of ['●', '↓']) {
+    await tap(page, isMobile, center(value));
+    await expect(button(page, 'Up')).toBeDisabled();
+  }
+  await tap(page, isMobile, empty.center);
+  await button(page, 'Right').click();
+  const s = (await save(page)).data.board.state;
+  expect(s.problem).toEqual(printed);
+  expect(Object.values(s.answer.numbers)).toMatchObject([{ cellId: key, value: '→' }]);
+  if (isMobile) await button(page, 'Left').click();
+  else await page.keyboard.press('3');
+  const { data, buffer } = await save(page);
+  const next = data.board.state;
+  expect(Object.keys(next.answer.numbers)).toEqual(Object.keys(s.answer.numbers));
+  expect(Object.values(next.answer.numbers)).toMatchObject([{ cellId: key, value: '←' }]);
+  await button(page, 'Undo').click();
+  expect((await save(page)).data.board.state).toEqual(s);
+  await open(page, buffer);
+  await expect(page.locator('#puzzle-canvas [data-room-sign="?"]')).toHaveCount(1);
+  expect((await save(page)).data.board.state).toEqual(next);
+});
+
 test('Tontonbeya locks printed signs and keeps the answer palette and undo history separate', async ({ page, isMobile }) => {
   await presetEditor(page, 'rule-0502');
   const { board } = (await save(page)).data;

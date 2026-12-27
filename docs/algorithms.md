@@ -285,6 +285,17 @@ A null pointer means invalid input or no unique target.
   that one pointer event. No candidate can resolve an ambiguous hit
   within its own kind.
 
+### Roma
+
+In a room the submitted arrows and fixed arrows must use distinct
+directions. The Rust checker follows those arrows, stopping at a goal or
+an unfilled cell. Each visited route is marked once. A cycle or an arrow
+off the board fails, and a separate completeness check requires all
+non-goal cells to be filled. A printed question mark stays in the
+problem layer and accepts an answer. The solver-kit request encodes it
+as a blank, with the same four possible directions. Only the SDK may
+supply arrows, and only on the current board's writable cells.
+
 ### Nurimaze
 
 The submitted coloring already defines the white graph. Require uniform

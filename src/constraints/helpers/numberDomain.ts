@@ -1,3 +1,4 @@
+import { directionClues, roomArrows } from './roomDirections.js';
 import { upperBound } from '../../algorithms/bounds.js';
 import { pairedSigns } from './roomSigns.js';
 import { abcLetters, entryMax } from './entryClues.js';
@@ -54,10 +55,13 @@ export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: 
   if (kind) {
     const { rows, cols } = board.grid;
     const { problem } = board.puzzle;
-    const fixed = cellId != null && Object.values(problem.numbers).some(n => n.cellId === cellId);
+    const fixed = cellId != null && Object.values(problem.numbers).some(n =>
+      n.cellId === cellId && !(kind === 'directions' && n.value === '?'));
     const mark = cellId != null && Object.values(problem.symbols).some(s => s.pointType === 'cell' && s.cellId === cellId);
     const locked = layer === 'problem' ? kind === 'dots' : fixed ||
       cellId != null && (kind === 'spot' && mark || kind === 'circles' && !mark);
+    if (kind === 'directions') return { min: 1, max: 0, marks: locked ? [] :
+      layer === 'problem' ? directionClues : roomArrows } as NumberDomain;
     if (kind === 'signs') return { min: 1, max: 0, marks: locked ? [] :
       layer === 'problem' ? [...pairedSigns, '?'] : pairedSigns } as NumberDomain;
     if (kind === 'abc') {
