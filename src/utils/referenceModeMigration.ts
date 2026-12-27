@@ -1,8 +1,9 @@
+import { pyramidSquare } from '../algorithms/stackedPyramid';
 import type { GridConfig, LineElement, LineGridPoint, Point, PuzzleElements, PuzzleState } from '../types';
 import type { GridTopology } from './gridTopology';
 import { gridConfigToTopology, applyTopologyPreset } from './gridTopology';
 import { getCellIndexMap, getCellIndexById, getCellCenter, getCellCorners, getVertexIndexMap, getVertexPosition, getEdgeIndexMap } from './gridUtils';
-import { gridEndpoints } from './gridReferences';
+import { gridEndpoints, gridSlots } from './gridReferences';
 import { resolveBoardPoint, resolveLinePoints } from './lineReferences';
 import type { PuzzleStore } from '../store/slices/types';
 import { normalizeTriangleColumns } from './triangleLayout';
@@ -14,6 +15,61 @@ const pair = (a: string, b: string) => JSON.stringify([a, b].sort());
 const equalSet = (a: string[], b: string[]) => a.length === b.length && new Set(a).size === a.length && a.every(id => b.includes(id));
 function fail(reason: string): never { throw new Error(reason); }
 
+/** Square Grid already defines every cell, vertex and side, including
+ * margins. Match those slots directly to the retained graph. This avoids
+ * allocating a second full topology for each half of a resize preview. */
+function squareMaps(grid: GridConfig, graph: GridTopology, close: (a: Point, b: Point) => boolean): Maps {
+  if (graph.cells.size !== getCellIndexMap(grid).size || graph.vertices.size !== getVertexIndexMap(grid).size ||
+      graph.edges.size !== getEdgeIndexMap(grid).size) fail('The retained board does not match the Grid shape.');
+  const slots = gridSlots(grid), maps = emptyMaps();
+  const bind = (map: Map<string, string>, key: string, id: string) => {
+    if (map.has(key) && map.get(key) !== id) fail('Multiple entities share a Grid slot.');
+    map.set(key, id);
+  };
+  for (const [id, cell] of graph.cells) {
+    const [r, c] = cell.index ?? [];
+    if (r == null || c == null || cell.id !== id) fail('A cell has no Grid index.');
+    const row = r - (grid.marginTop ?? 0), col = c - (grid.marginLeft ?? 0);
+    const key = slots.cell(row, col);
+    if (maps.cell.has(key) || !close(cell.baseCenter ?? cell.center, getCellCenter(row, col, grid)) ||
+        cell.boundaryVertices.length !== 4 || cell.boundaryEdges.length !== 4) fail('A cell does not match the Grid geometry.');
+    maps.cell.set(key, id);
+    const corners = cell.boundaryVertices.map(v => graph.vertices.get(v));
+    const sides = cell.boundaryEdges.map(e => graph.edges.get(e));
+    const corner = (i: number, j: number) => {
+      const position = getVertexPosition(i, j, grid);
+      const matches = corners.filter(v => v && close(v.basePosition ?? v.position, position));
+      const vertex = matches[0];
+      if (matches.length !== 1 || !vertex || graph.vertices.get(vertex.id) !== vertex ||
+          !vertex.adjacentCells.includes(id)) fail('A Grid vertex has no unique retained counterpart.');
+      bind(maps.vertex, slots.vertex(i, j), vertex.id);
+      return vertex.id;
+    };
+    const side = (key: string, a: string, b: string) => {
+      const edge = sides.find(e => e && ((e.startVertex === a && e.endVertex === b) || (e.startVertex === b && e.endVertex === a)));
+      if (!edge || graph.edges.get(edge.id) !== edge || !edge.adjacentCells.includes(id)) fail('An edge does not match Grid incidence.');
+      bind(maps.edge, key, edge.id);
+    };
+    const nw = corner(r, c), ne = corner(r, c + 1), sw = corner(r + 1, c), se = corner(r + 1, c + 1);
+    side(slots.edge('h', r, c), nw, ne);
+    side(slots.edge('h', r + 1, c), sw, se);
+    side(slots.edge('v', r, c), nw, sw);
+    side(slots.edge('v', r, c + 1), ne, se);
+  }
+  // We checked every required incidence above. Exact totals also rule out
+  // additional or duplicate cell references on a shared vertex or side.
+  const verify = (map: Map<string, string>, nodes: ReadonlyMap<string, { adjacentCells: string[] }>) => {
+    let count = 0;
+    for (const node of nodes.values()) count += node.adjacentCells.length;
+    if (count !== graph.cells.size * 4 || map.size !== nodes.size || new Set(map.values()).size !== nodes.size) {
+      fail('The retained graph does not match Grid incidence.');
+    }
+  };
+  verify(maps.vertex, graph.vertices);
+  verify(maps.edge, graph.edges);
+  return maps;
+}
+
 /** Compatibility boundary, not an identity generator. Validate the entire
  * retained graph against the explicitly selected Grid geometry before mapping.
  * Temporary spatial buckets only narrow candidates; incidence and uniqueness
@@ -23,13 +79,14 @@ export function createGridReferenceMaps(grid: GridConfig, topology: GridTopology
     fail('Structural edits cannot be represented in Grid mode.');
   }
   const actual = topology.exclusionBase ?? topology;
+  const epsilon = Math.max(1, grid.cellSize) * 1e-7;
+  const close = (a: Point, b: Point) => Number.isFinite(a.x) && Number.isFinite(a.y) &&
+    Math.abs(a.x - b.x) <= epsilon && Math.abs(a.y - b.y) <= epsilon;
+  if ((grid.gridType ?? 'square') === 'square') return squareMaps(grid, actual, close);
   const expected = gridConfigToTopology({ ...grid, voidCells: undefined, disabledCells: undefined, outboardCells: undefined });
   if (actual.cells.size !== expected.cells.size || actual.vertices.size !== expected.vertices.size || actual.edges.size !== expected.edges.size) {
     fail('The retained board does not match the Grid shape.');
   }
-  const epsilon = Math.max(1, grid.cellSize) * 1e-7;
-  const close = (a: Point, b: Point) => Number.isFinite(a.x) && Number.isFinite(a.y) &&
-    Math.abs(a.x - b.x) <= epsilon && Math.abs(a.y - b.y) <= epsilon;
   const byIndex = new Map<string, string>();
   for (const cell of actual.cells.values()) {
     const [r, c] = cell.index ?? [];
@@ -88,11 +145,14 @@ export function createGridReferenceMaps(grid: GridConfig, topology: GridTopology
   }
 
   const maps = emptyMaps();
-  const margins = grid.gridType === 'square' || grid.gridType === 'hex' || grid.gridType === 'triangle';
+  const margins = (grid.gridType ?? 'square') === 'square' || grid.gridType === 'hex' || grid.gridType === 'triangle';
   for (const [id, p] of getCellIndexMap(grid)) {
-    const target = byIndex.get(JSON.stringify([p.row + (margins ? grid.marginTop : 0), p.col + (margins ? grid.marginLeft : 0)]));
+    const square = grid.gridType === 'pyramid' ? pyramidSquare(grid, p.row, p.col) : null;
+    if (grid.gridType === 'pyramid' && !square) fail('Invalid pyramid coordinates.');
+    const target = byIndex.get(JSON.stringify([p.row + (margins ? grid.marginTop ?? 0 : 0),
+      square?.col ?? p.col + (margins ? grid.marginLeft ?? 0 : 0)]));
     const cell = target === undefined ? undefined : actual.cells.get(target);
-    if (!cell || !close(cell.baseCenter ?? cell.center, getCellCenter(p.row, p.col, grid))) fail('Grid cell coordinates do not match the retained board.');
+    if (!cell || !close(cell.baseCenter ?? cell.center, square?.center ?? getCellCenter(p.row, p.col, grid))) fail('Grid cell coordinates do not match the retained board.');
     maps.cell.set(id, cell.id);
   }
   for (const [id, p] of getVertexIndexMap(grid)) maps.vertex.set(id, findVertex(getVertexPosition(p.row, p.col, grid)));
@@ -128,7 +188,10 @@ export function projectBoardReferences(
     const cell = topologyId === undefined ? undefined : full.cells.get(topologyId);
     const index = gridId === undefined ? null : getCellIndexById(gridId, sourceGrid);
     if (!cell || !index) fail('Unresolved number placement.');
-    const corners = getCellCorners(index.row, index.col, sourceGrid);
+    const corners = sourceGrid.gridType === 'pyramid'
+      ? pyramidSquare(sourceGrid, index.row, index.col)?.vertices
+      : getCellCorners(index.row, index.col, sourceGrid);
+    if (!corners) fail('Missing cell boundary.');
     if (cell.boundaryVertices.length !== corners.length || corners.some((p, i) => {
       const vertex = full.vertices.get(cell.boundaryVertices[i]);
       const q = vertex?.basePosition ?? vertex?.position;

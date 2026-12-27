@@ -1,3 +1,5 @@
+import { drawsRetainedCells, pyramidGridTarget } from './retainedCell';
+import { orderedTarget } from '../algorithms/grid';
 import { gridCellAt, gridVertexAt, gridEdgeAt } from './gridReferences';
 import type { ResolvedBoardPoint } from './lineReferences';
 import type { Point, GridConfig, LineGridPoint } from '../types';
@@ -54,10 +56,6 @@ export interface TargetResult {
   position: Point;
 }
 
-function distance(p1: Point, p2: Point): number {
-  return Math.sqrt(Math.pow(p1.x - p2.x, 2) + Math.pow(p1.y - p2.y, 2));
-}
-
 function getTopologyRowCol(cell: TopologyCell): { row?: number; col?: number } {
   const index = cell.index;
   const row = index && index[0] != null ? index[0] : cell.row;
@@ -68,7 +66,7 @@ function getTopologyRowCol(cell: TopologyCell): { row?: number; col?: number } {
 export function isPointInBounds(point: Point, ctx: ResolveContext): boolean {
   const { grid, useTopology, topology } = ctx;
   if (useTopology && !topology) return false;
-  if (useTopology && topology) {
+  if (drawsRetainedCells(ctx) && topology) {
     const { bounds } = topology;
     return (
       point.x >= bounds.minX &&
@@ -81,18 +79,18 @@ export function isPointInBounds(point: Point, ctx: ResolveContext): boolean {
 }
 
 export function resolveCell(point: Point, ctx: ResolveContext, options: ResolveOptions = {}): ResolvedCell | null {
+  return isPointInBounds(point, ctx) ? cellInBounds(point, ctx, options) : null;
+}
+
+function cellInBounds(point: Point, ctx: ResolveContext, options: ResolveOptions): ResolvedCell | null {
   const { grid, useTopology, topology } = ctx;
   const allowOutboard = options.allowOutboard ?? false;
-
-  if (!isPointInBounds(point, ctx)) {
-    return null;
-  }
-
-  if (useTopology && topology) {
+  if (drawsRetainedCells(ctx) && topology) {
     const snapRadius = options.maxDistance ?? grid.cellSize * CELL_SNAP_RADIUS_RATIO;
     const topoCell = findNearestCellInTopology(topology, point, snapRadius);
     if (!topoCell) return null;
     if (topoCell.outboard && !allowOutboard) return null;
+    if (!useTopology) return pyramidGridTarget(grid, topology, topoCell);
     const { row, col } = getTopologyRowCol(topoCell);
     return {
       cellId: topoCell.id,
@@ -116,8 +114,7 @@ export function resolveCell(point: Point, ctx: ResolveContext, options: ResolveO
 }
 
 export function resolveVertex(point: Point, ctx: ResolveContext, options: ResolveOptions = {}): TargetResult | null {
-  if (!isPointInBounds(point, ctx)) return null;
-  return nearestVertex(point, ctx, options.maxDistance);
+  return resolveTarget(point, ctx, ['vertex'], options);
 }
 
 // Vertex clues straddle the frame, including its outside half. Limit the
@@ -126,79 +123,43 @@ export function resolveVertexClue(point: Point, ctx: ResolveContext): TargetResu
   if (ctx.useTopology && !ctx.topology) return null;
   const radius = ctx.grid.cellSize * 0.35;
   if (!(radius > 0) || ![point.x, point.y, radius].every(Number.isFinite)) return null;
-  const result = nearestVertex(point, ctx, radius);
-  if (result && ctx.useTopology && ctx.topology) {
-    if (ctx.topology.vertices.get(result.id)?.id !== result.id) return null;
-    for (const [id, v] of ctx.topology.vertices) {
-      if (id !== result.id && distance(point, v.position) <= result.distance) return null;
-    }
-  }
-  return result;
+  // The grid and topology queries already reject tied picks. The topology
+  // adapter also checks every key against the vertex it projects.
+  return targetAt(point, ctx, ['vertex'], { maxDistance: radius });
 }
 
-function nearestVertex(point: Point, ctx: ResolveContext, maxDistance?: number): TargetResult | null {
+// Keep the candidate kind attached even when a vertex and a cell
+// have the same opaque ID. An unresolved winner must never be replaced
+// with a runner-up from another collection.
+type Candidate = { id: string | undefined; position: Point; type: LineGridPoint };
+
+function nearestSite(point: Point, ctx: ResolveContext, kind: 'vertex' | 'edge', radius: number): Candidate | null {
   const { grid, useTopology, topology } = ctx;
-  const threshold = maxDistance ?? grid.cellSize * 0.6;
-  if (useTopology && topology) {
-    const vertex = findNearestVertexInTopology(topology, point);
-    if (!vertex) return null;
-    const dist = distance(point, vertex.position);
-    if (maxDistance !== undefined && dist > threshold) return null;
-    return {
-      id: vertex.id,
-      type: 'vertex',
-      distance: dist,
-      position: vertex.position,
+  if (useTopology) {
+    if (!topology) return null;
+    if (kind === 'vertex') {
+      const vertex = findNearestVertexInTopology(topology, point);
+      return vertex && { id: vertex.id, type: kind, position: vertex.position };
+    }
+    const edge = findNearestEdgeInTopology(topology, point);
+    return edge && { id: edge.id, type: kind, position: edge.midpoint };
+  }
+  if (kind === 'vertex') {
+    const vertex = findNearestVertex(point, grid, radius);
+    return vertex && {
+      id: gridVertexAt(grid, vertex.row, vertex.col), type: kind,
+      position: getVertexPosition(vertex.row, vertex.col, grid),
     };
   }
-
-  const vertex = findNearestVertex(point, grid, threshold);
-  if (!vertex) return null;
-  const pos = getVertexPosition(vertex.row, vertex.col, grid);
-  const dist = distance(point, pos);
-  const id = gridVertexAt(grid, vertex.row, vertex.col);
-  if (id === undefined) return null;
-  return {
-    id,
-    type: 'vertex',
-    distance: dist,
-    position: pos,
+  const edge = findNearestEdge(point, grid, radius);
+  return edge && {
+    id: gridEdgeAt(grid, edge.type, edge.row, edge.col), type: kind,
+    position: getEdgePosition(edge.type, edge.row, edge.col, grid),
   };
 }
 
 export function resolveEdge(point: Point, ctx: ResolveContext, options: ResolveOptions = {}): TargetResult | null {
-  const { grid, useTopology, topology } = ctx;
-  const threshold = options.maxDistance ?? grid.cellSize * 0.6;
-
-  if (!isPointInBounds(point, ctx)) {
-    return null;
-  }
-
-  if (useTopology && topology) {
-    const edge = findNearestEdgeInTopology(topology, point);
-    if (!edge) return null;
-    const dist = distance(point, edge.midpoint);
-    if (options.maxDistance !== undefined && dist > threshold) return null;
-    return {
-      id: edge.id,
-      type: 'edge',
-      distance: dist,
-      position: edge.midpoint,
-    };
-  }
-
-  const edge = findNearestEdge(point, grid, threshold);
-  if (!edge) return null;
-  const pos = getEdgePosition(edge.type, edge.row, edge.col, grid);
-  const dist = distance(point, pos);
-  const id = gridEdgeAt(grid, edge.type, edge.row, edge.col);
-  if (id === undefined) return null;
-  return {
-    id,
-    type: 'edge',
-    distance: dist,
-    position: pos,
-  };
+  return resolveTarget(point, ctx, ['edge'], options);
 }
 
 export function resolveTarget(
@@ -207,34 +168,33 @@ export function resolveTarget(
   targetTypes: Array<'cell' | 'vertex' | 'edge'>,
   options: ResolveOptions = {}
 ): TargetResult | null {
-  if (!isPointInBounds(point, ctx)) {
-    return null;
-  }
+  return isPointInBounds(point, ctx) ? targetAt(point, ctx, targetTypes, options) : null;
+}
 
-  let best: TargetResult | null = null;
-  for (const targetType of targetTypes) {
-    let result: TargetResult | null = null;
-    if (targetType === 'cell') {
-      const cell = resolveCell(point, ctx, options);
-      if (cell?.center) {
-        result = {
-          id: cell.cellId,
-          type: 'cell',
-          distance: distance(point, cell.center),
-          position: cell.center,
-        };
-      }
-    } else if (targetType === 'vertex') {
-      result = resolveVertex(point, ctx, options);
-    } else if (targetType === 'edge') {
-      result = resolveEdge(point, ctx, options);
-    }
-
-    if (result && (!best || result.distance < best.distance)) {
-      best = result;
+function targetAt(
+  point: Point, ctx: ResolveContext, types: readonly LineGridPoint[], options: ResolveOptions,
+): TargetResult | null {
+  // A containing cell can be selected anywhere in its polygon. A radius
+  // on a topology site includes its boundary. Grid sites check their own
+  // radius inside the lattice query, before applying the stored position.
+  const limit = ctx.useTopology ? options.maxDistance ?? Infinity : Infinity;
+  const separate = limit !== Infinity && types.includes('cell');
+  const candidates: ResolvedBoardPoint[] = [];
+  for (let i = 0; i < types.length; i++) {
+    const type = types[i];
+    if (types.indexOf(type) !== i) continue;
+    if (type === 'cell') {
+      const cell = cellInBounds(point, ctx, options);
+      if (cell?.center) candidates.push({ id: cell.cellId, type, position: cell.center });
+    } else if (type === 'edge' || type === 'vertex') {
+      const site = nearestSite(point, ctx, type, options.maxDistance ?? ctx.grid.cellSize * 0.6);
+      if (!site || site.id === undefined) continue;
+      if (separate && !orderedTarget(point, [site], limit, 'inclusive')) continue;
+      candidates.push({ id: site.id, type, position: site.position });
     }
   }
-  return best;
+  const selected = orderedTarget(point, candidates, separate ? Infinity : limit, 'inclusive');
+  return selected && { ...selected.target, distance: selected.distance };
 }
 
 export function resolveGridPoint(
@@ -244,122 +204,34 @@ export function resolveGridPoint(
   halfMode: boolean = false,
   options: ResolveOptions = {}
 ): ResolvedBoardPoint | null {
+  if (!isPointInBounds(point, ctx)) return null;
   const { grid, useTopology, topology } = ctx;
-  const allowOutboard = options.allowOutboard ?? false;
-
-  if (!isPointInBounds(point, ctx)) {
-    return null;
-  }
-
-  const isSingleType = allowedTypes.length === 1;
-  const isCellOnly = isSingleType && allowedTypes[0] === 'cell';
-  const isVertexOnly = isSingleType && allowedTypes[0] === 'vertex';
-  let threshold: number;
-  if (options.maxDistance !== undefined) {
-    threshold = options.maxDistance;
-  } else if (isCellOnly || isVertexOnly) {
-    threshold = grid.cellSize * 0.7;
-  } else if (halfMode) {
-    threshold = grid.cellSize * 0.55;
-  } else {
-    threshold = grid.cellSize * 0.4;
-  }
-
-  let bestId: string | null = null;
-  let bestType: LineGridPoint | null = null;
-  let bestPosition: Point | null = null;
-  let bestDistance = Infinity;
-
-  if (useTopology && topology) {
-    if (allowedTypes.includes('cell')) {
+  const { allowOutboard = false, maxDistance } = options;
+  const candidates: Candidate[] = [];
+  // Line input always gives the cell priority over a vertex, then an
+  // edge. Unlike resolveTarget, it has one strict radius across all kinds.
+  if (allowedTypes.includes('cell')) {
+    if (drawsRetainedCells(ctx) && topology) {
       const cell = findNearestCellInTopology(topology, point);
       if (cell && (!cell.outboard || allowOutboard)) {
-        const dist = distance(point, cell.center);
-        if (dist < threshold && dist < bestDistance) {
-          bestId = cell.id;
-          bestType = 'cell';
-          bestPosition = cell.center;
-          bestDistance = dist;
-        }
+        const id = useTopology ? cell.id : pyramidGridTarget(grid, topology, cell)?.cellId;
+        if (id !== undefined) candidates.push({ id, type: 'cell', position: cell.center });
       }
-    }
-
-    if (allowedTypes.includes('vertex')) {
-      const vertex = findNearestVertexInTopology(topology, point);
-      if (vertex) {
-        const dist = distance(point, vertex.position);
-        if (dist < threshold && dist < bestDistance) {
-          bestId = vertex.id;
-          bestType = 'vertex';
-          bestPosition = vertex.position;
-          bestDistance = dist;
-        }
-      }
-    }
-
-    if (allowedTypes.includes('edge')) {
-      const edge = findNearestEdgeInTopology(topology, point);
-      if (edge) {
-        const dist = distance(point, edge.midpoint);
-        if (dist < threshold && dist < bestDistance) {
-          bestId = edge.id;
-          bestType = 'edge';
-          bestPosition = edge.midpoint;
-          bestDistance = dist;
-        }
-      }
-    }
-
-    return bestId !== null && bestPosition && bestType ? { id: bestId, type: bestType, position: bestPosition } : null;
-  }
-
-  if (allowedTypes.includes('cell')) {
-    const cell = findNearestCell(point, grid, allowOutboard);
-    if (cell) {
-      const center = getCellCenter(cell.row, cell.col, grid);
-      const dist = distance(point, center);
-      if (dist < threshold && dist < bestDistance) {
-        const id = gridCellAt(grid, cell.row, cell.col);
-        if (id === undefined) return null;
-        bestId = id;
-        bestType = 'cell';
-        bestPosition = center;
-        bestDistance = dist;
-      }
+    } else {
+      const cell = findNearestCell(point, grid, allowOutboard);
+      if (cell) candidates.push({
+        id: gridCellAt(grid, cell.row, cell.col), type: 'cell',
+        position: getCellCenter(cell.row, cell.col, grid),
+      });
     }
   }
-
-  if (allowedTypes.includes('vertex')) {
-    const vertex = findNearestVertex(point, grid, threshold);
-    if (vertex) {
-      const pos = getVertexPosition(vertex.row, vertex.col, grid);
-      const dist = distance(point, pos);
-      if (dist < threshold && dist < bestDistance) {
-        const id = gridVertexAt(grid, vertex.row, vertex.col);
-        if (id === undefined) return null;
-        bestId = id;
-        bestType = 'vertex';
-        bestPosition = pos;
-        bestDistance = dist;
-      }
-    }
+  for (const kind of ['vertex', 'edge'] as const) {
+    if (!allowedTypes.includes(kind)) continue;
+    const site = nearestSite(point, ctx, kind, Infinity);
+    if (site) candidates.push(site);
   }
-
-  if (allowedTypes.includes('edge')) {
-    const edge = findNearestEdge(point, grid, threshold);
-    if (edge) {
-      const pos = getEdgePosition(edge.type, edge.row, edge.col, grid);
-      const dist = distance(point, pos);
-      if (dist < threshold && dist < bestDistance) {
-        const id = gridEdgeAt(grid, edge.type, edge.row, edge.col);
-        if (id === undefined) return null;
-        bestId = id;
-        bestType = 'edge';
-        bestPosition = pos;
-        bestDistance = dist;
-      }
-    }
-  }
-
-  return bestId !== null && bestPosition && bestType ? { id: bestId, type: bestType, position: bestPosition } : null;
+  const single = allowedTypes.length === 1 && allowedTypes[0] !== 'edge';
+  const mode = maxDistance !== undefined ? 'exclusive' : single ? 'single' : halfMode ? 'half' : 'mixed';
+  const best = orderedTarget(point, candidates, maxDistance ?? grid.cellSize, mode)?.target;
+  return best?.id === undefined ? null : { id: best.id, type: best.type, position: best.position };
 }

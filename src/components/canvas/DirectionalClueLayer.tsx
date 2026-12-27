@@ -1,3 +1,4 @@
+import { drawsRetainedCells, retainedCell } from '../../utils/retainedCell';
 import { createTextColorResolver } from '../../utils/textContrast';
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
@@ -5,6 +6,7 @@ import { getCellCenter, getCellIndexById } from '../../utils/gridUtils';
 import type { LayerType, PuzzleElements } from '../../types';
 import { useHighlightOutput } from '../../hooks/useHighlightOutput';
 import type { HighlightTextStyle } from '../../constraints/highlights';
+import { isArrowPuzzle } from '../../constraints/schemas/arrowClues';
 import { isDirectionalNumber } from '../../utils/numberEntries';
 
 // Direction constants (matches pzprjs/Penpa)
@@ -139,11 +141,12 @@ type DirectionalClueLayerProps = {
 export const DirectionalClueLayer: React.FC<DirectionalClueLayerProps> = ({
   layer,
 }) => {
-  const { grid, puzzle, showProblemLayer, showAnswerLayer, trialStage, trialStack, useTopology, topology } = useCanvasRenderState();
+  const { currentSchemaId, grid, puzzle, showProblemLayer, showAnswerLayer, trialStage, trialStack, useTopology, topology } = useCanvasRenderState();
   const highlightOutput = useHighlightOutput();
   const textColor = useMemo(() => createTextColorResolver(puzzle, showProblemLayer, showAnswerLayer, { backgroundColor: grid.backgroundColor, trialStage, trialStack }), [puzzle, showProblemLayer, showAnswerLayer, grid.backgroundColor, trialStage, trialStack]);
 
-  const isVisible = (layer === 'problem' && showProblemLayer) || (layer === 'answer' && showAnswerLayer);
+  const isVisible = !isArrowPuzzle(currentSchemaId) &&
+    ((layer === 'problem' && showProblemLayer) || (layer === 'answer' && showAnswerLayer));
 
   const textStyleMap = useMemo(() => {
     const styles = highlightOutput?.textStyles ?? [];
@@ -188,8 +191,9 @@ export const DirectionalClueLayer: React.FC<DirectionalClueLayerProps> = ({
       const cellId = clue.cellId;
 
       let center: { x: number; y: number };
-      if (useTopology) {
-        const cell = topology?.cells.get(cellId);
+      const context = { grid, useTopology, topology };
+      if (drawsRetainedCells(context)) {
+        const cell = retainedCell(cellId, context);
         if (!cell) return;
         center = cell.center;
       } else {

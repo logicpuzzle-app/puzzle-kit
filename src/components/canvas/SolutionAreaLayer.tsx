@@ -6,6 +6,7 @@
  * - SolutionAreaBorderLayer: Renders the boundary lines (on top of everything)
  */
 
+import { drawsRetainedCells, retainedCell } from '../../utils/retainedCell';
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { gridCellAt } from '../../utils/gridReferences';
@@ -40,9 +41,15 @@ export const SolutionAreaMaskLayer: React.FC<SolutionAreaMaskLayerProps> = ({
       return { cellData: data, nonSolutionCellIds: nonSolutionSet };
     }
 
-    const solutionSet = new Set(solutionArea.cells);
+    const context = { grid, useTopology, topology };
+    const retained = drawsRetainedCells(context);
+    const solutionSet = new Set<string>();
+    for (const id of solutionArea.cells) {
+      const key = retained ? retainedCell(id, context)?.id : id;
+      if (key !== undefined) solutionSet.add(key);
+    }
 
-    if (useTopology) {
+    if (retained) {
       if (topology) for (const [cellId, cell] of topology.cells) {
         if (cell.outboard || solutionSet.has(cellId)) continue;
         if (cell.boundaryVertices.length < 3 || cell.boundaryVertices.some(id => !topology.vertices.has(id))) continue;
@@ -73,7 +80,7 @@ export const SolutionAreaMaskLayer: React.FC<SolutionAreaMaskLayerProps> = ({
         const cellInfo = cellData.get(cellId);
         if (!cellInfo) return null;
 
-        if (useTopology && cellInfo.polygon) {
+        if (cellInfo.polygon) {
           // Render as polygon in topology mode
           return (
             <polygon
@@ -127,12 +134,18 @@ export const SolutionAreaBorderLayer: React.FC<SolutionAreaBorderLayerProps> = (
       return [];
     }
 
-    const solutionSet = new Set(solutionArea.cells);
+    const context = { grid, useTopology, topology };
+    const retained = drawsRetainedCells(context);
+    const solutionSet = new Set<string>();
+    for (const id of solutionArea.cells) {
+      const key = retained ? retainedCell(id, context)?.id : id;
+      if (key !== undefined) solutionSet.add(key);
+    }
     const edges: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
 
-    if (useTopology && !topology) return edges;
+    if (retained && !topology) return edges;
     for (const cellId of solutionSet) {
-      if (useTopology && topology) {
+      if (retained && topology) {
         // Get cell from topology and use its edges
         const topoCell = topology.cells.get(cellId);
         if (!topoCell) continue;

@@ -12,7 +12,7 @@ import { partitionStyle } from '../../constraints/helpers/fixedPartition';
  * Grid Slice - Grid configuration, topology, and cell operations
  */
 
-import { migrateReferenceMode } from '../../utils/referenceModeMigration';
+import { migrateReferenceMode, projectBoardReferences } from '../../utils/referenceModeMigration';
 import { normalizeBoardRotation } from '../../utils/boardLayout';
 import { normalizeTriangleColumns } from '../../utils/triangleLayout';
 import type { GridConfig } from '../../types';
@@ -108,6 +108,62 @@ function editGridExtent(state: PuzzleStore, newGrid: GridConfig): Partial<Puzzle
   const applied = state.topology.appliedPreset;
   const before = prepareExclusionBase(state.topology, state.grid,
     applied?.preset ?? 'square', applied?.intensity ?? 0.5);
+  const kind = state.grid.gridType ?? 'square';
+  if (!state.useTopology && (kind === 'square' || kind === 'hex')) {
+    return editLegacyExtent(state, before, newGrid);
+  }
+  return editRetainedExtent(state, before, newGrid);
+}
+
+/** Grid cells use playable coordinates, while vertex/edge keys include
+ * margins. Attach everything to the verified retained graph for the edit,
+ * then resolve survivors in the new Grid. The store never changes modes. */
+function editLegacyExtent(state: PuzzleStore, before: GridTopology, newGrid: GridConfig): Partial<PuzzleStore> | null {
+  const blocked = { gridChangeBlocked: true };
+  const exclusions = ['voidCells', 'disabledCells', 'outboardCells'] as const;
+  // A combined request cannot declare whether its exclusion keys belong
+  // to the previous or the next board. Do not guess.
+  if (exclusions.some(key => JSON.stringify(state.grid[key] ?? []) !== JSON.stringify(newGrid[key] ?? []))) return blocked;
+  const full = before.exclusionBase ?? before;
+  for (const layer of [state.puzzle.problem, state.puzzle.answer, ...state.trialStack]) {
+    // Vertex notes already belong to the retained graph, even in Grid mode.
+    if (Object.values(layer.vertexSurfaces ?? {}).some(note => !note || !full.vertices.has(note.vertexId))) return blocked;
+    if (Object.values(layer.lineGroups ?? {}).some(group =>
+      !Array.isArray(group?.lineIds) || group.lineIds.some(id => typeof id !== 'string' || !layer.lines || !Object.hasOwn(layer.lines, id)))) return blocked;
+  }
+  const cell = (key: string | null, map: Map<string, string>) => key === null ? null : map.get(key) ?? null;
+  let source: ReturnType<typeof projectBoardReferences>;
+  let trialStack: PuzzleStore['trialStack'];
+  try {
+    source = projectBoardReferences({ ...state, topology: before }, true);
+    trialStack = state.trialStack.map(source.elements);
+  } catch {
+    return blocked;
+  }
+  const target = { ...newGrid };
+  for (const key of exclusions) target[key] = source.grid[key];
+  const resized = editRetainedExtent({
+    ...state, useTopology: true, grid: source.grid, topology: before, puzzle: source.puzzle, trialStack,
+    topologyPreset: 'square', topologyIntensity: 0.5,
+    hoverCell: cell(state.hoverCell, source.maps.cell), cursorCell: cell(state.cursorCell, source.maps.cell),
+  }, before, target);
+  if (!resized?.grid || !resized.topology || !resized.puzzle || !resized.trialStack) return blocked;
+  try {
+    const output = projectBoardReferences({
+      grid: resized.grid, topology: resized.topology, puzzle: resized.puzzle, useTopology: true,
+    }, false);
+    return {
+      ...resized, grid: output.grid, topology: { ...resized.topology, sourceConfig: output.grid },
+      puzzle: output.puzzle, trialStack: resized.trialStack.map(output.elements),
+      hoverCell: cell(resized.hoverCell ?? null, output.maps.cell), cursorCell: cell(resized.cursorCell ?? null, output.maps.cell),
+      annotationSelection: null, drawingLineIds: [], highlightedLineIds: [],
+    };
+  } catch {
+    return blocked;
+  }
+}
+
+function editRetainedExtent(state: PuzzleStore, before: GridTopology, newGrid: GridConfig): Partial<PuzzleStore> | null {
   const resized = resizeRetainedExtent(before, state.grid, newGrid);
   if (!resized) return null;
   const full = resized.exclusionBase ?? resized;
@@ -163,14 +219,18 @@ function editGridExtent(state: PuzzleStore, newGrid: GridConfig): Partial<Puzzle
   };
   const answer = retainMarks(retained.answer, state.puzzle.answer);
   const puzzle = problem === retained.problem && answer === retained.answer ? retained : { ...retained, problem, answer };
-  const liveElements = new Set([puzzle.problem, puzzle.answer].flatMap(layer =>
-    Object.values(layer).flatMap(collection => collection && typeof collection === 'object' ? Object.keys(collection) : [])));
+  // A room, axis clue or rule parameter may share a key with a deleted
+  // annotation. Only the surviving drawing records can keep a selection.
+  const drawings = [puzzle.problem, puzzle.answer].flatMap(layer => [
+    layer.surfaces, layer.vertexSurfaces, layer.lines, layer.edges, layer.walls, layer.lineGroups,
+    layer.numbers, layer.symbols, layer.cages, layer.specials, layer.boxLines,
+  ]);
   return { grid, topology, puzzle,
     trialStack: state.trialStack.map(layer => retainMarks(state.useTopology
       ? retainTopologyElements(layer, before, topology) : gridTriangle ? retainGridTriangleElements(layer, before, topology, state.grid, grid) : retainVertexNotes(layer), layer)),
-    selectedElements: state.selectedElements.filter(id => liveElements.has(id)),
-    hoverCell: state.hoverCell && full.cells.has(state.hoverCell) ? state.hoverCell : null,
-    cursorCell: state.cursorCell && full.cells.has(state.cursorCell) ? state.cursorCell : null,
+    selectedElements: state.selectedElements.filter(id => drawings.some(records => records && Object.hasOwn(records, id))),
+    hoverCell: state.hoverCell !== null && full.cells.has(state.hoverCell) ? state.hoverCell : null,
+    cursorCell: state.cursorCell !== null && full.cells.has(state.cursorCell) ? state.cursorCell : null,
     // This UI selection uses row/column rather than identity and must be reset.
     numberSelection: null,
   };
@@ -272,7 +332,10 @@ export const createGridSlice: SliceCreator<GridSlice> = (set, get) => ({
       if (hasTopologyChange && !hasLayoutChange) {
         // The retained geometry paths above handle supported edits. A new
         // tiling cannot adopt data just because its generator reused keys.
-        return recordGeometryEdit(state, {
+        // Replacing an empty tiling ends every level. Neither side of
+        // the edit can resume a trial owned by the old board.
+        if (state.trialStage) state.historyManager.finishTrial(true, true);
+        return recordGeometryEdit({ ...state, trialStack: [], trialStage: 0 }, {
           grid: newGrid, topology: newTopology, useTopology: nextUseTopology,
           puzzle: { ...state.puzzle }, cursorCell: null, hoverCell: null, numberSelection: null,
           selectedElements: [], annotationSelection: null, highlightedLineIds: [], drawingLineIds: [],
@@ -371,7 +434,7 @@ export const createGridSlice: SliceCreator<GridSlice> = (set, get) => ({
       const extentEdit = editGridExtent(state, previewGridConfig);
       const extentPreview = extentEdit?.topology;
       const layout = layoutOnly && state.topology ? scaleTopologyLayout(state.topology, state.grid, previewGridConfig) : null;
-      if (!extentPreview && !layout && requiresCorrespondence(state)) {
+      if (extentEdit?.gridChangeBlocked || (!extentPreview && !layout && requiresCorrespondence(state))) {
         // Keep the requested configuration as the unsupported-preview signal.
         // The renderer only adopts it together with a verified graph.
         set({ previewTopology: null, previewGrid: previewGridConfig, previewState: null });

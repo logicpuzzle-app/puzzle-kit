@@ -1,3 +1,4 @@
+import { drawsRetainedCells, retainedCell } from './retainedCell';
 import type { LineElement, LineGridPoint, Point } from '../types';
 import { gridEndpoints } from './gridReferences';
 import type { ResolveContext } from './pointResolver';
@@ -24,8 +25,11 @@ export function resolveBoardPoint(id: string, type: LineGridPoint | undefined, c
     } else {
       // Explicit legacy Grid adapter. No fallback from failed topology resolution.
       if (kind === 'cell') {
-        const p = getCellIndexById(id, ctx.grid);
-        if (p) position = getCellCenter(p.row, p.col, ctx.grid);
+        if (drawsRetainedCells(ctx)) position = retainedCell(id, ctx)?.center;
+        else {
+          const p = getCellIndexById(id, ctx.grid);
+          if (p) position = getCellCenter(p.row, p.col, ctx.grid);
+        }
       } else if (kind === 'vertex') {
         const p = getVertexIndexById(id, ctx.grid);
         if (p) position = getVertexPosition(p.row, p.col, ctx.grid);
@@ -39,33 +43,30 @@ export function resolveBoardPoint(id: string, type: LineGridPoint | undefined, c
   return matches.length === 1 ? matches[0] : null;
 }
 
-/** Explicit endpoint kinds take precedence; untyped legacy endpoints must be unique. */
+/** Explicit endpoint kinds retain drawing order. If an edge is also
+ * present it must agree with those endpoints on the current board.
+ * Legacy edge-only records obtain both typed endpoints from that edge. */
 export function resolveLinePoints(line: LineElement, ctx: ResolveContext): [ResolvedBoardPoint, ResolvedBoardPoint] | null {
   if (line.isFree) return null;
-  if (line.fromType !== undefined || line.toType !== undefined) {
-    if (line.from === undefined || line.to === undefined || !line.fromType || !line.toType) return null;
-    const a = resolveBoardPoint(line.from, line.fromType, ctx), b = resolveBoardPoint(line.to, line.toType, ctx);
-    return a && b ? [a, b] : null;
-  }
-  if (line.edgeId !== undefined && ctx.useTopology) {
-    const t = ctx.topology, edge = t?.edges.get(line.edgeId);
-    if (!t || !edge) return null;
-    const vertex = line.lineTarget === 'edge' || line.lineTarget === 'wall';
-    const ids = vertex ? [edge.startVertex, edge.endVertex] : edge.adjacentCells;
-    if (ids.length !== 2) return null;
-    const kind = vertex ? 'vertex' : 'cell';
-    const a = resolveBoardPoint(ids[0], kind, ctx), b = resolveBoardPoint(ids[1], kind, ctx);
-    return a && b ? [a, b] : null;
-  }
-  if (line.edgeId !== undefined && !ctx.useTopology) {
+  const typed = line.fromType !== undefined || line.toType !== undefined;
+  if (typed && (!line.fromType || !line.toType)) return null;
+  if (line.edgeId !== undefined) {
     const kind = line.lineTarget === 'edge' || line.lineTarget === 'wall' ? 'vertex' : 'cell';
-    const ids = gridEndpoints(ctx.grid, line.edgeId, kind);
-    if (!ids) return null;
-    const a = resolveBoardPoint(ids[0], kind, ctx), b = resolveBoardPoint(ids[1], kind, ctx);
-    return a && b ? [a, b] : null;
+    const edge = ctx.useTopology && ctx.topology?.edges.get(line.edgeId);
+    const ids = ctx.useTopology
+      ? edge && (kind === 'vertex' ? [edge.startVertex, edge.endVertex] : edge.adjacentCells)
+      : gridEndpoints(ctx.grid, line.edgeId, kind);
+    if (!ids || ids.length !== 2 || ids[0] === ids[1]) return null;
+    if (typed) {
+      if (line.fromType !== kind || line.toType !== kind ||
+          !((line.from === ids[0] && line.to === ids[1]) || (line.from === ids[1] && line.to === ids[0]))) return null;
+    } else {
+      const a = resolveBoardPoint(ids[0], kind, ctx), b = resolveBoardPoint(ids[1], kind, ctx);
+      return a && b ? [a, b] : null;
+    }
   }
   if (line.from === undefined || line.to === undefined) return null;
-  const a = resolveBoardPoint(line.from, undefined, ctx), b = resolveBoardPoint(line.to, undefined, ctx);
+  const a = resolveBoardPoint(line.from, line.fromType, ctx), b = resolveBoardPoint(line.to, line.toType, ctx);
   return a && b ? [a, b] : null;
 }
 

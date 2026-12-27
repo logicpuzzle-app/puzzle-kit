@@ -7,7 +7,6 @@ import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContex
 import { useModalStore, useModalStoreApi } from '../../store/modalStoreContext';
 import { autoSave } from '../../utils/serialization';
 import { captureTopologySettings } from '../../utils/topologyPersistence';
-import { NewPuzzleDialog } from '../dialogs/NewPuzzleDialog';
 import { PerformanceTestDialog } from '../dialogs/PerformanceTestDialog';
 import { ShareUrlDialog } from '../dialogs/ShareUrlDialog';
 import {
@@ -17,13 +16,12 @@ import {
 } from './menu';
 import type { MenuDefinition } from './menu';
 
-export const MenuBar: React.FC = () => {
+export const MenuBar: React.FC<{ onNew: () => void }> = ({ onNew }) => {
   const { t } = useTranslation();
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
-  const [isNewPuzzleOpen, setIsNewPuzzleOpen] = useState(false);
   const [isPerformanceTestOpen, setIsPerformanceTestOpen] = useState(false);
   const [shareUrlDialogOpen, setShareUrlDialogOpen] = useState(false);
-  const [shareUrl, setShareUrl] = useState('');
+  const [shareLink, setShareLink] = useState({ url: '', copied: false });
   const [autoSaveFailed, setAutoSaveFailed] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -111,12 +109,12 @@ export const MenuBar: React.FC = () => {
   // Create menu definitions
   const menus: MenuDefinition[] = createMenuDefinitions({
     // File menu
-    onNew: () => { setIsNewPuzzleOpen(true); setActiveMenu(null); },
+    onNew: () => { onNew(); setActiveMenu(null); },
     onOpen: importHandlers.handleImportJson,
     onSave: exportHandlers.handleExportJson,
     onImportPenpa: importHandlers.handleImportPenpaUrl,
     onExportPuzzlink: importHandlers.handleExportPuzzlink,
-    onShareUrl: () => exportHandlers.handleShareUrl(setShareUrl, setShareUrlDialogOpen),
+    onShareUrl: () => exportHandlers.handleShareUrl((url, copied) => setShareLink({ url, copied }), setShareUrlDialogOpen),
     onExportPng: exportHandlers.handleExportPng,
     onExportPng2x: () => exportHandlers.handleExportPngHQ(2),
     onExportPng4x: () => exportHandlers.handleExportPngHQ(4),
@@ -183,13 +181,13 @@ export const MenuBar: React.FC = () => {
         importHandlers.handleImportJson();
       } else if ((e.ctrlKey || e.metaKey) && e.key === 'n') {
         e.preventDefault();
-        setIsNewPuzzleOpen(true);
+        onNew();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [undo, redo, grid, puzzle, exportHandlers, importHandlers]);
+  }, [undo, redo, grid, puzzle, exportHandlers, importHandlers, onNew]);
 
   return (
     <>
@@ -271,12 +269,6 @@ export const MenuBar: React.FC = () => {
         </span>
       </div>
 
-      {/* New Puzzle Dialog */}
-      <NewPuzzleDialog
-        isOpen={isNewPuzzleOpen}
-        onClose={() => setIsNewPuzzleOpen(false)}
-      />
-
       {/* Performance Test Dialog */}
       <PerformanceTestDialog
         isOpen={isPerformanceTestOpen}
@@ -286,7 +278,8 @@ export const MenuBar: React.FC = () => {
       <ShareUrlDialog
         isOpen={shareUrlDialogOpen}
         onClose={() => setShareUrlDialogOpen(false)}
-        url={shareUrl}
+        url={shareLink.url}
+        copied={shareLink.copied}
       />
     </div>
     </>

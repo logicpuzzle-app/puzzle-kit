@@ -5,6 +5,7 @@
  * Extracted from InputHandlerLayer to separate concerns.
  */
 
+import { drawsRetainedCells, retainedCell } from '../utils/retainedCell';
 import { useMemo } from 'react';
 import { usePuzzleStore } from '../store/puzzleStoreContext';
 import { getCellCenter, getCellIndexById } from '../utils/gridUtils';
@@ -35,11 +36,11 @@ function resolvePreview(
   // reference mode for the entire gesture, including the hover target.
   for (const cellId of pathCells) {
     if (grid.disabledCells?.includes(cellId) || grid.voidCells?.includes(cellId) || grid.outboardCells?.includes(cellId)) return [];
-    if (useTopology) {
-      const cell = topology?.cells.get(cellId);
+    if (drawsRetainedCells({ grid, topology, useTopology })) {
+      const cell = retainedCell(cellId, { grid, topology, useTopology });
       if (!topology || !cell || cell.outboard ||
           !Number.isFinite(cell.center?.x) || !Number.isFinite(cell.center?.y)) return [];
-      const polygon = getCellPolygon(topology, cellId);
+      const polygon = getCellPolygon(topology, cell.id);
       if (!polygon.length) return [];
       cells.push({ center: cell.center, polygon, cellId });
     } else {

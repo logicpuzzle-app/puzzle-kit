@@ -1,5 +1,6 @@
+import { retainedCell } from '../../utils/retainedCell';
 import { boundaryRunSlot, readBoundaryRun } from '../../constraints/helpers/boundaryRuns';
-import { readVertexSymbol, vertexClueSlot } from '../../utils/vertexClueSymbols';
+import { jointMark, readVertexSymbol, vertexClueSlot } from '../../utils/vertexClueSymbols';
 import { MULTI_DIRECTION_ARROWS, SINGLE_DIRECTION_ARROWS } from '../../utils/directionSymbols';
 /**
  * Shared utilities for tool handlers
@@ -125,7 +126,7 @@ export function resolveSymbolTarget(
 ) {
   const boundary = readBoundaryRun(symbolType) !== undefined;
   const vertex = targetTypes.length === 1 && targetTypes[0] === 'vertex';
-  const target = vertex && (boundary || readVertexSymbol(symbolType) !== undefined)
+  const target = vertex && (boundary || jointMark(symbolType) || readVertexSymbol(symbolType) !== undefined)
     ? resolveVertexClue(point, context) : resolveTarget(point, context, targetTypes,
       boundary ? { ...options, maxDistance: context.grid.cellSize * 0.35 } : options);
   if (!target) return null;
@@ -272,6 +273,12 @@ export function areCellsAdjacent(
 
   // For standard grid, use a lookup derived from the current grid configuration.
   if (!grid) return false;
+  if (grid.gridType === 'pyramid' && topology) {
+    const context = { grid, topology, useTopology };
+    const a = retainedCell(cellId1, context);
+    const b = retainedCell(cellId2, context);
+    return !!a && !!b && a.adjacentCells.includes(b.id);
+  }
   const coords1 = getCellIndexById(cellId1, grid);
   const coords2 = getCellIndexById(cellId2, grid);
   if (!coords1 || !coords2) return false;
@@ -314,7 +321,7 @@ export function getSymbolMetadata(symbolType: string): SymbolMetadata {
   if (readBoundaryRun(symbolType) !== undefined) return {
     type: symbolType, category: 'mark', objectKey: boundaryRunSlot, singleDirection: false, multiDirection: false,
   };
-  if (readVertexSymbol(symbolType) !== undefined) return {
+  if (jointMark(symbolType) || readVertexSymbol(symbolType) !== undefined) return {
     type: symbolType, category: 'mark', objectKey: vertexClueSlot, singleDirection: false, multiDirection: false,
   };
   // Check if single direction arrow

@@ -12,9 +12,9 @@ import { VertexSurfaceLayer } from './VertexSurfaceLayer';
 import React from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { useSolverNumbers } from './useSolverNumbers';
-import { getCellCenter, getCellIndexById } from '../../utils/gridUtils';
 import type { PuzzleElements, SurfaceElement, SymbolElement, NumberElement } from '../../types';
-import type { TopologyVertex } from '../../utils/gridTopology';
+import { cellArea } from './cellArea';
+import { CellPaint } from './CellPaint';
 import { resolveBoardPoint } from '../../utils/lineReferences';
 import { OverlayLines } from './OverlayLine';
 import { isDirectionalNumber } from '../../utils/numberEntries';
@@ -44,42 +44,12 @@ const TrialLayer: React.FC<TrialStackLayerProps> = ({ elements, opacity, layerIn
       <VertexSurfaceLayer layer="answer" elements={elements.vertexSurfaces ?? {}} />
       {/* Surfaces */}
       {Object.values(elements.surfaces).map((surface: SurfaceElement) => {
-        if (useTopology && topology) {
-          const cell = topology.cells.get(surface.cellId);
-          if (!cell) return null;
-
-          const points = cell.boundaryVertices
-            .map(vId => topology.vertices.get(vId))
-            .filter((v): v is TopologyVertex => v !== undefined)
-            .map(v => `${v.position.x},${v.position.y}`)
-            .join(' ');
-
-          if (!points) return null;
-
-          return (
-            <polygon
-              key={`trial-${layerIndex}-surface-${surface.id}`}
-              points={points}
-              fill={surface.color}
-            />
-          );
-        }
-
-        const index = getCellIndexById(surface.cellId, grid);
-        if (!index) return null;
-
-        const center = getCellCenter(index.row, index.col, grid);
-
-        return (
-          <rect
-            key={`trial-${layerIndex}-surface-${surface.id}`}
-            x={center.x - cellSize / 2}
-            y={center.y - cellSize / 2}
-            width={cellSize}
-            height={cellSize}
-            fill={surface.color}
-          />
-        );
+        const area = cellArea(surface.cellId, context);
+        if (!area) return null;
+        const key = `trial-${layerIndex}-surface-${surface.id}`;
+        if (surface.displayMode === 'dot') return <circle key={key} cx={area.center.x} cy={area.center.y}
+          r={cellSize * 0.06} fill="gray" />;
+        return <CellPaint key={key} area={area} size={cellSize} fill={surface.color} />;
       })}
 
       {/* Lines */}
@@ -136,13 +106,7 @@ const TrialLayer: React.FC<TrialStackLayerProps> = ({ elements, opacity, layerIn
       {Object.values(elements.numbers)
         .filter(num => !isDirectionalNumber(num) && !(num.position === 'center' && covered?.has(num.cellId)))
         .map((num: NumberElement) => {
-        const center = (() => {
-          if (useTopology && topology) {
-            return topology.cells.get(num.cellId)?.center ?? null;
-          }
-          const index = getCellIndexById(num.cellId, grid);
-          return index ? getCellCenter(index.row, index.col, grid) : null;
-        })();
+        const center = resolveBoardPoint(num.cellId, 'cell', context)?.position;
 
         if (!center) return null;
 

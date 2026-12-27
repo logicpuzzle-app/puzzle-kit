@@ -8,6 +8,7 @@
  * - Event-driven notifications
  */
 
+import { finishTrialAction } from './trialHistory';
 import type { PuzzleAction } from './actions';
 import { reverseAction, getActionDescription } from './actions';
 
@@ -43,6 +44,70 @@ export class HistoryManager {
   private maxSize: number = 1000;
   private listeners = new Set<HistoryListener>();
   private idCounter: number = 0;
+
+  // Each level owns its undo/redo cursor. Suspended entries are immutable.
+  // A long trial must not evict the original history if it is rejected.
+  private trials: Array<Pick<HistoryState, 'entries' | 'currentIndex'> & {
+    trimmed: boolean; trimmedPermanent: boolean;
+  }> = [];
+
+  enterTrial(): void {
+    this.trials.push({ entries: this.entries, currentIndex: this.currentIndex,
+      trimmed: false, trimmedPermanent: false });
+    this.entries = [];
+    this.currentIndex = -1;
+    this.groupId = null;
+    this.notifyListeners();
+  }
+
+  finishTrial(accept: boolean, all = false): void {
+    this.groupId = null;
+    do {
+      const parent = this.trials.pop();
+      // History can be cleared explicitly during an active session.
+      if (!parent) { this.clear(); return; }
+      const retained: HistoryEntry[] = [];
+      for (const entry of this.entries.slice(0, this.currentIndex + 1)) {
+        const action = finishTrialAction(entry.action, accept);
+        if (action) retained.push(action === entry.action ? entry :
+          { ...entry, action, description: getActionDescription(action) });
+      }
+      // Never bridge an unrecorded edit. If only temporary marks were
+      // evicted, rejecting the scope restores the full parent including redo.
+      if (parent.trimmedPermanent || (accept && parent.trimmed)) {
+        const outer = this.trials.at(-1);
+        if (outer) {
+          outer.trimmed = true;
+          outer.trimmedPermanent ||= parent.trimmedPermanent;
+        }
+        this.entries = retained;
+        this.currentIndex = retained.length - 1;
+      } else if (retained.length) {
+        this.entries = parent.entries.slice(0, parent.currentIndex + 1).concat(retained);
+        this.currentIndex = this.entries.length - 1;
+      } else {
+        this.entries = parent.entries;
+        this.currentIndex = parent.currentIndex;
+      }
+      this.trim();
+    } while (all && this.trials.length);
+    this.notifyListeners();
+  }
+
+  private trim(): void {
+    if (this.entries.length <= this.maxSize) return;
+    // Drop old applied actions first, then distant redo. Never keep a
+    // redo action without the prefix needed to reach its starting state.
+    const start = Math.min(this.currentIndex + 1, this.entries.length - this.maxSize);
+    const parent = this.trials.at(-1);
+    if (parent && start) {
+      parent.trimmed = true;
+      parent.trimmedPermanent ||= this.entries.slice(0, start)
+        .some(entry => finishTrialAction(entry.action, false) !== null);
+    }
+    this.entries = this.entries.slice(start, start + this.maxSize);
+    this.currentIndex -= start;
+  }
 
   /**
    * Subscribe to history changes
@@ -108,12 +173,7 @@ export class HistoryManager {
     this.entries.push(entry);
     this.currentIndex = this.entries.length - 1;
 
-    // Trim history if exceeds max size
-    if (this.entries.length > this.maxSize) {
-      const excess = this.entries.length - this.maxSize;
-      this.entries = this.entries.slice(excess);
-      this.currentIndex -= excess;
-    }
+    this.trim();
 
     this.notifyListeners();
   }
@@ -244,6 +304,7 @@ export class HistoryManager {
    * Clear all history
    */
   clear(): void {
+    this.trials = [];
     this.entries = [];
     this.currentIndex = -1;
     this.groupId = null;
@@ -298,12 +359,7 @@ export class HistoryManager {
   setMaxSize(size: number): void {
     this.maxSize = Math.max(1, size);
 
-    // Trim if needed
-    if (this.entries.length > this.maxSize) {
-      const excess = this.entries.length - this.maxSize;
-      this.entries = this.entries.slice(excess);
-      this.currentIndex = Math.max(-1, this.currentIndex - excess);
-    }
+    this.trim();
 
     this.notifyListeners();
   }

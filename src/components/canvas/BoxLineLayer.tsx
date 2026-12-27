@@ -1,8 +1,9 @@
+import { drawsRetainedCells, retainedCell } from '../../utils/retainedCell';
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { getCellCenter, getCellIndexById } from '../../utils/gridUtils';
 import type { BoxLineElement, DataLayerType } from '../../types';
-import type { TopologyVertex } from '../../utils/gridTopology';
+import { getCellPolygon } from '../../utils/topology/queries';
 
 interface BoxLineLayerProps {
   layer: DataLayerType;
@@ -112,21 +113,16 @@ export const BoxLineLayer: React.FC<BoxLineLayerProps> = ({ layer }) => {
     return Object.values(boxLinesData ?? {}).map((boxLine: BoxLineElement) => {
       const elements: React.ReactNode[] = [];
       const cells = boxLine.cells;
+      const context = { grid, useTopology, topology };
+      const retained = drawsRetainedCells(context);
 
       // Build all cell positions with their polygons
       const positions = cells.map((cellId) => {
-        if (useTopology && topology) {
-          const topoCell = topology.cells.get(cellId);
-          if (topoCell) {
-            return {
-              cellId,
-              center: { x: topoCell.center.x, y: topoCell.center.y },
-              polygon: topoCell.boundaryVertices
-                .map(vId => topology.vertices.get(vId))
-                .filter((v): v is TopologyVertex => v !== undefined)
-                .map(v => v.position),
-            };
-          }
+        if (retained) {
+          const cell = retainedCell(cellId, context);
+          if (!topology || !cell) return null;
+          const polygon = getCellPolygon(topology, cell.id);
+          return polygon.length ? { cellId: cell.id, center: cell.center, polygon } : null;
         }
 
         const index = getCellIndexById(cellId, grid);
@@ -143,13 +139,15 @@ export const BoxLineLayer: React.FC<BoxLineLayerProps> = ({ layer }) => {
         | { cellId: string; index: { row: number; col: number }; center: Point; polygon: Point[] }
       )[];
 
+      if (positions.length !== cells.length) return null;
+
       // Draw connections between adjacent cells first (so boxes overlay them)
       for (let i = 0; i < positions.length - 1; i++) {
         const curr = positions[i];
         const next = positions[i + 1];
 
         const isAdjacent = (() => {
-          if (useTopology && topology) {
+          if (retained && topology) {
             const currCell = topology.cells.get(curr.cellId);
             return currCell?.adjacentCells.includes(next.cellId) ?? false;
           }

@@ -46,6 +46,7 @@ export interface NpgenEngineResult {
   problem: number[];
   solution: number[];
   blockLabels: number[];
+  /** Extra groups only. The primary block is always separate. */
   groupLabels: number[];
   difficulty: number;
   answerKind: NpgenAnswerKind;
@@ -67,6 +68,7 @@ export interface NpgenXmlPuzzle {
   problem: number[];
   solution: number[];
   blockLabels: number[];
+  /** Extra groups only. The primary block is always separate. */
   groupLabels: number[];
   groupCount: number;
   initialSeed: number[];

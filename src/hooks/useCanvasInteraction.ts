@@ -268,13 +268,15 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom, onTextCli
       'special-boxline': () => handleBoxLineTool(point, false, true, false),
       'line': () => {
         const allowedDirections = toolSettings.lineDirections || ['orthogonal'];
-        if (allowedDirections.includes('straight')) {
+        if (allowedDirections.includes('freehand') && store.getState().currentSchemaId === 'paint') {
+          handleLineTool(point, false, isRightClick, isShiftKey, true);
+        } else if (allowedDirections.includes('straight')) {
           handleStraightLineEnd(point, isRightClick, isShiftKey);
         }
       },
     };
     toolUpHandlers[category]?.();
-  }, [handleSpecialTool, handleCageTool, handleBoxLineTool, handleStraightLineEnd, toolSettings.lineDirections]);
+  }, [handleSpecialTool, handleCageTool, handleBoxLineTool, handleStraightLineEnd, handleLineTool, store, toolSettings.lineDirections]);
 
   // Grid dispatch maps
   type GridDownDispatcher = (point: Point, isRightClick: boolean, isShiftKey: boolean) => void;
@@ -463,16 +465,15 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom, onTextCli
     (e: React.MouseEvent) => {
       const point = getMousePosition(e);
       const ctx = buildContext();
-      const event = {
-        type: 'MOUSE_UP' as const,
-        point,
-      };
+      const cancelled = e.type === 'pointercancel' && store.getState().currentSchemaId === 'paint' &&
+        toolSettings.lineDirections?.includes('freehand') && ctx.currentTool.startsWith('line');
+      const event = cancelled ? { type: 'CANCEL' as const } : { type: 'MOUSE_UP' as const, point };
 
       const result = transition(machineState.current, event, ctx);
       machineState.current = result.state;
       executeActions(result.actions);
     },
-    [getMousePosition, buildContext, executeActions]
+    [getMousePosition, buildContext, executeActions, store, toolSettings.lineDirections]
   );
 
   // Context menu handler
