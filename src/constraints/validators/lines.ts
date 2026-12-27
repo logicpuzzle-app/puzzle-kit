@@ -1,3 +1,5 @@
+import { circleClues } from '../helpers/circlePaths';
+import { onlyLoopFields } from '../helpers/roomLoopLayout';
 import { slots } from '../../algorithms/slots.js';
 import { arrowCounts } from '../helpers/arrowCounts';
 import { cellPaths } from '../helpers/cellPaths';
@@ -78,6 +80,21 @@ export const yajilin = checklist(view => {
   const paths = segments(view);
   return rays && unused && paths && { yajilin: { ...rays, paths, unused: view.indices(unused) } };
 });
+
+function circlePaths(pid: 'coffeemilk' | 'mintonette'): Checklist {
+  return checklist(view => {
+    const { problem, answer } = view.ctx.puzzle;
+    if (!onlyLoopFields(answer, ['lines', 'symbols']) || Object.entries(answer.lines).some(([id, line]) =>
+      id !== line.id || line.layer !== 'answer' || line.isFree || line.directed || line.boundaryClue ||
+      line.lineTarget !== 'cell')) return null;
+    const labels = circleClues(pid, view.b, problem);
+    const paths = segments(view, false, true);
+    return labels && paths && { [pid]: { paths, labels: view.pairs(labels) } };
+  });
+}
+
+export const coffeemilk = circlePaths('coffeemilk');
+export const mintonette = circlePaths('mintonette');
 
 export const keywest = checklist(view => {
   const { b, ctx: { puzzle } } = view;

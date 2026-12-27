@@ -119,7 +119,7 @@ function fixture(sample: Sample, pid: string) {
       const black = String(value).startsWith('black');
       problem.numbers[common.id] = { ...common, position: 'center', size: 'medium',
         value: plain ? '?' : String(value).replace(/^black:/, ''), clueShade: black ? 'black' : 'white' };
-    } else if (genre === 'guide-arrow' || genre === 'no-three' || genre === 'tetro-chain-k') {
+    } else if (genre === 'coffee-milk' || genre === 'guide-arrow' || genre === 'no-three' || genre === 'tetro-chain-k') {
       const symbolType = genre === 'guide-arrow'
         ? guideSymbol[value as keyof typeof guideSymbol] : dotSymbol[value as keyof typeof dotSymbol];
       assert(symbolType);
@@ -138,7 +138,7 @@ function fixture(sample: Sample, pid: string) {
         assert(direction && /^\d+$/.test(count));
         problem.numbers[common.id] = { ...number, value: count, direction };
       } else {
-        problem.numbers[common.id] = { ...number, value: value === 'circle' ? '○' : value === 'question' || value === 'sea' || genre === 'shakashaka' && value === 'wall' ? '?' : String(value) };
+        problem.numbers[common.id] = { ...number, value: value === 'circle' ? (genre === 'mintonette' ? '?' : '○') : value === 'question' || value === 'sea' || genre === 'shakashaka' && value === 'wall' ? '?' : String(value) };
       }
     }
   }

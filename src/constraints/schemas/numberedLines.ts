@@ -1,7 +1,7 @@
 import type { ConstraintSchema, InputMode, NumberedLine } from '../types';
 
 interface Preset {
-  pid: NumberedLine;
+  pid: NumberedLine | 'coffeemilk';
   name: string;
   genre: string;
   key: string;
@@ -9,6 +9,10 @@ interface Preset {
 }
 
 export const numberedLines: readonly Preset[] = [
+  { pid: 'coffeemilk', name: 'Coffee Milk', genre: 'coffee-milk', key: 'rule-0401',
+    checks: ['coffeeStraight', 'coffeeNeighbors', 'coffeeGray', 'coffeeBalance'] },
+  { pid: 'mintonette', name: 'Mintonette', genre: 'mintonette', key: 'mintonette',
+    checks: ['mintonCover', 'mintonPair', 'mintonTurns'] },
   { pid: 'litherslink', name: 'Litherslink', genre: 'litherslink', key: 'rule-0413',
     checks: ['litherDegree', 'litherSeparate', 'litherForest', 'litherCounts'] },
   { pid: 'nuriloop', name: 'Nurikabe Loop', genre: 'nurikabe-loop', key: 'rule-0355',
@@ -22,6 +26,7 @@ export const numberedLineById = new Map<string, Preset>(numberedLines.map(p => [
 function schema({ pid, name, checks }: Preset): ConstraintSchema {
   const edge = pid === 'litherslink';
   const islands = pid === 'keywest';
+  const edit: InputMode[] = pid === 'coffeemilk' ? ['circle-unshade', 'circle-shade', 'circle-gray'] : ['number'];
   const play: InputMode[] = islands ? ['line', 'number', 'peke'] : ['line', 'peke'];
   const text = (key: string) => ({
     title: 'constraint.numberedLine.' + key + '.title',
@@ -31,9 +36,9 @@ function schema({ pid, name, checks }: Preset): ConstraintSchema {
     pid, name, nameKey: 'puzzle.' + pid, grid: 'square',
     gridStyle: edge ? 'dots' : 'normal', frameStyle: edge ? 'none' : 'thick',
     lineTarget: edge ? 'edge' : 'cell',
-    inputModes: { edit: ['number', 'clear'], play: [...play, 'clear'] },
+    inputModes: { edit: [...edit, 'clear'], play: [...play, 'clear'] },
     problem: [{ id: pid + '.clues', scope: 'problem', ...text(pid), targets: ['cell'],
-      toolPalette: ['number'], input: { numberedLine: pid } }],
+      toolPalette: edit, ...(pid !== 'coffeemilk' && { input: { numberedLine: pid } }) }],
     answer: [{ id: pid + '.lines', scope: 'answer', ...text(pid + 'Play'),
       targets: islands ? ['edge', 'cell'] : ['edge'], toolPalette: play,
       ...(islands && { input: { numbers: { min: 0, max: 4 }, lockGivens: true } }),

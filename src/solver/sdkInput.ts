@@ -1,3 +1,4 @@
+import { circleClues, hasCirclePaths } from '../constraints/helpers/circlePaths';
 import { tileById } from '../constraints/schemas/tilePuzzles';
 import { tileClues } from '../constraints/helpers/tileClues';
 import { numberedLineById } from '../constraints/schemas/numberedLines';
@@ -487,6 +488,17 @@ export function solverKitUrl(pid: string, grid: GridConfig, input: PuzzleElement
   const problem = mergeDirectionalCluesIntoNumbersForLayer(input);
   const b = lattice({ grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' });
   requireInput(b && b.cells.size === b.w * b.h && b.rows.every(row => row.length === b.w));
+  if (hasCirclePaths(pid)) {
+    const labels = circleClues(pid, b, problem);
+    requireInput(labels);
+    const body = sequence(b.rows.flat().map(id => {
+      const n = labels.get(id);
+      if (n === undefined) return undefined;
+      if (pid === 'coffeemilk') return n === 3 ? '.' : String(n);
+      return n === -1 ? '.' : encodeNumber16(n);
+    }), pid === 'coffeemilk' ? 'a' : 'g');
+    return 'https://puzz.link/p?' + pid + '/' + b.w + '/' + b.h + '/' + body;
+  }
   const tile = tileById.get(pid);
   if (tile) {
     const hints = tileClues(tile.kind, { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' }, b);

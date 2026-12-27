@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 115 presets with a built-in example, editing, answer checks and board files | All 115 use the bundled solver-kit SDK |
+| Standard puzzles | 117 presets with a built-in example, editing, answer checks and board files | All 117 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -205,10 +205,12 @@ It gives the exact size when no cell in the section branches or crosses.
 A question mark only requires a visit. The SDK supplies proposed answers.
 A full answer must also pass the checks on the board that requested it.
 
-### Lines with numbered clues
+### Lines with circles and numbers
 
 | Puzzle | Editor | Player |
 | --- | --- | --- |
+| [Coffee Milk](/rules/?source=presets&rule=rule-0401) | Place white, black and gray circles. | Connect visible circles with straight strokes. Never directly connect black to white, or cross or turn between circles. Each group needs one gray and equal numbers of black and white circles. Gray may stand alone. |
+| [Mintonette](/rules/?source=presets&rule=mintonette) | Enter a turn count or **?** for an open circle. Zero requires a straight path. | Pair circles using all cells exactly once. Do not branch or cross. Count each change of direction between the two endpoints. |
 | [Litherslink](/rules/?source=presets&rule=rule-0413) | Give the number of sides to use, or use **?** for an open count. | Draw on grid edges, including the rim. Use one, three or four lines at every dot. Make at least two separate groups and no cycle. |
 | [Nurikabe Loop](/rules/?source=presets&rule=rule-0355) | Place one size or **?** in each region the loop will leave unused. | Join cell centers to make one loop avoiding all clues. Count the clue itself when measuring the region. |
 | [Key West](/rules/?source=presets&rule=rule-0341) | Give any bridge counts from 0 to 4. Clear a count to leave an island open. | Connect neighboring islands with a single bridge and enter the missing counts. Adjacent counts differ, including across a gap. All islands with bridges form one network. |

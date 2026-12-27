@@ -307,6 +307,7 @@ export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
       symbolSize: 'medium',
     },
   },
+  'circle-gray': entryMark(dotSymbol.gray, 'cell'),
   'circle-shade': {
     tool: 'symbol-circle',
     category: 'symbol',

@@ -1,6 +1,7 @@
 import { AreaMark } from './AreaMark';
 import { Boat } from './PointMarks';
 import { contactClue } from '../../constraints/schemas/coloring';
+import { coffeeTone } from '../../constraints/helpers/circlePaths';
 import { dotTone, guideSymbol } from '../../constraints/helpers/fillMarks';
 import { ContactDot, GuideMark } from './ContactDot';
 import { circleClue } from '../../utils/circleClues';
@@ -96,6 +97,13 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
           </g>);
           return;
         }
+      }
+      if (layer === 'problem' && currentSchemaId === 'coffeemilk' && target.type === 'cell') {
+        const tone = coffeeTone(symbol.symbolType);
+        if (tone) elements.push(<circle key={symbol.id} data-coffee-circle={tone}
+          cx={center.x} cy={center.y} r={cellSize * 0.35} stroke="#171717" strokeWidth={cellSize * .04}
+          fill={tone === 'gray' ? '#b5b5b5' : tone === 'white' ? 'white' : '#171717'} />);
+        return;
       }
       if (shading && contactClue(shading)) {
         const tone = dotTone(shading, symbol.symbolType);
