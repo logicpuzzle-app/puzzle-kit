@@ -6,6 +6,7 @@ pub(super) mod pairs;
 pub(super) mod sight;
 pub(super) mod special;
 pub(super) mod terrain;
+pub(super) mod walk;
 
 use super::*;
 use crate::graph::valid_graph;
