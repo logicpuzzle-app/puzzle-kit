@@ -614,6 +614,16 @@ in this SDK, so the adapter stops before sending a query in that case.
 The adapter checks every returned interior side before revalidating
 the answer on the original board.
 
+## Balloon Box
+
+The Rust checker groups gray cells along sides without borders. Each
+group must fill its bounding rectangle, and every internal side with
+different owners must be outlined. A side can hold both an outline and a
+string. Components of the drawn strings must each join one printed clue
+to one gray cell. The checker counts ties and compares areas, ignoring
+the area of a question mark. With the optional separation rule it also
+checks adjacent non-gray cells on the same string for a direct link.
+
 ## Kouchoku
 
 The checker receives the grid dimensions, the printed marks in row-major

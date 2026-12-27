@@ -1,4 +1,5 @@
 pub(super) mod ants;
+pub(super) mod balloon;
 pub(crate) mod bombs;
 pub(super) mod boxes;
 pub(super) mod loops;

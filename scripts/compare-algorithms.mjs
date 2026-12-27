@@ -387,6 +387,9 @@ export function compareModules(embedded, rebuilt) {
       paths, boxes: [0,4], walls: [3], arrows: [[1,[3,0]],[2,[2,-2]],[5,[0,-1]]],
     } } } });
     check({ validate: { board, rules: { bdwalk: { paths, start:[0], goal:[4], labels:[[0,1],[2,-2],[5,3]], unlimited:!!(mask&1) } } } });
+    check({ validate: { board, rules: { balloon: {
+      paths, gray: [2], labels: [[5,mask&1?1:-1]], borders: [[2,5],[1,2]], separate: !!(mask&2),
+    } } } });
     check({ validate: { board, rules: { pencils: {
       paths, tips: [[1,mask % 4 + 1],[4,4]], labels: [[0,mask % 3 - 1]], borders: [[0,3]],
     } } } });
