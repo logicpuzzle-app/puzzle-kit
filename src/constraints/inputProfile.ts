@@ -73,6 +73,7 @@ export function clueNumbers(s: Selection): NumberSpec | undefined {
   const pid = schema(s)?.pid;
   if (isArrowPuzzle(pid)) return { min: 0, max: pid === 'hebiichigo' ? 5 : 255, marks: ['?'] };
   const line = numberedLineProfile(s);
+  if (line === 'pencils') return { min: 0, max: 4095, marks: ['?'] };
   if (line === 'bdwalk') return { min: 1, max: 4094, marks: [...stops, ...lifts], clueFrame: 'floor' };
   if (line === 'herugolf') return { min: 1, max: 4095, marks: ['?', 'hole', 'water'], clueFrame: 'circle' };
   if (line === 'loopsp') return { min: 0, max: 4095, marks: ['?', ...pipeTypes.map(p => p.mark)], clueFrame: 'circle' };

@@ -1,3 +1,5 @@
+import { pencilClues } from '../helpers/pencilClues';
+import { borders } from '../helpers/lattice';
 import { buildingClues, golfClues } from '../helpers/routeClues';
 import { castleClues, pipeClues } from '../helpers/wallPipes';
 import { directedClues } from '../helpers/directedClues';
@@ -94,6 +96,25 @@ function circlePaths(pid: CirclePath): Checklist {
     return labels && paths && { [pid]: { paths, labels: view.pairs(labels) } };
   });
 }
+
+export const pencils = checklist(view => {
+  const { b, ctx, pairs, indices } = view;
+  const { problem, answer } = ctx.puzzle;
+  if (!onlyLoopFields(answer, ['lines', 'symbols'])) return null;
+  for (const [id, l] of Object.entries(answer.lines)) {
+    if (l.id !== id || l.layer !== 'answer' || l.isFree || l.directed || l.boundaryClue ||
+        l.style !== 'solid' || (l.lineTarget !== 'cell' && l.lineTarget !== 'edge' && l.lineTarget !== 'wall')) return null;
+  }
+  const clues = pencilClues(b, problem, answer);
+  const paths = segments(view);
+  const walls = Object.values(answer.lines).filter(l => l.lineTarget !== 'cell');
+  const sides = borders(ctx, b, problem)?.resolveLines(walls);
+  if (!clues || !paths || !sides || sides.some(s => !s.length)) return null;
+  const outline = sides.flat();
+  if (outline.some(edge => edge.cells.length !== 2)) return null;
+  return { pencils: { paths, tips: pairs(clues.tips), labels: pairs(clues.labels),
+    borders: outline.map(edge => indices(edge.cells)) } };
+});
 
 export const bdwalk = checklist(view => {
   const { problem, answer } = view.ctx.puzzle;
