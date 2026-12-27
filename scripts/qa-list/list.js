@@ -124,6 +124,7 @@
       const top = row.getBoundingClientRect().top - list.getBoundingClientRect().top;
       if (top < 0 || top + row.offsetHeight > list.clientHeight) list.scrollTop += top - list.clientHeight / 3;
     }
+    recheck.mark(get('cases'));
     details();
   }
   function figure(file, label, hint, which = '') {
@@ -306,6 +307,20 @@
         esc(hash) + '</code>').join('') +
       '<div class="actions">' + Object.keys(counts).map(id => link('packs/' + id + '.json', id + ' の検査記録', id + '.json')).join('') + '</div>';
   }
+  const recheck = window.mountQARecheck({
+    items: all.filter(item => item.type !== 'catalog'), anchor, tabTypes,
+    navigate(item) {
+      if (item.type !== mode || !active.includes(item)) {
+        mode = item.type;
+        search.value = '';
+        options();
+      }
+      selected = item;
+      refresh({ replace: true });
+      get('details').scrollIntoView();
+      get('reviewButton')?.focus({ preventScroll: true });
+    },
+  });
   function details() {
     const i = active.indexOf(selected);
     get('details').innerHTML = !selected ? '<p class="empty">検索語や絞り込み条件を変えてください。</p>' :
@@ -313,6 +328,7 @@
       '<div class="footnav">' + (i > 0 ? '<a href="#' + anchor(active[i - 1]) + '">前の項目</a>' : '<span></span>') +
       '<span class="sub">' + (i + 1) + ' / ' + active.length + '</span>' +
       (i < active.length - 1 ? '<a href="#' + anchor(active[i + 1]) + '">次の項目</a>' : '<span></span>') + '</div>';
+    recheck.attach(selected, active);
     document.title = selected ? selected.name + ' | Puzzle Kit QAリスト' : 'Puzzle Kit QAリスト';
   }
   function show(value) {

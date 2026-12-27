@@ -156,8 +156,9 @@ const data = {
   environments: Object.fromEntries(environments), numImages, stages, boardFiles, presets, features,
 };
 put('cases.json', JSON.stringify(data, null, 2));
-put('data.js', 'window.PUZZLE_QA = ' + JSON.stringify(data).replaceAll('<', '\\u003c') + ';\n');
-for (const file of ['index.html', 'list.css', 'list.js']) put(file, readFileSync(join(source, file)));
+put('data.js', 'window.PUZZLE_QA = ' + JSON.stringify(data).replaceAll('<', '\\u003c') + ';\n' +
+  'window.PUZZLE_QA_REPORT = "' + hash(JSON.stringify(fileList)) + '";\n');
+for (const file of ['index.html', 'list.css', 'recheck.js', 'recheck-ui.js', 'list.js']) put(file, readFileSync(join(source, file)));
 writeFileSync(join(output, 'checksums.json'), JSON.stringify(fileList, null, 2), { flag: 'wx' });
 console.log(JSON.stringify({ standard: presets.length, features: features.length, packs: packs?.samples.length,
   dedicated: packs?.workbenches?.length, photos: numImages, revision: kit,

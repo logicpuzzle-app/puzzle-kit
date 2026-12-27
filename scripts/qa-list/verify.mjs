@@ -1,3 +1,4 @@
+import { verifyRecheck } from './verify-recheck.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
@@ -112,6 +113,7 @@ for (const [engine, width, height] of [[chromium, 1440, 960], [webkit, 390, 844]
       }, key);
       assert(ok, key + ' at width ' + width);
     }
+    await verifyRecheck(page, rows);
     assert.deepEqual(failures, []);
     console.log(engine.name(), width, checked.length, 'detail views');
   } finally {

@@ -7,6 +7,8 @@
 <title>Puzzle Kit QAリスト</title>
 <link rel="stylesheet" href="list.css">
 <script defer src="data.js"></script>
+<script defer src="recheck.js"></script>
+<script defer src="recheck-ui.js"></script>
 <script defer src="list.js"></script>
 </head>
 <body>
@@ -17,7 +19,7 @@
     <path d="M5 6h10v10H5zM18 6h10v10H18zM5 19h10v9H5z" fill="#fff"/>
     <path d="m18 23 3.5 3.5L29 18" stroke="#81e6c2" stroke-width="3" fill="none"/>
   </svg><h1>Puzzle Kit <span>QAリスト</span></h1></div>
-  <div class="tools"><span id="version"></span><button id="about">検証範囲</button><a href="cases.json" download>全件 JSON</a></div>
+  <div class="tools"><span id="version"></span><button id="reviews" aria-haspopup="dialog">再確認</button><button id="about">検証範囲</button><a href="cases.json" download>全件 JSON</a></div>
 </header>
 <main>
   <div id="metrics" aria-label="検証結果の概要"></div>
@@ -42,5 +44,36 @@
   <form method="dialog"><strong>検証範囲と再現手順</strong><button>閉じる</button></form>
   <div id="methodBody"></div>
 </dialog>
+<dialog id="manual" aria-labelledby="manualTitle">
+  <form method="dialog"><strong id="manualTitle">手動の再確認</strong><button>閉じる</button></form>
+  <div class="review-body">
+    <p id="reviewSummary"></p>
+    <p class="sub">合格と要修正を再確認済みとして数えます。自動検査の結果は変わりません。閉じる前にJSONを保存すると、同じ一覧で再開できます。</p>
+    <div class="review-tools">
+      <button type="button" id="saveReview">再確認JSONを保存</button>
+      <button type="button" id="loadReview">読み込む</button>
+      <input type="file" id="reviewFile" accept="application/json,.json" hidden>
+    </div>
+    <p role="status" id="reviewMessage"></p>
+    <div class="review-tools"><label for="manualFilter">再確認の判定</label>
+      <select id="manualFilter"></select><span class="sub" id="reviewTotal"></span>
+    </div>
+    <nav id="reviewItems" aria-label="手動の確認項目"></nav>
+  </div>
+</dialog>
+<template id="reviewEditor">
+  <div class="review-editor" id="reviewPanel" hidden>
+    <div class="review-tools"><label for="reviewResult">再確認の判定</label>
+      <select id="reviewResult"></select>
+      <button type="button" id="reviewNext">次の未実施へ</button>
+    </div>
+    <label for="reviewMemo">メモ</label>
+    <textarea id="reviewMemo" rows="2"></textarea>
+    <div class="review-tools">
+      <p class="sub" id="reviewHint"></p>
+      <button type="button" id="reviewList">再確認の一覧・保存</button>
+    </div>
+  </div>
+</template>
 </body>
 </html>

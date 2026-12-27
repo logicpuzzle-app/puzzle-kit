@@ -108,3 +108,34 @@ dialog form strong{margin-right:auto}
 @media print{.tools,#metrics,aside,.footnav,.seg,.actions,.skip,dialog,figure button:after{display:none!important}main,article{padding:0;border:none}.layout{display:block}body{color:black;background:white;font-size:11pt}figure,.tbl tr,details{break-inside:avoid}.grid{grid-template-columns:1fr 1fr!important}.top{padding:6px 0;margin-bottom:10px}}
 
 @media(max-width:365px){#version{font-size:10px}.tools{gap:4px}.tools button,.tools a{font-size:11px;padding:4px 6px}.metric{padding:6px 7px}.metric span{font-size:11px}.metric strong{font-size:15px}}
+/* Keep human observations separate from the displayed test verdict. */
+#manual{width:min(580px,95vw)}
+.review-body{padding:14px 18px}
+.review-tools{display:flex;align-items:center;gap:7px 12px;flex-wrap:wrap;font-size:13px}
+.review-tools select{font-size:14px;min-width:96px;max-width:100%}
+.review-body .review-tools{margin-top:13px}
+#saveReview{background:var(--blue);color:white;border-color:var(--blue)}
+#saveReview:hover{background:#14496b}
+#reviewSummary{display:flex;gap:4px 12px;flex-wrap:wrap;font-weight:600;font-size:13px;margin-bottom:8px}
+#reviewSummary span{white-space:nowrap}
+@media(max-width:490px){#reviewSummary{display:grid;grid-template-columns:repeat(2,1fr)}}
+#reviewMessage{color:var(--green);font-size:13px;margin-top:5px}
+#reviewMessage.bad{color:var(--warn)}
+#reviewItems{margin-top:10px;max-height:min(46vh,470px);overflow:auto;border-block:1px solid var(--line);overscroll-behavior:contain}
+#reviewItems a{display:block;padding:9px 5px;text-decoration:none;border-bottom:1px solid var(--line)}
+#reviewItems small{display:block;color:var(--muted)}
+#reviewItems a:hover{background:var(--light)}
+#reviewItems a:focus-visible{outline-offset:-3px}
+#reviewItems p{white-space:pre-wrap;color:var(--ink);font-size:13px;margin-top:4px}
+#reviewButton{font-size:13px;margin-left:auto;color:var(--blue);font-weight:600}
+#reviewButton[aria-expanded=true]{background:var(--light)}
+#reviewNext{margin-left:auto}
+#reviewNext:disabled{cursor:default;opacity:.55}
+.review-editor{margin:12px 0;padding:12px;background:#f2f6f9;border-left:3px solid var(--blue);font-size:13px}
+.review-editor label,.review-tools label{font-weight:600}
+#reviewMemo{display:block;font:inherit;font-size:15px;margin:4px 0 8px;padding:7px;border:1px solid #8ca8b9;border-radius:5px;resize:vertical;width:100%;color:var(--ink)}
+#reviewPanel .review-tools:first-child{margin-bottom:6px}
+#reviewList{margin-left:auto}
+.review-mark{color:var(--blue);font-weight:600;font-size:11px}
+@media(max-width:580px){.review-body{padding:10px 12px}.review-tools{gap:7px;font-size:12px}.review-tools button{padding:6px 8px}#reviewMemo,.review-tools select{font-size:16px}#reviewNext{margin:0}#reviewButton{margin:0}}
+@media print{#reviewPanel,#reviewButton{display:none!important}}

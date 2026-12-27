@@ -21,6 +21,14 @@ The parent of the output directory must exist. Pick a new name outside `public/`
 - If the same revision is deployed, `KIT_QA_SITE` can be set to the verified HTTPS origin of that installation to add direct links. With the default empty origin the report has no links to a live app.
 - A complete run can include reproducible defects. Inspect **要修正** and the related issues. A failed test harness or missing evidence prevents completion. Review the saved images for legibility and compare the files against the tested deployment separately.
 
+## Record a manual recheck
+
+Use **再確認を記録** on a test to set the verdict or leave a note. The next button follows the current filtered list. **再確認** at the top counts passes and items needing a fix, separately from the automatic results. It opens a list of pending tests, passes, holds, findings or notes across all test types. The catalog only links to tests and never adds a second score.
+
+**Export the recheck JSON before closing, reloading or leaving the page.** These notes stay in memory until you download a file. Check that the download finished. To continue, open the same report and use **再確認 → 読み込む**. Keep this file separate from the evidence and any board inputs. Neither the report nor the original automatic verdicts are edited. The report uses no server or shared storage for these records.
+
+The import identifies the captured cases and attachments by their combined digest. Another run, even on the same commit, is a separate report. Duplicate keys, conflicting entries or invalid data leave existing notes unchanged. To inspect a conflicting file, open the report in a separate tab. An import can add new entries or repeat identical entries.
+
 ## Replay an entry
 
 Select a standard puzzle. Switch between the Japanese Chromium desktop and English WebKit phone views. Each view compares the question, solver output, saved answer, modified answer and both answer-check dialogs. Download the three JSON files and use **Open JSON** in the rule database. Run **Solve** in edit mode for the problem. Use **Check answer** in play mode for the other two files. The additional entry `check.json` records the exact SDK request URL, response metadata, affected mark and diagnostics. Interpret a position within that board only. Recreating IDs from row and column numbers is unsafe.
