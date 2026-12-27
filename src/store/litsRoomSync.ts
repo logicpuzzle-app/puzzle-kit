@@ -54,6 +54,7 @@ export function syncLitsRoomMap(previous: PuzzleStore, patch: Partial<PuzzleStor
   // Repairing a previously unresolved border can now provide a valid partition.
   if (before && before.blocked.size === after.blocked.size && [...before.blocked].every(key => after.blocked.has(key))) return patch;
   const rooms = getLitsRoomsFromBorders(board, after.blocked);
+  if (!rooms) return patch;
   const oldIds = new Set<number>();
   let unchanged = true;
   for (const room of rooms.values()) {

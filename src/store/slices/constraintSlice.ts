@@ -3,6 +3,7 @@
  */
 
 import type { ConstraintSlice, SliceCreator, InputModeType } from './types';
+import { cellSurfacesOnly, outsidePadding } from '../../constraints/inputProfile';
 import { getToolForInputMode, getAutoModeConfig } from '../../constraints/inputModeMapping';
 import { constraintCatalog } from '../../constraints/ConstraintCatalog';
 import { runDataDrivenValidation } from '../../constraints/validators';
@@ -29,7 +30,7 @@ export const createConstraintSlice: SliceCreator<ConstraintSlice> = (set, get) =
       const schema = constraintCatalog.getSchema(schemaId);
       if (schema) {
         const { setGrid } = get();
-        const gridUpdates: Parameters<typeof setGrid>[0] = {};
+        const gridUpdates: Parameters<typeof setGrid>[0] = outsidePadding(schema, get().grid);
         if (schema.gridStyle) {
           gridUpdates.gridStyle = schema.gridStyle;
         }
@@ -126,6 +127,7 @@ export const createConstraintSlice: SliceCreator<ConstraintSlice> = (set, get) =
       const newSettings: Parameters<typeof setToolSettings>[0] = {
         currentTool: toolMapping.tool,
         currentCategory: toolMapping.category,
+        ...(cellSurfacesOnly(currentSchema) && toolMapping.category === 'surface' && { surfaceTarget: 'cell' as const }),
         // Set override symbol type if specified (e.g., 'circle-filled' for black pearl)
         overrideSymbolType: toolMapping.symbolType,
         // Set input constraint for shading modes - only when constraint layer is enabled

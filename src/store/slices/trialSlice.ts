@@ -5,8 +5,7 @@
  * Allows speculative input that can be accepted or rejected.
  */
 
-import type { TrialSlice, SliceCreator } from './types';
-import type { PuzzleElements } from '../../types';
+import type { PuzzleStore, TrialSlice, SliceCreator } from './types';
 
 /**
  * Default trial mode colors (pzprjs-style)
@@ -21,22 +20,18 @@ const DEFAULT_TRIAL_COLORS = [
   '#88FFFF', // Level 6 - Light cyan
 ];
 
-/**
- * Deep clone puzzle elements
- */
-function cloneElements(elements: PuzzleElements): PuzzleElements {
-  return {
-    surfaces: { ...elements.surfaces },
-    ...(elements.vertexSurfaces ? { vertexSurfaces: { ...elements.vertexSurfaces } } : {}),
-    lines: { ...elements.lines },
-    edges: { ...elements.edges },
-    walls: { ...elements.walls },
-    numbers: { ...elements.numbers },
-    symbols: { ...elements.symbols },
-    cages: { ...elements.cages },
-    specials: { ...elements.specials },
-    boxLines: { ...elements.boxLines },
-  };
+function reject(state: PuzzleStore, set: Parameters<SliceCreator<TrialSlice>>[0], all: boolean) {
+  const { trialStack, historyManager, puzzle } = state;
+  if (!trialStack.length) return;
+  const stage = all ? 0 : trialStack.length - 1;
+  historyManager.finishTrial(false, all);
+  set({
+    trialStage: stage, trialStack: trialStack.slice(0, stage),
+    puzzle: { ...puzzle, answer: trialStack[stage] },
+    selectedElements: [], annotationSelection: null,
+    highlightedLineIds: [], drawingLineIds: [],
+    canvas: { ...state.canvas, selection: [], isDrawing: false, isDragging: false },
+  });
 }
 
 export const createTrialSlice: SliceCreator<TrialSlice> = (set, get) => ({
@@ -45,76 +40,22 @@ export const createTrialSlice: SliceCreator<TrialSlice> = (set, get) => ({
   trialColors: DEFAULT_TRIAL_COLORS,
 
   enterTrial: () => {
-    const { puzzle, trialStack, trialStage } = get();
-
-    // Save current answer state to stack
-    const savedState = cloneElements(puzzle.answer);
-
-    set({
-      trialStage: trialStage + 1,
-      trialStack: [...trialStack, savedState],
-    });
+    const { puzzle, trialStack, historyManager } = get();
+    // Retain the complete immutable layer, including optional line groups
+    // and vertex notes. Structural edits project each saved layer separately.
+    historyManager.enterTrial();
+    set({ trialStage: trialStack.length + 1, trialStack: [...trialStack, puzzle.answer] });
   },
 
   acceptTrial: () => {
-    const { trialStage, trialStack } = get();
-
-    if (trialStage === 0) {
-      // Not in trial mode, nothing to accept
-      return;
-    }
-
-    // Remove the top saved state (keep current changes)
-    const newStack = trialStack.slice(0, -1);
-
-    set({
-      trialStage: trialStage - 1,
-      trialStack: newStack,
-    });
+    const { trialStack, historyManager } = get();
+    if (!trialStack.length) return;
+    historyManager.finishTrial(true);
+    set({ trialStage: trialStack.length - 1, trialStack: trialStack.slice(0, -1) });
   },
 
-  rejectTrial: () => {
-    const { trialStage, trialStack, puzzle } = get();
-
-    if (trialStage === 0) {
-      // Not in trial mode, nothing to reject
-      return;
-    }
-
-    // Restore the earliest saved state (reject all trial levels)
-    const restoredState = trialStack[0];
-
-    set({
-      trialStage: 0,
-      trialStack: [],
-      puzzle: {
-        ...puzzle,
-        answer: restoredState,
-      },
-    });
-  },
-
-  rejectCurrentTrial: () => {
-    const { trialStage, trialStack, puzzle } = get();
-
-    if (trialStage === 0) {
-      // Not in trial mode, nothing to reject
-      return;
-    }
-
-    // Restore only the most recent saved state
-    const restoredState = trialStack[trialStack.length - 1];
-    const newStack = trialStack.slice(0, -1);
-
-    set({
-      trialStage: trialStage - 1,
-      trialStack: newStack,
-      puzzle: {
-        ...puzzle,
-        answer: restoredState,
-      },
-    });
-  },
+  rejectTrial: () => reject(get(), set, true),
+  rejectCurrentTrial: () => reject(get(), set, false),
 
   isInTrial: () => {
     return get().trialStage > 0;
