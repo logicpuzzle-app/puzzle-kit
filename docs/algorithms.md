@@ -554,3 +554,26 @@ check uses the submitted pairs, the pillars and the passage to verify
 coverage, orientation, pillow counts, access, connectivity and the 2×2
 restriction. A passage needs at least one cell. A pillar cannot also be
 a bed or a passage. Overlapping pairs are ambiguous and fail validation.
+
+## Slalom
+
+A course contains cell marks in geometric row order for this request.
+The WASM check uses validated incidence to project these marks onto
+path slots. It groups consecutive horizontal or vertical dashes and
+requires one perpendicular, straight crossing per gate. Starting at S,
+it walks the supplied cycle once. Forward and reverse numbering each
+have to hold for the entire cycle in the chosen direction.
+
+The public solver-kit format stores each crossing number on a black
+square at a gate end. WASM adds a closed one-cell frame and assigns
+each numbered gate a distinct arrow post. It processes posts that
+belong to just one gate first. A component with only degree-two posts
+and two ends per gate can be labeled in either direction around the
+cycle. An assignment that loses a label, conflicting orders on one
+gate, or a number outside the external format produces no SDK input.
+
+The temporary posts exist only in the SDK request. No board entities
+are allocated. The adapter translates the returned green items by
+one square and checks coverage of every non-wall interior side.
+It rejects unexpected sides and rechecks a full answer on the original
+course. Puzzle Kit does not choose any of the loop edges.

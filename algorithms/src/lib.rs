@@ -51,6 +51,7 @@ enum Request {
     Block([usize; 4]),
     Inspect(diagnostic::Input),
     Validate(check::Request),
+    SlalomPosts(check::paths::slalom::Course),
     Countdown(check::paths::bombs::Countdown),
     Strokes(strokes::Strokes),
     Arrows(arrows::Request),
@@ -114,6 +115,7 @@ pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
         Request::Strokes(input) => serde_json::to_vec(&input.trace()?),
         Request::Litherslink(request) => serde_json::to_vec(&check::paths::litherslink(request)?),
         Request::Slitherlink(request) => serde_json::to_vec(&check::paths::slitherlink(request)?),
+        Request::SlalomPosts(request) => serde_json::to_vec(&request.posts()?),
         Request::Countdown(request) => serde_json::to_vec(&request.edges()?),
         Request::Validate(request) => serde_json::to_vec(&check::validate(request)?),
         Request::NeighborCounts { adj, occupied } => {

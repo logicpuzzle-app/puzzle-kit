@@ -5,6 +5,7 @@ pub(super) mod numbered;
 pub(super) mod pairs;
 pub(super) mod pencils;
 pub(super) mod sight;
+pub(crate) mod slalom;
 pub(super) mod special;
 pub(super) mod terrain;
 pub(super) mod walk;

@@ -286,6 +286,7 @@ fn duplicates(groups: impl IntoIterator<Item = Cells>, values: &[Option<i64>]) -
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 enum Family {
+    Slalom(paths::slalom::Input),
     Pencils(paths::pencils::Input),
     Shugaku(school::Input),
     Coloring(coloring::Input),
@@ -460,6 +461,7 @@ pub(crate) fn validate(input: Request) -> Option<Report> {
     let mut out = Report::default();
     let r = &mut out;
     match input.rules {
+        Slalom(input) => paths::slalom::evaluate(g, r, input)?,
         Pencils(input) => paths::pencils::evaluate(g, r, input)?,
         Shugaku(input) => school::evaluate(g, r, input)?,
         Coloring(input) => coloring::evaluate(g, r, input)?,

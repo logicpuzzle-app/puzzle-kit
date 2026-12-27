@@ -359,6 +359,9 @@ export function compareModules(embedded, rebuilt) {
       paths, labels: [[1,1],[4,2]], borders: [[0,1],[1,2]],
       checks: ['roomLoopDegree','roomLoopSingle','diagonalTurn','diagonalRooms'],
     } } } });
+    const course = { width:3, height:2, cells:['start', {vertical:1}, null, null, {vertical:1}, 'wall'] };
+    check({ validate: { board, rules: { slalom: { paths, course } } } });
+    check({ slalomPosts: { ...course, cells:['start', {vertical:mask%2+1}, null, {horizontal:null}, 'wall', null] } });
     check({ validate: { board, rules: { bdwalk: { paths, start:[0], goal:[4], labels:[[0,1],[2,-2],[5,3]], unlimited:!!(mask&1) } } } });
     check({ validate: { board, rules: { pencils: {
       paths, tips: [[1,mask % 4 + 1],[4,4]], labels: [[0,mask % 3 - 1]], borders: [[0,3]],
