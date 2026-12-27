@@ -6,6 +6,7 @@ mod digits;
 mod divisions;
 mod entries;
 pub(crate) mod paths;
+mod school;
 mod shade;
 mod shape;
 mod tiles;
@@ -285,6 +286,7 @@ fn duplicates(groups: impl IntoIterator<Item = Cells>, values: &[Option<i64>]) -
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 enum Family {
+    Shugaku(school::Input),
     Coloring(coloring::Input),
     Entries(entries::Input),
     Tiles(tiles::Input),
@@ -457,6 +459,7 @@ pub(crate) fn validate(input: Request) -> Option<Report> {
     let mut out = Report::default();
     let r = &mut out;
     match input.rules {
+        Shugaku(input) => school::evaluate(g, r, input)?,
         Coloring(input) => coloring::evaluate(g, r, input)?,
         Entries(input) => entries::evaluate(g, r, input)?,
         Tiles(input) => tiles::evaluate(g, r, input)?,

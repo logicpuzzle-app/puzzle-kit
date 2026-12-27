@@ -41,6 +41,7 @@ import { terrainProfile, numberedLineProfile, tileProfile, divisionProfile, entr
 import { tileOptions, tileValue } from '../../constraints/helpers/answerTiles';
 import { samePair } from '../../utils/endpointPairs';
 import { markedSegment, vertexMark, vertexTargets } from '../../constraints/helpers/markedVertices';
+import { getLitsBorders, litsBorderKey } from '../../constraints/helpers/litsBorders';
 import { isBlackSurface, lattice } from '../../constraints/helpers/lattice';
 import { findLineByReferences, resolveLinePoints, resolveBoardPoint } from '../../utils/lineReferences';
 import { applyActionToState } from './historySlice';
@@ -418,6 +419,16 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         get().currentSchemaId === null && get().workspaceHexRooms)) return '';
     const id = generateSurfaceId();
     const fullElement: SurfaceElement = { ...element, id };
+    if (get().currentSchemaId === 'shugaku') {
+      if (!isBlackSurface(fullElement)) return '';
+      const answer = get().puzzle.answer;
+      const occupied = Object.values(answer.surfaces).find(s => s.cellId === element.cellId);
+      if (occupied) return occupied.id;
+      const bed = Object.values(answer.lines).find(l => l.from === element.cellId || l.to === element.cellId);
+      const add = createAddSurfaceAction(fullElement);
+      applyClues(bed ? createBatchAction([createRemoveLineAction(bed.id,bed),add], 'Replace futon with passage') : add);
+      return id;
+    }
     if (geometry() && (geometry() !== 'triangle' || element.layer !== 'problem' ||
         !liveCell(element.cellId) || !isBlackSurface(fullElement))) return '';
     if (ruleWorkspace() && get().workspaceEdgeChoice && overlay() !== 'gray' &&
@@ -535,6 +546,28 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
     const state = get();
     const lines = state.puzzle[element.layer].lines;
+    if (state.currentSchemaId === 'shugaku') {
+      const { from, to } = element;
+      if (element.layer !== 'answer' || element.isFree || element.directed || element.boundaryClue ||
+          element.style !== 'solid' || element.lineTarget !== 'cell' || element.fromType !== 'cell' ||
+          element.toType !== 'cell' || from === undefined || to === undefined || from === to ||
+          fixedCell(from) || fixedCell(to)) return '';
+      const ctx = { ...state, referenceMode: state.useTopology ? 'topology' as const : 'grid' as const };
+      const board = lattice(ctx);
+      const side = board && getLitsBorders(ctx,board)?.between.get(litsBorderKey(from,to));
+      if (!side || element.edgeId !== undefined && element.edgeId !== side.id) return '';
+      for (const bed of Object.values(lines)) {
+        if (bed.from === from && bed.to === to) return bed.id;
+        if (bed.from === from || bed.from === to || bed.to === from || bed.to === to) return '';
+      }
+      let id: string;
+      do { id = generateLineIdCompact(); } while (Object.hasOwn(lines, id));
+      const replace = Object.values(state.puzzle.answer.surfaces).filter(s => s.cellId === from || s.cellId === to)
+        .map(s => createRemoveSurfaceAction(s.id,s));
+      const add = createAddLineAction({ ...element, id });
+      applyClues(replace.length ? createBatchAction([...replace, add], 'Place futon') : add);
+      return id;
+    }
     const division = divisionProfile(state.currentSchemaId);
     if (division) {
       // Store one mark per side, even for collinear drags. This keeps

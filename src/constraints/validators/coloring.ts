@@ -1,3 +1,4 @@
+import { cellPaths } from '../helpers/cellPaths';
 import { coloringClues } from '../helpers/coloringClues';
 import { isBlackSurface } from '../helpers/lattice';
 import { partitionRooms } from '../helpers/rooms';
@@ -18,7 +19,7 @@ export const coloring: Checklist = ctx => cellReport(ctx, view => {
   const black = new Set<string>();
   const targets = new Set<string>();
   if (Object.entries(answer).some(([key, contents]) =>
-    key !== 'surfaces' && contents && Object.keys(contents).length)) return null;
+    key !== 'surfaces' && !(key === 'lines' && profile.clue === 'pillars') && contents && Object.keys(contents).length)) return null;
   for (const [id, mark] of Object.entries(answer.surfaces)) {
     if (mark.id !== id || mark.layer !== 'answer' || !b.cells.has(mark.cellId) || targets.has(mark.cellId) ||
         typeof mark.color !== 'string' || (mark.displayMode !== undefined && mark.displayMode !== 'dot' && mark.displayMode !== 'fill'))
@@ -28,6 +29,20 @@ export const coloring: Checklist = ctx => cellReport(ctx, view => {
     else if (mark.displayMode !== 'dot' && !['#a0ffa0', '#ffffff', '#fff', 'white'].includes(mark.color.toLowerCase()))
       return null;
     targets.add(mark.cellId);
+  }
+  if (profile.clue === 'pillars') {
+    if (targets.size !== black.size) return null;
+    const paths = cellPaths(ctx,b);
+    if (!paths) return null;
+    const beds: number[][] = [];
+    // The stroke order carries the pillow. An edge alone is ambiguous.
+    for (const [id, l] of Object.entries(answer.lines)) {
+      if (id !== l.id || l.layer !== 'answer' || l.lineTarget !== 'cell' || l.style !== 'solid' ||
+          l.isFree || l.directed || l.boundaryClue || l.from === undefined || l.to === undefined ||
+          !paths.neighbors.get(l.from)?.has(l.to)) return null;
+      beds.push(indices([l.from, l.to]));
+    }
+    return { shugaku: { black: indices(black), pillars: pairs(hints.labels), beds } };
   }
   for (const id of hints.labels.keys()) {
     if (hints.printedBlack.has(id) || profile.clue === 'island') black.add(id);

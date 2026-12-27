@@ -28,6 +28,7 @@ import type { SurfaceElement, NumberElement, SymbolElement, Point } from '../../
 import type { TopologyVertex } from '../../utils/gridTopology';
 import { ArrowSite } from './ArrowSite';
 import { AntRank } from './AntRank';
+import { Futons } from './Futons';
 import { RouteBends } from './RouteBends';
 import { OverlayLines } from './OverlayLine';
 import { renderSymbol } from './symbols';
@@ -120,8 +121,9 @@ export const SolverLayer: React.FC = () => {
   const lines = useMemo(() => {
     if (!isSolverMode || !solverResult) return null;
     const context = { grid, useTopology, topology };
+    if (currentSchemaId === 'shugaku') return <Futons {...context} answer={solverResult} color={lineColor} />;
     return <OverlayLines elements={solverResult} context={context} color={lineColor} />;
-  }, [isSolverMode, solverResult, grid, topology, useTopology, lineColor]);
+  }, [isSolverMode, solverResult, grid, topology, useTopology, lineColor, currentSchemaId]);
 
   // Render symbols
   const symbols = useMemo(() => {

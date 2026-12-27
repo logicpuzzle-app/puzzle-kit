@@ -66,7 +66,7 @@ export function clueKeypad(s: Selection) {
   if (tileProfile(s)) return tileProfile(s) !== 'slant';
   if (isArrowPuzzle(schema(s)?.pid) || numberedLineProfile(s) || entryProfile(s) === 'abc' || entryProfile(s) === 'signs' || entryProfile(s) === 'directions' || divisionProfile(s) || hasRoomCount(roomLoopProfile(s)) || terrainNumbers(terrainProfile(s))) return true;
   const clue = fillProfile(s)?.clue;
-  return countedArrow(clue) || clue === 'letters' || clue === 'dual' || clue === 'positive' || clue === 'tiles';
+  return countedArrow(clue) || clue === 'pillars' || clue === 'letters' || clue === 'dual' || clue === 'positive' || clue === 'tiles';
 }
 
 export function clueNumbers(s: Selection): NumberSpec | undefined {
@@ -96,7 +96,7 @@ export function clueNumbers(s: Selection): NumberSpec | undefined {
   return {
     min, max, marks: ['?'],
     ...(clue === 'island' && { clueFrame: 'black' }),
-    ...((clue === 'circle' || clue === 'positive') && { clueFrame: 'circle' }),
+    ...((clue === 'circle' || clue === 'positive' || clue === 'pillars') && { clueFrame: 'circle' }),
     ...(clue === 'dual' && { clueFrame: 'dual' }),
     ...((clue === 'total' || clue === 'sides' || clue === 'free' || clue === 'arrowShade') && { shadeable: true }),
   };
