@@ -1,3 +1,4 @@
+import { tileValue } from './answerTiles';
 import { circleClue } from '../../utils/circleClues';
 import type { PuzzleElements } from '../../types';
 import { hasRoomCount } from '../schemas/roomLoops';
@@ -58,9 +59,16 @@ export function roomLoopLayout(ctx: LitsContext, clue: RoomLoopClue, b: Lattice)
     labels.set(n.cellId, n.value === '?' || clue === 'pass' && n.value === '0' ? -1 : Number(n.value));
   }
   for (const [id, s] of Object.entries(problem.symbols)) {
+    if (id !== s.id || s.layer !== 'problem' || s.pointType !== 'cell' ||
+        !b.cells.has(s.cellId) || labels.has(s.cellId)) return null;
+    if (clue === 'diagonal') {
+      const value = tileValue('diagonal', s);
+      if (value === undefined) return null;
+      labels.set(s.cellId,value);
+      continue;
+    }
     const tone = circleClue(s.symbolType);
-    if (clue !== 'symbols' || id !== s.id || s.layer !== 'problem' || s.pointType !== 'cell' ||
-        !b.cells.has(s.cellId) || labels.has(s.cellId) || !tone) return null;
+    if (clue !== 'symbols' || !tone) return null;
     labels.set(s.cellId, tone === 'white' ? 1 : 2);
   }
   const unused = new Set<string>();
@@ -69,7 +77,7 @@ export function roomLoopLayout(ctx: LitsContext, clue: RoomLoopClue, b: Lattice)
         !b.cells.has(s.cellId) || unused.has(s.cellId)) return null;
     unused.add(s.cellId);
   }
-  return { labels, unused, sides };
+  return { labels, unused, sides, roomOf };
 }
 
 export function loopAnswer(answer: PuzzleElements, shaded: boolean, b: Lattice, edgeNotes = false) {
