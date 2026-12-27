@@ -42,6 +42,8 @@ import { toPenpaDirection } from '../../../utils/directionalClue';
 import { entryMax } from '../../../constraints/helpers/entryClues';
 import { eraseFloor, lifts, stopClue, stops, toggleStop } from '../../../constraints/helpers/floorMarks';
 import { eraseMirrorDigit, mirrorClue, mirrorTypes, setMirror } from '../../../constraints/helpers/reflectClues';
+import { eraseGateDigit, gateClue, gateMarks, markGate } from '../../../constraints/helpers/gateMarks';
+import { SlalomMark } from '../../canvas/SlalomMark';
 import { ReflectMark } from '../../canvas/ReflectMark';
 import { inputDomain, nextDigit } from '../../../constraints/helpers/numberDomain';
 import { appendDigit, getMaxDigitsForGrid } from '../../../hooks/keyboardUtils';
@@ -296,7 +298,9 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   const handleBackspace = () => {
     if (!numberSelection || !currentValue) return;
 
-    if (domain?.clueFrame === 'reflect') {
+    if (domain?.clueFrame === 'gate') {
+      updateNumberValue(eraseGateDigit(currentValue));
+    } else if (domain?.clueFrame === 'reflect') {
       updateNumberValue(eraseMirrorDigit(currentValue));
     } else if (domain?.clueFrame === 'floor') {
       updateNumberValue(eraseFloor(currentValue));
@@ -459,6 +463,14 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
           <path d="M2 10H17 M11 4L17 10L11 16 M3 17L17 3" stroke="currentColor" strokeWidth={1.8} fill="none" />
         </svg> : currentSchemaId === 'firefly' ? '○' : '■'}
       </button>}
+    {domain?.clueFrame === 'gate' && gateMarks.map(mark => {
+      const label = t('slalom.' + mark);
+      return <button type="button" key={mark} className="btn-office w-10 justify-center sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
+        aria-label={label} title={label} disabled={isDisabled} aria-pressed={gateClue(currentValue)?.mark === mark}
+        onClick={() => updateNumberValue(markGate(currentValue, mark))}>
+        <svg aria-hidden="true" viewBox="-50 -50 100 100" height={19} width={19}><SlalomMark mark={mark} /></svg>
+      </button>;
+    })}
     {domain?.clueFrame === 'reflect' && mirrorTypes.map(mark => {
       const label = t('mirror.' + mark);
       return <button type="button" key={mark} className="btn-office w-10 justify-center sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"

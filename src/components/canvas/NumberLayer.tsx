@@ -28,6 +28,8 @@ import { compassCounts } from '../../constraints/helpers/compassClues';
 import { entryProfile, numberedLineProfile, roomLoopProfile, terrainProfile, divisionProfile, clueNumbers, usesRingClues } from '../../constraints/inputProfile';
 import { lattice } from '../../constraints/helpers/lattice';
 import { isWritten, type WrittenReading } from '../../constraints/helpers/writtenClues';
+import { gateClue } from '../../constraints/helpers/gateMarks';
+import { SlalomMark } from './SlalomMark';
 import { mirrorClue } from '../../constraints/helpers/reflectClues';
 import { CellSign } from './RoomSignIcon';
 import { ReflectMark } from './ReflectMark';
@@ -325,6 +327,15 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
             stroke="#474747" strokeLinejoin="round" strokeWidth={4.5} fill="none" />);
           return;
         }
+      }
+      if (spec?.clueFrame === 'gate') {
+        const hint = gateClue(num.value);
+        if (!hint) return;
+        elements.push(<g key={num.id} data-slalom={num.value} color={textColor(num.cellId, num.color)}
+          transform={'translate(' + center.x + ' ' + center.y + ') scale(' + cellSize / 100 + ')'}>
+          <SlalomMark {...hint} />
+        </g>);
+        return;
       }
       if (spec?.clueFrame === 'reflect') {
         const hint = mirrorClue(num.value);
