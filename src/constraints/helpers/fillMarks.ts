@@ -11,6 +11,12 @@ export const validCountDirection = (direction: number | undefined, value: string
   direction === undefined || direction === 0 ? value === '?' : [1, 2, 3, 4].includes(direction);
 
 export const dotSymbol = { circle: 'circle', white: 'circle', gray: 'circle-gray', black: 'circle-filled' } as const;
+export const mazeSymbol = {
+  start: 'text-clue:S', goal: 'text-clue:G', circle: 'circle', triangle: 'triangle', both: 'text-clue:SG',
+} as const;
+const mazeMarks: readonly string[] = [mazeSymbol.start, mazeSymbol.goal, mazeSymbol.circle, mazeSymbol.triangle, mazeSymbol.both];
+/** S, G, circle and triangle have SDK codes 1–4. Shared S/G is local only. */
+export const mazeCode = (symbol: string) => mazeMarks.indexOf(symbol) + 1;
 export const guideSymbol = {
   star: 'text-clue:★', question: 'text-clue:?', up: 'text-clue:↑', down: 'text-clue:↓',
   left: 'text-clue:←', right: 'text-clue:→',

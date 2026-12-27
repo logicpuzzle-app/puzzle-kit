@@ -62,7 +62,7 @@ const placementMarks = new Map([
   ['starbattle', 'filledCircle'], ['isowatari', 'block'], ['aquarium', 'fill'],
   ['snake', 'block'], ['coral', 'block'], ['cts', 'block'], ['tents', 'triangle'],
   ['nothree', 'block'], ['tetrochaink', 'fill'], ['tetrochain', 'block'],
-  ['yajikazu', 'block'], ['guidearrow', 'fill'],
+  ['yajikazu', 'block'], ['guidearrow', 'fill'], ['nurimaze', 'fill'],
 ]);
 const pathPids = new Set(['timebomb', 'coffeemilk', 'mintonette', 'keywest', 'nuriloop', 'mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
 
@@ -212,6 +212,12 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
     }
     if (clue === 'snake' && circles.has(cellId)) {
       requireAnswer(type === 'shade');
+      return;
+    }
+    if (clue === 'maze' && circles.has(cellId)) {
+      // solver-kit reports these fixed white marks too. Count them for
+      // coverage without inserting an answer dot over the printed clue.
+      requireAnswer(type === 'white' || type === 'checkWhite');
       return;
     }
     if (tones?.has(cellId)) {
@@ -376,6 +382,7 @@ function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, di
       x <= 2 * board.width && y <= 2 * board.height);
     const r = Math.floor(y / 2) - offset, c = Math.floor(x / 2) - offset;
     const kind = typeof item === 'string' ? item : item.kind;
+    if (pid === 'nurimaze') requireAnswer(item === 'fill' || item === 'dot');
     if (bareRooms || pid === 'cts') requireAnswer(item === 'block' || item === 'dot');
     if (tiles) {
       requireAnswer(x % 2 && y % 2 && typeof item === 'string');
@@ -615,7 +622,7 @@ export function solverKitResult(pid: string, grid: GridConfig, problem: PuzzleEl
   const loop = roomLoopById.get(pid);
   if (loop) requireAnswer(result.kind === loop.sdkKind);
   if (pid === 'cts') requireAnswer(result.kind === 'cross_the_streams');
-  if (pid === 'dbchoco' || pid === 'sendai' || pid === 'lapaz' || pid === 'tontonbeya' || pid === 'narrowfence' || terrainById.has(pid) || tileById.has(pid) || numberedLineById.has(pid)) requireAnswer(result.kind === pid);
+  if (pid === 'nurimaze' || pid === 'dbchoco' || pid === 'sendai' || pid === 'lapaz' || pid === 'tontonbeya' || pid === 'narrowfence' || terrainById.has(pid) || tileById.has(pid) || numberedLineById.has(pid)) requireAnswer(result.kind === pid);
   if (coloringById.get(pid)?.clue === 'bareRooms')
     requireAnswer(result.kind === (pid === 'invlitso' ? 'inverse_litso' : pid));
   if (result.solutions === '0') return { success: false, status: 'unsolvable', solutionCount: 0, time };

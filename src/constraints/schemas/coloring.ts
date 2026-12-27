@@ -20,6 +20,8 @@ export const colorings: readonly Coloring[] = [
     clue: 'majority', min: 0, checks: ['fillSome', 'fillFour', 'fillCornerNetwork', 'fillDifferentTouch', 'fillChainTone'] },
   { pid: 'tetrochain', name: 'Tetrochain Y', genre: 'tetro-chain-y', key: 'rule-0504',
     clue: 'arrowWhite', min: 0, max: 255, checks: ['fillSome', 'fillFour', 'fillCornerNetwork', 'fillDifferentTouch', 'fillArrowWhite'] },
+  { pid: 'nurimaze', name: 'Nurimaze', genre: 'nuri-maze', key: 'rule-0016',
+    clue: 'maze', min: 0, checks: ['fillGiveWhite', 'fillRoomColor', 'fillDarkSquare', 'fillLightSquare', 'fillWhite', 'fillTree', 'fillMaze'] },
   { pid: 'guidearrow', name: 'Guide Arrow', genre: 'guide-arrow', key: 'rule-0526',
     clue: 'guide', min: 0, checks: ['fillWhite', 'fillSeparate', 'fillTree', 'fillGuide'] },
   { pid: 'yajikazu', name: 'Yajisan Kazusan', genre: 'yajisan-kazusan', key: 'rule-0035',
@@ -102,13 +104,13 @@ export const coloringById = new Map(colorings.map(p => [p.pid, p]));
 export const coloringChecks = Array.from(new Set(colorings.flatMap(p => p.checks)));
 
 export const hasFillRooms = (clue: FillClue) =>
-  clue === 'total' || clue === 'sides' || clue === 'tiles' || clue === 'bareRooms' || clue === 'stars' || clue === 'water';
+  clue === 'maze' || clue === 'total' || clue === 'sides' || clue === 'tiles' || clue === 'bareRooms' || clue === 'stars' || clue === 'water';
 
 export const fillPlacement = (clue?: FillClue) =>
   clue === 'stars' ? 'star' : clue === 'camps' ? 'tent' : clue === 'water' ? 'water' : undefined;
 export const fillQuota = (clue?: FillClue) => clue === 'stars' || clue === 'shoals';
 export const circleFill = (clue?: FillClue) => clue === 'dots' || clue === 'shoals' || clue === 'snake';
-export const symbolFill = (clue?: FillClue) => circleFill(clue) || clue === 'camps';
+export const symbolFill = (clue?: FillClue) => circleFill(clue) || clue === 'camps' || clue === 'maze';
 export const fillOutside = (clue?: FillClue) => clue === 'streams' ? 'stream-runs' as const :
   clue === 'coral' ? 'outside-runs' as const :
   clue === 'snake' || clue === 'water' || clue === 'camps' ? 'line-count' as const : undefined;
@@ -122,12 +124,13 @@ export const fillGivenWhite = (clue?: FillClue) =>
 
 function schema({ pid, name, clue, min, max, checks }: Coloring): ConstraintSchema {
   const rooms = hasFillRooms(clue);
-  const onlyBorders = rooms && !numberFill(clue);
+  const onlyBorders = rooms && !numberFill(clue) && clue !== 'maze';
   const outside = fillOutside(clue);
   const dots = circleFill(clue);
   const vertex = clue === 'vertex';
   const edit: InputMode[] = clue === 'contact' ? ['point-circle', 'clear'] :
     clue === 'majority' ? ['point-black', 'point-gray', 'point-white', 'clear'] :
+    clue === 'maze' ? ['border', 'maze-start', 'maze-goal', 'maze-circle', 'maze-triangle', 'maze-both', 'clear'] :
     clue === 'guide' ? ['guide-star', 'guide-up', 'guide-down', 'guide-left', 'guide-right', 'guide-question', 'clear'] :
     countedArrow(clue) ? ['auto', 'direc', 'number', 'clear'] :
     clue === 'coral' || clue === 'streams' ? ['clear'] : clue === 'camps' ? ['tree-clue', 'clear'] :
@@ -143,7 +146,8 @@ function schema({ pid, name, clue, min, max, checks }: Coloring): ConstraintSche
     id: pid + '.clues', scope: 'problem', input: { ...(onlyBorders && { rooms: 'grid' }), ...(outside && { outside }), fill: { clue, min, ...(max !== undefined && { max }) } },
     title: 'constraint.fill.' + clue + '.title', description: 'constraint.fill.' + clue + '.description',
     targets: contactClue(clue) ? ['cell', 'edge', 'vertex'] : [onlyBorders ? 'border' : vertex ? 'vertex' : 'cell'],
-    toolPalette: countedArrow(clue) ? ['direc', 'number', 'clear'] : !numberFill(clue) && !vertex ? edit : ['number', 'clear'],
+    toolPalette: clue === 'maze' ? edit.filter(mode => mode !== 'border') :
+      countedArrow(clue) ? ['direc', 'number', 'clear'] : !numberFill(clue) && !vertex ? edit : ['number', 'clear'],
   });
 
   return {
