@@ -16,7 +16,14 @@ beforeAll(async () => {
     const { origin: host, pathname } = new URL(route.request().url());
     if (host === origin && pathname === '/') {
       return route.fulfill({ contentType: 'text/html', body:
-        '<script type="module">import {solve} from "/solver-kit/sdk/v1/index.js"; window.solve = solve;</script>' });
+        `<script type="module">
+          import { solve, supportedKind } from '/solver-kit/sdk/v1/index.js';
+          import { KIT_KINDS, cspuzKinds } from '/solver-kit/sdk/kinds.js';
+          // Numberlink has its own backend, outside both exported collections.
+          window.sdkKinds = [...new Set([...KIT_KINDS, ...cspuzKinds.keys(), 'numlin'])];
+          window.supportedKind = supportedKind;
+          window.solve = solve;
+        </script>` });
     }
     if (host !== origin || !/^\/solver-kit\/[\w/-]+\.(?:js|wasm)$/.test(pathname)) {
       errors.push('Unexpected request: ' + pathname);
@@ -35,11 +42,24 @@ afterAll(async () => {
   assert.deepEqual(errors, []);
 }, 60_000);
 
-export function viaSDK(url: string, deadline = 30_000) {
-  return page.evaluate(async ({ input, timeout }) => {
-    const { solve } = window as unknown as {
+export function sdkKinds(urls: string[]) {
+  return page.evaluate(inputs => {
+    const sdk = window as unknown as { sdkKinds: string[]; supportedKind(url:string): string | null };
+    return { expected: sdk.sdkKinds, actual: inputs.map(url => sdk.supportedKind(url)) };
+  }, urls);
+}
+
+export async function viaSDK(url: string, deadline = 30_000) {
+  const { kind, result } = await page.evaluate(async ({ input, timeout }) => {
+    const { solve, supportedKind } = window as unknown as {
+      supportedKind(url: string): string | null;
       solve(text: string, options: { threads: number; signal: AbortSignal }): Promise<KitResult>;
     };
-    return solve(input, { threads: 1, signal: AbortSignal.timeout(timeout) });
+    return {
+      kind: supportedKind(input),
+      result: await solve(input, { threads: 1, signal: AbortSignal.timeout(timeout) }),
+    };
   }, { input: url, timeout: deadline });
+  if (result.status === 'ok') assert.equal(result.kind, kind, 'Unexpected solver-kit result for ' + url);
+  return result;
 }

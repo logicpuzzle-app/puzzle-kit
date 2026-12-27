@@ -6,7 +6,7 @@ import { solverBoard } from '../src/rule-kit/solverBoard';
 import { sdkProviders, solverKitUrl } from '../src/solver/sdkInput';
 import { solverKitResult } from '../src/solver/sdkResult';
 import { customSources, sources, tapaProvider } from './solver-example-sources';
-import { viaSDK } from './solver-kit-browser';
+import { sdkKinds, viaSDK } from './solver-kit-browser';
 
 const examples = constraintCatalog.getPuzzleIds().filter(hasRuleExample);
 it('covers each example and SDK provider exactly once across fixture sources', () => {
@@ -16,6 +16,36 @@ it('covers each example and SDK provider exactly once across fixture sources', (
   assert.deepEqual(new Set(fixtures), sdkProviders);
   assert.deepEqual(new Set(examples), sdkProviders);
   for (const pid of examples) assert.equal(constraintCatalog.getProvider(pid), pid);
+});
+
+function verifyKinds(names: string[], expected: string[], actual: (string | null)[]) {
+  assert.equal(names.length, actual.length);
+  const presets = new Map<string,string>();
+  for (const [i, kind] of actual.entries()) {
+    assert(kind, 'Unsupported solver-kit URL from ' + names[i]);
+    assert(!presets.has(kind), 'Duplicate solver-kit kind ' + kind + ' for ' + presets.get(kind) + ' and ' + names[i]);
+    presets.set(kind,names[i]);
+  }
+  assert.deepEqual(new Set(presets.keys()), new Set(expected), 'Missing or unexpected solver-kit kinds');
+}
+
+it('matches all bundled SDK kinds exactly once using the real preset URLs', async () => {
+  const urls = examples.map(pid => {
+    const { store } = createRuleSession(constraintCatalog.getSchema(pid)!, true);
+    const { grid, problem } = solverBoard(store.getState());
+    return solverKitUrl(pid, grid, problem);
+  });
+  const { expected, actual } = await sdkKinds(urls);
+  verifyKinds(examples, expected, actual);
+  console.log(JSON.stringify({ sdkKinds:expected.length, presetUrls:urls.length }));
+},60_000);
+
+it('reports aliases that collide, unsupported URLs and a new SDK kind with no preset', async () => {
+  const { actual } = await sdkKinds(['masyu/2/2/00','pearl/2/2/00','unknown-preset/']);
+  assert.deepEqual(actual, ['masyu','masyu',null]);
+  assert.throws(() => verifyKinds(['one','two'], ['masyu'], actual.slice(0,2)), /Duplicate.*masyu.*one and two/);
+  assert.throws(() => verifyKinds(['unknown'], [], actual.slice(-1)), /Unsupported.*unknown/);
+  assert.throws(() => verifyKinds(['mashu'], ['masyu','new'], actual.slice(0,1)), /Missing or unexpected/);
 });
 
 it.each(examples)('checks the built-in %s example via solver-kit and the editor', async pid => {
