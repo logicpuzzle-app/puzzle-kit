@@ -1,23 +1,20 @@
-/** Each cell belongs to two straight sections. A loose wall still ends a
- * section even if the two cells can reach each other by a different route. */
-export function* sections<T>(rows: readonly (readonly T[])[], blocked: (a: T, b: T) => boolean) {
-  if (!rows.length || !rows[0].length || rows.some(row => row.length !== rows[0].length))
-    throw Error('Invalid section grid');
-  const columns = rows[0].map((_, c) => rows.map(row => row[c]));
-  for (const line of [...rows, ...columns]) {
-    let start = 0;
-    for (let end = 1; end <= line.length; end++) {
-      if (end < line.length && !blocked(line[end - 1], line[end])) continue;
-      yield line.slice(start, end);
-      start = end;
-    }
-  }
+import { algorithm } from '../../algorithms/runtime.js';
+import { orderedAdjacencies } from '../../rule-kit/rooms.js';
+
+/** Both axes limit each slot, even if a wall has a loose end. */
+export function sampleSectionLimits(h: number, w: number, borders?: readonly number[]) {
+  if (!borders || borders.length !== h * (w - 1) + w * (h - 1)) throw Error('Missing section walls');
+  const limits = algorithm<number[]>({ limits: { h, w, borders } });
+  if (!limits || limits.length !== h * w) throw Error('Invalid section wall');
+  return limits;
 }
 
 export function sectionLimits<T>(rows: readonly (readonly T[])[], blocked: (a: T, b: T) => boolean) {
-  const limits = new Map<T, number>();
-  for (const run of sections(rows, blocked)) {
-    for (const cell of run) limits.set(cell, Math.min(limits.get(cell) ?? run.length, run.length));
-  }
-  return limits;
+  if (!rows.length || !rows[0].length || rows.some(row => row.length !== rows[0].length))
+    throw Error('Invalid section grid');
+  const slots = rows.flat();
+  if (new Set(slots).size !== slots.length) throw Error('Ambiguous section cell');
+  const borders = orderedAdjacencies(rows).map(([a, b]) => Number(blocked(a, b)));
+  const limits = sampleSectionLimits(rows.length, rows[0].length, borders);
+  return new Map(slots.map((key, i) => [key, limits[i]]));
 }
