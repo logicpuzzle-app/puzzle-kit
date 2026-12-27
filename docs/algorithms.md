@@ -614,6 +614,25 @@ in this SDK, so the adapter stops before sending a query in that case.
 The adapter checks every returned interior side before revalidating
 the answer on the original board.
 
+## Lists of pieces
+
+Each entry in `problem.ruleParameters.shapeBank` describes one local
+rectangle, using `#` for occupied cells, `.` for empty cells and `/` between
+rows. Repeated entries represent separate copies. Coordinates inside
+these rectangles have no relationship to cell IDs on the puzzle board.
+The editor trims blank margins on save. Rust rejects malformed, empty
+or disconnected figures and packs each drawing in its supplied orientation
+for solver-kit. The SDK dimensions use one base-36 digit per axis.
+
+For Statue Park, Rust compares the multiset of shapes with the connected
+components of black cells, including printed black circles. It uses the
+same eight orientations for both sets. Touching at a corner is allowed
+only if the remaining white cells stay connected. The SDK omits both
+colors of printed circle. Extra reports there and missing reports at
+other sites invalidate a complete answer. Printed statues or Evolmino
+squares can already satisfy the puzzle. Manual validation accepts that
+case only with the full checklist enabled.
+
 ## Evolmino
 
 Each submitted segment is a directed step between neighboring cells.

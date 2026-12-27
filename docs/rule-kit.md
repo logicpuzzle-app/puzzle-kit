@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 139 presets with a built-in example, editing, answer checks and board files | All 139 use the bundled solver-kit SDK |
+| Standard puzzles | 140 presets with a built-in example, editing, answer checks and board files | All 140 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -50,6 +50,7 @@ mark cells and use **Check Answer** to test your solution.
 | Star and arrows | Guide Arrow |
 | Boxes and counts | [Yajisan-Sokoban](/rules/?source=presets&rule=rule-0490) |
 | Gates in order | [Slalom](/rules/?source=presets&rule=rule-0006) |
+| Piece list | [Statue Park](/rules/?source=presets&rule=rule-0121) |
 | Growing shapes | [Evolmino](/rules/?source=presets&rule=evolmino) |
 | Dots on a loop or road | [Kurarin](/rules/?source=presets&rule=kurarin), [Sansa Road](/rules/?source=presets&rule=sansa-road) |
 | Strings and outlines | [Balloon Box](/rules/?source=presets&rule=balloon-box) |
@@ -116,6 +117,13 @@ The full catalog includes additional variants and numbered examples.
   direction from S works if all numbers agree. The SDK needs a separate
   black post for each numbered gate. A board edge counts as a post.
   Use Check Answer for layouts without enough posts or orders above 255.
+- In **Statue Park**, use **Add piece** to draw a connected statue.
+  **Expand grid** makes more space, up to 35 rows and columns. Select
+  an existing preview to change, duplicate or remove one piece. Each
+  saved change has its own undo step. Players see all copies in the
+  list. Shade each statue once, using rotations and reflections as
+  needed. Black circles are already shaded. White circles stay empty.
+  Keep the statues apart along sides and all white cells connected.
 - In **Evolmino**, drag **Arrow** from cell to cell. Each blue
   arrowhead shows the direction along that side. Retrace a segment to
   erase it. **Block cell** removes any segments that touch that cell.
