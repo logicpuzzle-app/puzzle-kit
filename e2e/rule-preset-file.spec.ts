@@ -199,6 +199,35 @@ async function tap(page: Page, mobile: boolean, at: Position) {
   else await page.mouse.click(p.x, p.y);
 }
 
+test('Slalom turns a gate, erases its number first and keeps its position on reload', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0006');
+  const { board } = (await save(page)).data;
+  const original = board.state.problem.numbers;
+  const [id, clue] = Object.entries(original).find(([, n]) => n.value === 'horizontal/3')!;
+  const [, { center }] = board.topologySettings.topology.cells.find(([c]) => c === clue.cellId)!;
+  await button(page, 'Number').click();
+  await tap(page, isMobile, center);
+  await button(page, 'Vertical gate').click();
+  await expect(page.locator('[data-slalom="vertical/3"]')).toHaveCount(1);
+  if (isMobile) await button(page, 'Backspace').click();
+  else await page.keyboard.press('Backspace');
+  await expect(page.locator('[data-slalom="vertical"]')).toHaveCount(1);
+  if (isMobile) await button(page, '8').click();
+  else await page.keyboard.press('8');
+  const saved = await save(page);
+  expect(saved.data.board.state.problem.numbers).toEqual({ ...original, [id]: { ...clue, value: 'vertical/8' } });
+  await button(page, 'Black square').click();
+  await expect(page.locator('[data-slalom="wall"]')).toHaveCount(4);
+  await expect(button(page, '8')).toBeDisabled();
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(saved.data.board.state);
+  await button(page, 'Back to rules').click();
+  await catalog(page);
+  await open(page, saved.buffer);
+  await expect(page.locator('[data-slalom="vertical/8"]')).toHaveCount(1);
+  expect((await save(page)).data.board.state).toEqual(saved.data.board.state);
+});
+
 test('Reflect Link turns a mirror without losing the length and erases the digits first', async ({ page, isMobile }) => {
   await presetEditor(page, 'rule-0089');
   const { board } = (await save(page)).data;

@@ -16,13 +16,15 @@ function example(pid: string) {
   return solverBoard(store.getState());
 }
 
-it('encodes all 130 native example boards and the SDK aliases', () => {
-  expect(sdkProviders.size).toBe(130);
+it('encodes all 131 native example boards and the SDK aliases', () => {
+  expect(sdkProviders.size).toBe(131);
   const aliases = new Map([['bdwalk', 'bdwalk/m'], ['mashu', 'masyu'], ['lightup', 'akari'], ['hashikake', 'hashi'],
     ['hebiichigo', 'hebi'], ['narrowfence', 'narrow'], ['litherslink', 'lither'], ['canalview', 'canal'], ['minesweeper', 'mines']]);
   for (const pid of sdkProviders) {
     const { grid, problem } = example(pid);
-    const prefix = 'https://puzz.link/p?' + (aliases.get(pid) ?? pid) + '/' + grid.cols + '/' + grid.rows + '/';
+    const frame = pid === 'slalom' ? 2 : 0;
+    const kind = pid === 'slalom' ? 'slalom/d' : aliases.get(pid) ?? pid;
+    const prefix = 'https://puzz.link/p?' + kind + '/' + (grid.cols + frame) + '/' + (grid.rows + frame) + '/';
     expect(solverKitUrl(pid, grid, problem), pid).toContain(prefix);
   }
 });
