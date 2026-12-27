@@ -19,6 +19,28 @@ Kit resolves the offsets against the current grid and allocates fresh
 annotations. IDs never enter the codec. The solver-kit adapter still
 checks regular blocks and supported sizes before encoding the givens.
 
+## Number Place regions
+
+The Rust layout routines consume dimensions and a dense row-major matrix
+of numeric region labels. The matrix must contain n groups of n entries
+on an n×n board (2 to 25). The first horizontal run determines a possible
+block width. Comparing the entire partition with the regular pattern
+detects permuted labels, uneven or shifted blocks and irregular regions.
+The layout returns the first-seen ordinal of each group and, for an
+irregular pattern, the pairs of neighboring slots that require dividers.
+
+- Kit resolves slots against the current board and edges by incidence,
+  retaining the supplied region values. Holes in other number boards
+  keep their places in the dense regular block map.
+- NPGenerator uses the closest factor pair by default, including height 2
+  and width 3 for an implicit 6×6 XML puzzle. Explicit rectangles must
+  have the requested area. The bundled generator is unchanged.
+- SudokuPad omits region numbers only for regular square blocks. A
+  rectangular or irregular pattern uses explicit zero-based regions.
+- The solver-kit adapter checks membership of the resolved rooms.
+  Its Sudoku URL supports 4, 9, 16 and 25 with square blocks, and 6 with
+  height 2 and width 3. Layout analysis never searches for a solution.
+
 ## Responsibilities
 
 - Rust evaluates the built-in checklists, highlights, board connectivity,

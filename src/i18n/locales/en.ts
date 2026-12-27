@@ -3328,5 +3328,6 @@ export const en = {
   'npgen.runSolve': 'Solve / evaluate',
   'npgen.runGenerate': 'Generate',
   'npgen.error.board': 'Use a complete square board with a single valid center digit per clue cell.',
+  'npgen.error.regions': 'Check the block layout. The number of blocks and cells per block must both equal the grid size.',
   'npgen.error.size': 'NPGenerator supports square grids from size 2 to 25.',
 };

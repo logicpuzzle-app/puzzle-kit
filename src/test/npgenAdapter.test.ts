@@ -187,3 +187,60 @@ it('round-trips NPGenerator slots through a board with misleading cell names and
   puzzle.problem.numbers['npgen-p-1'].cellId = 'cell-1-1';
   expect(() => puzzleNumbersToGrid(puzzle, 2, scope)).toThrow();
 });
+
+describe('Number Place matrix membership', () => {
+  it('recognizes a relabelled standard square and keeps raw labels in Kit', () => {
+    const result = rectangularResult();
+    result.blockLabels = result.blockLabels.map(n => 41 - 7 * n);
+    expect(isStandardNineByNine(result)).toBe(true);
+    expect(detectRectangularBlocks(result)).toEqual({ height: 3, width: 3 });
+    expect(decodeSudokuPadUrl(createSudokuPadUrl(result)).grid.flat().every(cell => cell.region === undefined)).toBe(true);
+    const state = npgenResultToPuzzleState(result);
+    const given = Object.values(state.problem.numbers).find(n => n.value === '1')!;
+    expect(state.problem.roomMap?.[given.cellId]).toBe(result.blockLabels[0]);
+  });
+
+  it('rejects absent, partial, repeated, fractional, off-size and unsafe region data', () => {
+    const result = rectangularResult();
+    const labels = result.blockLabels;
+    for (const blockLabels of [[], labels.slice(0, 80), [...labels, 1], Array(81).fill(1),
+      [5, ...labels.slice(1)], [NaN, ...labels.slice(1)], labels.map(n => n + 0.1),
+      labels.map(n => n === 1 ? Number.MAX_SAFE_INTEGER + 1 : n)]) {
+      const broken = { ...result, blockLabels };
+      expect(isStandardNineByNine(broken)).toBe(false);
+      expect(detectRectangularBlocks(broken)).toBeNull();
+      expect(() => npgenResultToPuzzleState(broken)).toThrow('block label grid');
+      expect(getSudokuPadExportDisabledReasons(broken)).toEqual(['regions']);
+      expect(() => createSudokuPadUrl(broken)).toThrow();
+    }
+    expect(() => npgenResultToPuzzleState({ ...result, problem: result.problem.slice(1) })).toThrow();
+  });
+
+  it('preserves either 6x6 orientation and first occurrence numbering on export', () => {
+    for (const [width, height] of [[2, 3], [3, 2]]) {
+      const result = rectangularResult(6, width, height);
+      const expected = result.blockLabels.map(n => n - 1);
+      result.blockLabels = result.blockLabels.map(n => 14 - n * 7);
+      expect(detectRectangularBlocks(result)).toEqual({ width, height });
+      expect(decodeSudokuPadUrl(createSudokuPadUrl(result)).grid.flat().map(c => c.region)).toEqual(expected);
+    }
+  });
+
+  it('keeps the exact keys when the same cell identity moves, rejects a missing reference', () => {
+    const store = createPuzzleStore().useStore;
+    expect(store.getState().importPuzzle(JSON.stringify(fixture))).toBe(true);
+    const scope = store.getState();
+    const result = { ...rectangularResult(2, 2, 1), blockLabels: [99, -8, -8, 99] };
+    const topology = scope.topology!;
+    const cells = new Map([...topology.cells].reverse());
+    for (const [id, cell] of cells) cells.set(id, { ...cell, index: [cell.index![0], 1 - cell.index![1]] });
+    const moved = { ...scope, topology: { ...topology, cells } };
+    const state = npgenResultToPuzzleState(result, true, moved);
+    expect(state.problem.numbers['npgen-p-0'].cellId).toBe('cell-0-0');
+    expect(state.problem.roomMap?.['a|b']).toBe(-8);
+    expect(puzzleNumbersToGrid(state, 2, moved)).toEqual(result.problem);
+    expect(Object.values(state.problem.lines)).toHaveLength(4);
+    cells.delete('cell-0-0');
+    expect(() => npgenResultToPuzzleState(result, true, moved)).toThrow();
+  });
+});

@@ -4,6 +4,7 @@ import type {
   PuzzleState,
   RoomMap,
 } from '../types';
+import { inspectSudokuLayout } from '../algorithms/sudoku';
 import type { NpgenEngineResult } from './types';
 
 import type { ResolveContext } from '../utils/pointResolver';
@@ -40,131 +41,34 @@ function numberElement(id: string, cellId: string, value: number, layer: 'proble
   return { id, cellId, value: String(value), size: 'medium', position: 'center', color: '#000000', layer };
 }
 
-function blockBoundaries(size: number, labels: number[], includeLines: boolean,
+function blockBoundaries(labels: number[], walls: [number, number][],
   { keys, board, context }: ReturnType<typeof boardSlots>): { roomMap: RoomMap; lines: Record<string, LineElement> } {
-  const roomMap = Object.fromEntries(keys.map((id, i) => [id, labels[i] ?? 0]));
+  const roomMap = Object.fromEntries(keys.map((id, i) => [id, labels[i]]));
   const lines: Record<string, LineElement> = {};
-  if (!includeLines) return { roomMap, lines };
+  if (!walls.length) return { roomMap, lines };
   const edges = getLitsBorders({ ...context, puzzle: createEmptyState() }, board);
   if (!edges) throw Error('Invalid boundaries');
-  const addBoundary = (a: number, b: number) => {
-    if (labels[a] === labels[b]) return;
+  for (const [a, b] of walls) {
     const edge = edges.between.get(litsBorderKey(keys[a], keys[b]));
     if (!edge) throw Error('Unresolved block boundary');
     const id = 'npgen-border-' + a + '-' + b;
     lines[id] = { id, edgeId: edge.id, from: edge.from, to: edge.to, fromType: 'vertex', toType: 'vertex',
       lineTarget: 'edge', style: 'solid', thickness: 'thick', color: '#000000', layer: 'problem' };
-  };
-  for (let i = 0; i < keys.length; i++) {
-    if (i % size + 1 < size) addBoundary(i, i+1);
-    if (i + size < keys.length) addBoundary(i, i+size);
   }
   return { roomMap, lines };
 }
 
-export function detectRectangularBlocks(
-  result: NpgenEngineResult,
-): { width: number; height: number } | null {
-  const size = Math.sqrt(result.problem.length);
-  if (
-    !Number.isInteger(size) ||
-    result.blockLabels.length !== result.problem.length
-  ) {
-    return null;
-  }
+export function resultLayout(result: NpgenEngineResult) {
+  return inspectSudokuLayout(result.problem.length, result.blockLabels);
+}
 
-  const bounds = new Map<
-    number,
-    {
-      minRow: number;
-      maxRow: number;
-      minCol: number;
-      maxCol: number;
-      count: number;
-    }
-  >();
-  result.blockLabels.forEach((label, index) => {
-    const row = Math.floor(index / size);
-    const col = index % size;
-    const current = bounds.get(label);
-    if (current) {
-      current.minRow = Math.min(current.minRow, row);
-      current.maxRow = Math.max(current.maxRow, row);
-      current.minCol = Math.min(current.minCol, col);
-      current.maxCol = Math.max(current.maxCol, col);
-      current.count++;
-    } else {
-      bounds.set(label, {
-        minRow: row,
-        maxRow: row,
-        minCol: col,
-        maxCol: col,
-        count: 1,
-      });
-    }
-  });
-
-  if (bounds.size !== size) return null;
-
-  let blockWidth: number | null = null;
-  let blockHeight: number | null = null;
-  for (const [label, block] of bounds) {
-    const width = block.maxCol - block.minCol + 1;
-    const height = block.maxRow - block.minRow + 1;
-    if (
-      block.count !== size ||
-      width * height !== block.count ||
-      (blockWidth !== null && width !== blockWidth) ||
-      (blockHeight !== null && height !== blockHeight)
-    ) {
-      return null;
-    }
-    blockWidth ??= width;
-    blockHeight ??= height;
-
-    for (let row = block.minRow; row <= block.maxRow; row++) {
-      for (let col = block.minCol; col <= block.maxCol; col++) {
-        if (result.blockLabels[row * size + col] !== label) return null;
-      }
-    }
-  }
-
-  if (
-    blockWidth === null ||
-    blockHeight === null ||
-    size % blockWidth !== 0 ||
-    size % blockHeight !== 0
-  ) {
-    return null;
-  }
-
-  for (const block of bounds.values()) {
-    if (
-      block.minCol % blockWidth !== 0 ||
-      block.minRow % blockHeight !== 0
-    ) {
-      return null;
-    }
-  }
-
-  return { width: blockWidth, height: blockHeight };
+export function detectRectangularBlocks(result: NpgenEngineResult) {
+  return resultLayout(result)?.blocks ?? null;
 }
 
 export function isStandardNineByNine(result: NpgenEngineResult): boolean {
-  if (
-    result.problem.length !== 81 ||
-    !result.vertical ||
-    !result.horizontal ||
-    result.diagonal ||
-    result.groupLabels.length > 0
-  ) {
-    return false;
-  }
-  return result.blockLabels.every((label, index) => {
-    const row = Math.floor(index / 9);
-    const col = index % 9;
-    return label === Math.floor(row / 3) * 3 + Math.floor(col / 3) + 1;
-  });
+  return result.problem.length === 81 && result.vertical && result.horizontal &&
+    !result.diagonal && !result.groupLabels.length && resultLayout(result)?.implicit === true;
 }
 
 export function npgenResultToPuzzleState(
@@ -172,10 +76,9 @@ export function npgenResultToPuzzleState(
   includeSolution = false,
   scope?: ResolveContext,
 ): PuzzleState {
-  const size = Math.sqrt(result.problem.length);
-  if (!Number.isInteger(size)) {
-    throw new Error('NPGenerator result is not a square grid');
-  }
+  const layout = resultLayout(result);
+  if (!layout) throw Error('NPGenerator result has an invalid block label grid');
+  const { size, walls } = layout;
   const slots = boardSlots(size, scope ?? standalone(size));
   const problemNumbers: Record<string, NumberElement> = {};
   const answerNumbers: Record<string, NumberElement> = {};
@@ -193,13 +96,7 @@ export function npgenResultToPuzzleState(
       );
     }
   });
-  const rectangularBlocks = detectRectangularBlocks(result);
-  const { roomMap, lines } = blockBoundaries(
-    size,
-    result.blockLabels,
-    rectangularBlocks === null,
-    slots,
-  );
+  const { roomMap, lines } = blockBoundaries(result.blockLabels, walls, slots);
   const emptyElements = {
     surfaces: {},
     lines: {},

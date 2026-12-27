@@ -3328,5 +3328,6 @@ export const ja = {
   'npgen.runSolve': '解答・評価を実行',
   'npgen.runGenerate': '生成する',
   'npgen.error.board': '盤面を読み込めません。欠けのない正方形の盤面で、各マスの中央に入る数字を確認してください。',
+  'npgen.error.regions': 'ブロックの配置を確認してください。各ブロックのマス数とブロック数は、盤面の一辺のマス数と同じにします。',
   'npgen.error.size': 'NPGeneratorは2〜25の正方形盤に対応しています。',
 };
