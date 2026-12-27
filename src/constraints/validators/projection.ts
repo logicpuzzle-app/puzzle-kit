@@ -7,6 +7,7 @@ import type { CheckResult, Checklist } from './core';
 export type FireBend = 'ul' | 'ur' | 'dl' | 'dr' | 'ulDr' | 'urDl';
 
 interface Output {
+  arrivals?: [number, number][];
   bends?: [number, FireBend][];
   checks: Record<string, Omit<CheckResult, 'elements'> & { elements?: number[] }>;
   highlights?: number[];
@@ -29,7 +30,7 @@ export function report(request: object, scopeFor: (name: string) => Scope) {
       checks.set(name, { ...status, elements: ids });
     }
   }
-  return { checks, highlights: output.highlights ?? [], bends: output.bends };
+  return { checks, highlights: output.highlights ?? [], bends: output.bends, arrivals: output.arrivals };
 }
 
 export interface View {
@@ -67,6 +68,15 @@ export function cellReport(ctx: LitsContext, project: Project) {
     const result = report({ validate: { board, rules } }, () => scope);
     const highlights = result && scope.resolve(result.highlights);
     if (!result || !highlights) return null;
+    if (result.arrivals) {
+      const arrivals = new Map<string, number>();
+      for (const [slot, rank] of result.arrivals) {
+        const id = scope.resolve([slot])?.[0];
+        if (id === undefined || arrivals.has(id)) return null;
+        arrivals.set(id, rank);
+      }
+      return { checks: result.checks, highlights, arrivals };
+    }
     if (!result.bends) return { checks: result.checks, highlights };
     const bends = new Map<string, FireBend>();
     for (const [slot, bend] of result.bends) {

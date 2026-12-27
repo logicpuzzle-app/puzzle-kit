@@ -241,7 +241,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   };
   // One undo restores the old clue and any answer obscured by a new given.
   // The shared store still permits stacked annotations on free drawing boards.
-  const clueAction = (cellId: string, addition: PuzzleAction, locks: boolean, slot?: 'background' | 'number' | 'target' | 'sight' | 'required' | 'island') => {
+  const clueAction = (cellId: string, addition: PuzzleAction, locks: boolean, slot?: 'background' | 'number' | 'target' | 'sight' | 'required' | 'pathNumber') => {
     const { puzzle: { problem, answer } } = get();
     const changes: PuzzleAction[] = [];
     if (slot !== 'background' && slot !== 'sight') for (const n of Object.values(problem.numbers)) {
@@ -252,14 +252,14 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       if (allowed.includes(s.symbolType) && atCell(s, cellId))
         changes.push(createRemoveSymbolAction(s.id, s));
     }
-    if (locks && slot !== 'required' && (slot === 'island' || get().workspaceNumbers?.answer || entryProfile(get().currentSchemaId))) for (const n of Object.values(answer.numbers)) {
+    if (locks && slot !== 'required' && (slot === 'pathNumber' || get().workspaceNumbers?.answer || entryProfile(get().currentSchemaId))) for (const n of Object.values(answer.numbers)) {
       // Adding a circle excludes black, but a digit may occupy the same cell as its clue.
       if (usesWhiteDigits(get().workspaceCount) && n.value !== '0') continue;
       if (n.cellId === cellId && n.position === 'center') changes.push(createRemoveNumberAction(n.id, n));
     }
-    // A newly printed Key West count replaces the answer digit but the
-    // island itself still exists, so keep all of its incident bridges.
-    if (locks && slot !== 'island' && !linesFromNumbers()) for (const line of Object.values(answer.lines)) {
+    // A printed island count or ant rank replaces the answer digit.
+    // The cell can still be an endpoint of a path.
+    if (locks && slot !== 'pathNumber' && !linesFromNumbers()) for (const line of Object.values(answer.lines)) {
       if (line.isFree || line.lineTarget !== 'cell') continue;
       const ends = resolveLinePoints(line, get());
       if (ends?.some(p => p.type === 'cell' && p.id === cellId)) changes.push(createRemoveLineAction(line.id, line));
@@ -328,10 +328,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   };
   const fixedNumber = (id: string) => {
     const { currentSchemaId, puzzle } = get();
-    const directions = entryProfile(currentSchemaId) === 'directions';
+    const writableQuestion = entryProfile(currentSchemaId) === 'directions' || numberedLineProfile(currentSchemaId) === 'armyants';
     return fixedCell(id, true) || (locksGivens(currentSchemaId) &&
       Object.values(puzzle.problem.numbers).some(n => n.cellId === id && n.position === 'center' &&
-        !(directions && n.value === '?')));
+        !(writableQuestion && n.value === '?')));
   };
 
   return {
@@ -922,9 +922,15 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return id;
     }
     if (division) return placeDivision(fullElement, createAddNumberAction(fullElement)) ? id : '';
+    if (numbered === 'armyants') {
+      const action = createAddNumberAction(fullElement);
+      if (layer === 'problem') placeClue(element.cellId, action, element.value !== '?', 'pathNumber');
+      else entryAnswer(element.cellId, action);
+      return id;
+    }
     if (numbered === 'keywest') {
       const action = createAddNumberAction(fullElement);
-      if (layer === 'problem') placeClue(element.cellId, action, true, 'island');
+      if (layer === 'problem') placeClue(element.cellId, action, true, 'pathNumber');
       else entryAnswer(element.cellId, action);
       return id;
     }
@@ -1079,10 +1085,12 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       const appearanceChanged = updatedElement.color !== element.color || updatedElement.size !== element.size ||
         updatedElement.clueShade !== element.clueShade || updatedElement.direction !== element.direction;
       if (element.value === value && !appearanceChanged) return;
-      if (layer === 'problem' && entryProfile(state.currentSchemaId) === 'directions') {
-        // A question is editable in play. Turning it into a printed
-        // direction or goal must remove the previous answer atomically.
-        placeClue(element.cellId, createAddNumberAction(updatedElement), value !== '?');
+      if (layer === 'problem' && (entryProfile(state.currentSchemaId) === 'directions' ||
+          numberedLineProfile(state.currentSchemaId) === 'armyants')) {
+        // A question is editable in play. Changing it to a fixed
+        // clue must remove the previous answer atomically.
+        placeClue(element.cellId, createAddNumberAction(updatedElement), value !== '?',
+          numberedLineProfile(state.currentSchemaId) === 'armyants' ? 'pathNumber' : undefined);
         return;
       }
       if (division) {

@@ -9,6 +9,8 @@ interface Preset {
 }
 
 export const numberedLines: readonly Preset[] = [
+  { pid: 'armyants', name: 'Army Ants', genre: 'army-ants', key: 'rule-0163',
+    checks: ['antPaths', 'antWalls', 'antLabels', 'antMissing', 'antRanks', 'antOrder'] },
   { pid: 'timebomb', name: 'Time Bomb', genre: 'time-bomb', key: 'rule-0281',
     checks: ['bombPaths', 'bombSteps', 'bombContact', 'bombRocks'] },
   { pid: 'coffeemilk', name: 'Coffee Milk', genre: 'coffee-milk', key: 'rule-0401',
@@ -28,8 +30,9 @@ export const numberedLineById = new Map<string, Preset>(numberedLines.map(p => [
 function schema({ pid, name, checks }: Preset): ConstraintSchema {
   const edge = pid === 'litherslink';
   const islands = pid === 'keywest';
-  const edit: InputMode[] = pid === 'coffeemilk' ? ['circle-unshade', 'circle-shade', 'circle-gray'] : ['number'];
-  const play: InputMode[] = islands ? ['line', 'number', 'peke'] : ['line', 'peke'];
+  const ants = pid === 'armyants';
+  const edit: InputMode[] = ants ? ['border', 'number'] : pid === 'coffeemilk' ? ['circle-unshade', 'circle-shade', 'circle-gray'] : ['number'];
+  const play: InputMode[] = islands || ants ? ['line', 'number', 'peke'] : ['line', 'peke'];
   const text = (key: string) => ({
     title: 'constraint.numberedLine.' + key + '.title',
     description: 'constraint.numberedLine.' + key + '.description',
@@ -39,10 +42,11 @@ function schema({ pid, name, checks }: Preset): ConstraintSchema {
     gridStyle: edge ? 'dots' : 'normal', frameStyle: edge ? 'none' : 'thick',
     lineTarget: edge ? 'edge' : 'cell',
     inputModes: { edit: [...edit, 'clear'], play: [...play, 'clear'] },
-    problem: [{ id: pid + '.clues', scope: 'problem', ...text(pid), targets: ['cell'],
-      toolPalette: edit, ...(pid !== 'coffeemilk' && { input: { numberedLine: pid } }) }],
+    problem: [{ id: pid + '.clues', scope: 'problem', ...text(pid), targets: ants ? ['cell', 'border'] : ['cell'],
+      toolPalette: edit, ...(pid !== 'coffeemilk' && { input: { numberedLine: pid, ...(ants && { rooms: 'grid' as const }) } }) }],
     answer: [{ id: pid + '.lines', scope: 'answer', ...text(pid + 'Play'),
-      targets: islands ? ['edge', 'cell'] : ['edge'], toolPalette: play,
+      targets: islands || ants ? ['edge', 'cell'] : ['edge'], toolPalette: play,
+      ...(ants && { input: { numbers: { min: 1, max: 4095 }, lockGivens: true } }),
       ...(islands && { input: { numbers: { min: 0, max: 4 }, lockGivens: true } }),
     }],
     validation: checks.map(check => ({

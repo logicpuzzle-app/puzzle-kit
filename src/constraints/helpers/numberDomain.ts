@@ -47,6 +47,11 @@ function activeRoomSize(board: Board, cellId: string, layer: DataLayerType) {
 
 export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: string | null, position?: NumberPosition) {
   if (!layer) return;
+  if (layer === 'answer' && numberedLineProfile(board.currentSchemaId) === 'armyants') {
+    const fixed = cellId != null && Object.values(board.puzzle.problem.numbers)
+      .some(n => n.cellId === cellId && n.value !== '?');
+    return { min: 1, max: fixed ? 0 : 4095, marks: [] } as NumberDomain;
+  }
   if (layer === 'answer' && numberedLineProfile(board.currentSchemaId) === 'keywest') {
     const fixed = cellId != null && Object.values(board.puzzle.problem.numbers).some(n => n.cellId === cellId);
     return { min: 0, max: fixed ? 0 : 4, marks: [] } as NumberDomain;

@@ -7,7 +7,7 @@ import { terrainById, type TerrainLoop } from '../constraints/schemas/terrainLoo
 import { mirrorCodes } from '../constraints/helpers/reflectClues';
 import { terrainLayout } from '../constraints/helpers/terrainLayout';
 import { roomLoopById, type RoomLoop } from '../constraints/schemas/roomLoops';
-import { roomLoopLayout } from '../constraints/helpers/roomLoopLayout';
+import { loopWalls, roomLoopLayout } from '../constraints/helpers/roomLoopLayout';
 import { divisionById, hasHoles, isPiece, type Division } from '../constraints/schemas/divisions';
 import { divisionLayout } from '../constraints/helpers/divisionLayout';
 import { circleClue } from '../utils/circleClues';
@@ -515,6 +515,10 @@ export function solverKitUrl(pid: string, grid: GridConfig, input: PuzzleElement
       if (pid === 'coffeemilk') return n === 3 ? '.' : String(n);
       return n === -1 ? '.' : encodeNumber16(n);
     }), pid === 'coffeemilk' ? 'a' : 'g');
+    if (pid === 'armyants') {
+      requireInput(loopWalls({ grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' }));
+      return 'https://puzz.link/p?armyants/' + b.w + '/' + b.h + '/' + encodeBordersFromWalls(grid, problem).borderData + body;
+    }
     return 'https://puzz.link/p?' + pid + '/' + b.w + '/' + b.h + '/' + body;
   }
   const tile = tileById.get(pid);
