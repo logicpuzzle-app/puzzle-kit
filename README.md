@@ -42,6 +42,8 @@ See [Publishing the catalog on Firebase Hosting](docs/rule-kit.md#publishing-the
 
 ## Development and QA
 
+Generate the [offline QA list](docs/qa-list.md) with `npm run qa:list -- /path/to/new-qa-directory` to compare standard examples, UI actions and saved results.
+
 Board and reference changes follow the [board ID contract](docs/board-id-contract.md)
 and its [migration inventory](docs/board-id-migration.md).
 
@@ -51,8 +53,23 @@ with [before/after recordings](docs/qa/evidence-touch-webkit-20260906/README.md)
 
 ## Solver Backend
 
-Solver features are bundled in this repo under `puzzle-kit/solver`, so no extra install
-steps are required for solver functionality.
+The [Rust and WebAssembly algorithms](docs/algorithms.md) run standard
+checklists and produce conflict explanations locally.
+Open `/rules/?source=presets` for all 142 standard puzzles, including Creek,
+Stostone, Cross the Streams, Disconnection, Dominion, Light and Shadow, Ripple Effect, Roma, Tontonbeya, Skyscrapers, Doppelblock, Easy as ABC,
+Yajisan-Sokoban, Slalom, Pencils, School Trip, Building Walk, Herugolf, Castle Wall, Loop Special, Coffee Milk, Mintonette, Firefly, Hebi-Ichigo, Army Ants, Time Bomb, Nurimaze, Litherslink, Nurikabe Loop, Key West, Slant, Shakashaka, Slash Pack, Star Battle, Tents, No Three, Tetrochain K and Y, Guide Arrow, Yajisan Kazusan,
+Araf, Fillmat, Four Cells, Five Cells, Heteromino, Square Jam, Double Choco, Sendai-Miyagi, La Paz, Narrowfence, NIKOJI,
+Sashigane, Compass, Tetrominous, Pentominous, Lohkous, Rail Pool, Nanameguri, Country Road, Detour,
+Double Back, Moon or Sun, Nagenawa, All or Nothing, Yajilin (Regions),
+Barns, Energy Walk, Firewalk, Forest Walk, Geradeweg, Ice Walk, Koburin, Morning Walk,
+Reflect Link, Ring-Ring and Water Walk.
+Choose **Play example**, **Editor**, then **Solve**.
+This view uses [solver-kit](https://github.com/logicpuzzle-app/solver-kit)
+even in installations with optional rule packs. The browser loads the SDK
+and its WebAssembly workers on demand from `public/solver-kit/`. No service, Rust
+toolchain or separate solver installation is required. See the
+[supported formats](docs/rule-kit.md#built-in-solver) and
+[third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## NPGenerator WebAssembly
 
@@ -61,6 +78,11 @@ exposes solve/evaluate, pattern generation, symmetric random generation,
 benchmarking, all solver-method and uniqueness switches, difficulty bounds,
 forbidden numbers, sizes 2–25, rectangular/random/custom blocks, diagonal
 constraints, deterministic seeds, and NPGenerator XML import/export.
+An imported file is marked **Not judged** until you run an evaluation.
+XML export preserves the primary block, additional constraint groups, hidden
+digits and initial solution seed. Kit reopens the serialized matrices with
+the bundled WebAssembly reader before downloading. SudokuPad export is
+unavailable when extra constraint groups are present.
 
 The checked-in Wasm artifact is rebuilt from the verified Rust port with:
 

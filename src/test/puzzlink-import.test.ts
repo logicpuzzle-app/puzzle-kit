@@ -1,6 +1,6 @@
 import { gridCellAt } from '../utils/gridReferences';
 import { describe, it, expect } from 'vitest';
-import { parsePuzzlinkUrl } from '../utils/penpaCompat';
+import { generatePuzzlinkUrl, parsePuzzlinkUrl } from '../utils/penpaCompat';
 import { isDirectionalNumber } from '../utils/numberEntries';
 
 describe('Puzz.link Slitherlink import', () => {
@@ -186,4 +186,46 @@ it.each([
   expect(loaded).not.toBeNull();
   const next = gridCellAt(loaded.grid, 1, 0);
   expect(Object.values(loaded.state.problem.numbers).find(n => n.cellId === next)?.value).toBe(value);
+});
+
+describe('puzz.link Sudoku', () => {
+  it.each([
+    ['4/4/g1t', 0, 1, 1],
+    ['4/4/g1h', 1, 3, 1], // complete legacy alphabet
+    ['4/4/1j2', 1, 1, 2], // abbreviated
+    ['9/9/1a2b3', 0, 5, 3],
+    ['9/9/zzz5z', 6, 6, 5],
+    ['9/9/k8g1g7i2i99o2g3h75q19h5g4o83i4i6g4g5k', 8, 3, 5],
+    ['6/6/12.06./', 0, 4, 6],
+    ['16/16/af-10', 0, 2, 16],
+    ['25/25/zv-19', 1, 11, 25],
+  ] as const)('restores givens, including across rows in %s', (data, r, c, value) => {
+    const parsed = parsePuzzlinkUrl('https://puzz.link/p?sudoku/' + data)!;
+    expect(parsed).not.toBeNull();
+    for (const { grid, state } of [parsed, parsePuzzlinkUrl(generatePuzzlinkUrl(parsed.grid, parsed.state, 'sudoku'))!]) {
+      const clues = Object.values(state.problem.numbers);
+      expect(clues.find(n => n.cellId === gridCellAt(grid, r, c))?.value).toBe(String(value));
+      expect(clues).toHaveLength(Object.keys(parsed.state.problem.numbers).length);
+    }
+  });
+
+  it.each(['0/0', '256/4', '2a/2/1', '2/3.5/', 'invalid/2/2/1', '4/4/1v', '4/4/v1',
+    '9/9/9zzzzg', '4/4/13/4', '4/4/125', '16/16/-11', '25/25/-1', '9/9/3?'])(
+    'refuses malformed dimensions or payload %s without returning partial clues', data => {
+      expect(parsePuzzlinkUrl('https://puzz.link/p?sudoku/' + data)).toBeNull();
+    });
+
+  it('rejects ambiguous and unknown given positions on export', () => {
+    const { grid, state } = parsePuzzlinkUrl('https://puzz.link/p?sudoku/4/4/1')!;
+    const given = Object.values(state.problem.numbers)[0];
+    for (const cellId of [given.cellId, given.id, 'cell-5-077', given.cellId + ' ']) {
+      state.problem.numbers.extra = { ...given, cellId, id: 'extra' };
+      expect(() => generatePuzzlinkUrl(grid, state, 'sudoku')).toThrow();
+    }
+    delete state.problem.numbers.extra;
+    for (const value of ['0', '1.0', '2a', '?', '5', '-1', ' 1']) {
+      given.value = value;
+      expect(() => generatePuzzlinkUrl(grid, state, 'sudoku')).toThrow();
+    }
+  });
 });

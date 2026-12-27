@@ -4,7 +4,7 @@ import type { Point } from '../types';
 export interface ToolDispatchHandlers {
   handleSurfaceTool: (point: Point, isRightClick: boolean, isShiftKey: boolean) => void;
   handleSurfaceCycleTool: (point: Point, isRightClick: boolean, colorOverride?: { color?: string; secondaryColor?: string }) => void;
-  handleLineTool: (point: Point, isStart: boolean, isRightClick: boolean, isShiftKey: boolean) => void;
+  handleLineTool: (point: Point, isStart: boolean, isRightClick: boolean, isShiftKey: boolean, ending?: boolean) => void;
   handleEdgeTool: (point: Point, isStart: boolean, isRightClick: boolean, isShiftKey: boolean) => void;
   handleWallTool: (point: Point, isRightClick: boolean, isShiftKey: boolean) => void;
   handleSymbolTool: (point: Point, isRightClick: boolean, isShiftKey: boolean) => void;

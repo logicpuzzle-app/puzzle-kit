@@ -1,3 +1,4 @@
+import { numberedLineProfile, divisionProfile, roomLoopProfile, terrainProfile } from '../../constraints/inputProfile';
 import { useCallback, useEffect, useRef } from 'react';
 import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
 import {
@@ -17,8 +18,7 @@ import {
 import { useGridPointUtils } from '../useGridPointUtils';
 import type { Point, LineTargetType, LineElement, LineDirection } from '../../types';
 import { resolveEdge, resolveVertexClue } from '../../utils/pointResolver';
-import { gridVertexAt } from '../../utils/gridReferences';
-import { getVertexIndexById } from '../../utils/gridUtils';
+import { snapVertices } from '../../utils/gridPath';
 import { generateId } from '../../utils/idGenerator';
 import { getEditableDataLayer } from '../../utils/editPolicy';
 
@@ -64,7 +64,7 @@ export function useLineToolHandler({
 
   const store = usePuzzleStoreApi();
   const startReference = useRef<BoardPointRef | null>(null);
-  const freehand = useRef<{ id: string; position: Point } | null>(null);
+  const freehand = useRef<{ id: string; position: Point; drawn: boolean } | null>(null);
   useEffect(() => { if (drawStartPoint === null) startReference.current = null; }, [drawStartPoint]);
   useEffect(() => { if (currentStrokeId === null) freehand.current = null; }, [currentStrokeId]);
 
@@ -85,8 +85,9 @@ export function useLineToolHandler({
     findLineByReferences(lines, candidate, { grid, useTopology, topology }), [grid, useTopology, topology]);
 
   const scope = currentSchemaId === null && editableLayer ? workspaceBorders?.[editableLayer] : undefined;
-  const interior = scope === 'interior' || (editableLayer === 'problem' && !!toolSettings.boundaryClue);
-  const frameEndpoints = interior || scope === 'all';
+  const interior = currentSchemaId === 'pencils' || currentSchemaId === 'balloon' || scope === 'interior' || !!divisionProfile(currentSchemaId) ||
+    (editableLayer === 'problem' && (currentSchemaId === 'curvedata' || !!roomLoopProfile(currentSchemaId) || terrainProfile(currentSchemaId) === 'barns' || !!toolSettings.boundaryClue));
+  const frameEndpoints = interior || scope === 'all' || numberedLineProfile(currentSchemaId) === 'litherslink';
 
   // Helper to find vertex ID considering topology mode
   const findVertexId = useCallback((point: Point): string | null => {
@@ -150,101 +151,6 @@ export function useLineToolHandler({
     lineFillModeRef.current = null;
   }, []);
 
-  const getVertexPath = useCallback(
-    (startId: string, endId: string, allowedDirections: string[]): string[] | null => {
-      if (grid.gridType && grid.gridType !== 'square') return null;
-      const start = getVertexIndexById(startId, grid);
-      const end = getVertexIndexById(endId, grid);
-      if (!start || !end) return null;
-
-      const allowOrth = allowedDirections.includes('orthogonal');
-      const allowDiag = allowedDirections.includes('diagonal');
-      if (!allowOrth && !allowDiag) return null;
-
-      const { rows, cols, marginTop = 0, marginBottom = 0, marginLeft = 0, marginRight = 0 } = grid;
-      const maxRow = rows + marginTop + marginBottom;
-      const maxCol = cols + marginLeft + marginRight;
-      const totalCols = maxCol + 1;
-
-      const dr = Math.sign(end.row - start.row);
-      const dc = Math.sign(end.col - start.col);
-      const primaryDirs: Array<[number, number]> = [];
-
-      if (allowDiag && dr !== 0 && dc !== 0) {
-        primaryDirs.push([dr, dc]);
-      }
-      if (allowOrth) {
-        const prioritizeHorizontal = Math.abs(end.col - start.col) >= Math.abs(end.row - start.row);
-        if (prioritizeHorizontal) {
-          if (dc !== 0) primaryDirs.push([0, dc]);
-          if (dr !== 0) primaryDirs.push([dr, 0]);
-        } else {
-          if (dr !== 0) primaryDirs.push([dr, 0]);
-          if (dc !== 0) primaryDirs.push([0, dc]);
-        }
-      }
-
-      const baseDirs: Array<[number, number]> = [];
-      if (allowOrth) {
-        baseDirs.push([1, 0], [-1, 0], [0, 1], [0, -1]);
-      }
-      if (allowDiag) {
-        baseDirs.push([1, 1], [1, -1], [-1, 1], [-1, -1]);
-      }
-
-      const toKey = (row: number, col: number) => row * totalCols + col;
-      const preferredKeys = new Set(primaryDirs.map(([r, c]) => `${r},${c}`));
-      const directions = [
-        ...primaryDirs,
-        ...baseDirs.filter(([r, c]) => !preferredKeys.has(`${r},${c}`)),
-      ];
-
-      const startKey = toKey(start.row, start.col);
-      const endKey = toKey(end.row, end.col);
-      const queue: number[] = [startKey];
-      const visited = new Set<number>([startKey]);
-      const parent = new Map<number, number>();
-
-      while (queue.length > 0) {
-        const current = queue.shift();
-        if (current === undefined) break;
-        if (current === endKey) break;
-        const row = Math.floor(current / totalCols);
-        const col = current % totalCols;
-
-        for (const [stepR, stepC] of directions) {
-          const nextRow = row + stepR;
-          const nextCol = col + stepC;
-          if (nextRow < 0 || nextRow > maxRow || nextCol < 0 || nextCol > maxCol) continue;
-          const nextKey = toKey(nextRow, nextCol);
-          if (visited.has(nextKey)) continue;
-          visited.add(nextKey);
-          parent.set(nextKey, current);
-          queue.push(nextKey);
-        }
-      }
-
-      if (!visited.has(endKey)) return null;
-
-      const path: string[] = [];
-      let currentKey = endKey;
-      while (currentKey !== startKey) {
-        const row = Math.floor(currentKey / totalCols);
-        const col = currentKey % totalCols;
-        const id = gridVertexAt(grid, row, col);
-        if (id === undefined) return null;
-        path.push(id);
-        const nextKey = parent.get(currentKey);
-        if (nextKey === undefined) return null;
-        currentKey = nextKey;
-      }
-
-      path.reverse();
-      return path;
-    },
-    [grid]
-  );
-
   // Finalize line selection (call on mouse up/touch end)
   // Also resets addedLineIdsRef for the next drag operation
   // If directed lines were added, automatically create/extend a line group
@@ -258,6 +164,9 @@ export function useLineToolHandler({
     const addedIds = [...new Set(ids)].filter(id => Object.hasOwn(layerData.lines, id));
     if (addedIds.length > 0) {
       setHighlightedLineIds(addedIds);
+      // In Evolmino each side carries its own direction. The complete
+      // arrow is determined by incidence even after separate drags.
+      if (current.currentSchemaId === 'evolmino') return;
       const lineGroups = layerData.lineGroups || {};
 
       // Filter to only directed (arrow) lines that were added
@@ -320,7 +229,7 @@ export function useLineToolHandler({
   }, [editableLayer, store, grid, useTopology, topology, findExistingLine, addLine, removeLine, toolSettings, addDrawingLineId, interior]);
 
   const handleLineTool = useCallback(
-    (point: Point, isStart: boolean, isRightClick: boolean = false, isShiftKey: boolean = false) => {
+    (point: Point, isStart: boolean, isRightClick: boolean = false, isShiftKey: boolean = false, ending = false) => {
       if (!editableLayer) return;
       const allowedGridPoints = toolSettings.lineGridPoints || ['cell'];
       const allowedDirections = toolSettings.lineDirections || ['orthogonal'];
@@ -337,18 +246,21 @@ export function useLineToolHandler({
         if (isStart) {
           // Generate a new stroke ID for this drawing session
           const newStrokeId = 'stroke-' + Date.now() + '-' + generateId('x');
-          freehand.current = { id: newStrokeId, position: point };
+          freehand.current = { id: newStrokeId, position: point, drawn: false };
           setCurrentStrokeId(newStrokeId);
           setDrawStartPoint(null);
           setDrawStartPosition(point);
         } else if (freehand.current) {
-          const { id, position } = freehand.current;
-          // Don't draw if start and end are too close
-          if (pointDistance(point, position) < FREEHAND_MIN_DISTANCE) return;
+          const { id, position, drawn } = freehand.current;
+          // Sample during movement but retain the end of a real stroke.
+          // A tap or a repeat of the final position adds no extra segment.
+          const distance = pointDistance(point, position);
+          if (!Number.isFinite(distance) || distance === 0 ||
+            (!(ending && drawn) && distance < FREEHAND_MIN_DISTANCE)) return;
 
           if (!isShiftKey) {
             // Add freehand line segment with stroke ID
-            addLine({
+            const added = addLine({
               from: 'freehand',
               to: 'freehand',
               style: toolSettings.lineStyle,
@@ -364,9 +276,10 @@ export function useLineToolHandler({
               toY: point.y,
               strokeId: id,
             });
+            if (!added) return;
           }
 
-          freehand.current = { id, position: point };
+          freehand.current = { id, position: point, drawn: drawn || !isShiftKey };
           setDrawStartPosition(point);
         }
         return;
@@ -411,7 +324,7 @@ export function useLineToolHandler({
       if (!editableLayer) return;
       if (isStart) clearDrag();
       const state = store.getState();
-      if (state.currentSchemaId === null && state.workspaceGeometry === 'marked-pairs') return;
+      if (state.currentSchemaId === 'kouchoku' || state.currentSchemaId === null && state.workspaceGeometry === 'marked-pairs') return;
       const resolvedStart = isStart ? null : resolveStart();
       const vertexId = findVertexId(point);
       if (!vertexId) return;
@@ -426,30 +339,15 @@ export function useLineToolHandler({
       if (isStart) {
         rememberPoint(vertex);
       } else if (resolvedStart && !sameBoardPoint(resolvedStart, vertex)) {
-        let target = vertex;
-        let path = getInterpolatedPointPath(resolvedStart, target, effectiveDirections, false);
-        // Grid compatibility snapping is never used for a topology reference.
-        if (!path && !useTopology && effectiveDirections.includes('orthogonal')) {
-          const startIndex = getVertexIndexById(resolvedStart.id, grid);
-          const endIndex = getVertexIndexById(target.id, grid);
-          if (startIndex && endIndex && startIndex.row !== endIndex.row && startIndex.col !== endIndex.col) {
-            const dx = point.x - resolvedStart.position.x, dy = point.y - resolvedStart.position.y;
-            const horizontal = Math.abs(dx) >= Math.abs(dy);
-            const id = gridVertexAt(grid, horizontal ? startIndex.row : endIndex.row, horizontal ? endIndex.col : startIndex.col);
-            if (id === undefined) return;
-            const snapped = { id, type: 'vertex' as const };
-            const snappedPath = getInterpolatedPointPath(resolvedStart, snapped, ['orthogonal'], false);
-            if (snappedPath) { target = snapped; path = snappedPath; }
-          }
-        }
-        if (!path && !useTopology) path = getVertexPath(resolvedStart.id, target.id, effectiveDirections)?.map(id => ({ id, type: 'vertex' as const })) ?? null;
+        const path = getInterpolatedPointPath(resolvedStart, vertex, effectiveDirections, false)
+          ?? (useTopology ? null : snapVertices(grid, resolvedStart, vertex, point, effectiveDirections));
         if (path?.length) drawPath(resolvedStart, path, 'edge', colorToUse, isShiftKey);
-        rememberPoint(target);
+        rememberPoint(path?.at(-1) ?? vertex);
       }
     },
     [
       grid, editableLayer, useTopology, getInterpolatedPointPath, rememberPoint, resolveStart,
-      drawPath, getVertexPath, toolSettings, findVertexId, clearDrag, store,
+      drawPath, toolSettings, findVertexId, clearDrag, store,
     ]
   );
 

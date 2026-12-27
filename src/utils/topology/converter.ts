@@ -7,6 +7,9 @@
 import type { GridConfig } from '../../types';
 import type { GridTopology } from './types';
 
+import { restoreLegacyFloret } from './duals/floretPentagonal';
+import { restoreLegacySnub } from './tilings/snubTrihexagonal';
+
 // Regular tilings
 import {
   squareGridToTopology,
@@ -50,6 +53,16 @@ import { applySculptOperations } from './sculpt';
  * @returns GridTopology
  */
 export function gridConfigToTopology(config: GridConfig): GridTopology {
+  return makeTopology(config, false);
+}
+
+/** Before snapshots were written, saving a board omitted all its vertices.
+ * Recreate that generation of the tiling, including its original numbering. */
+export function restorePreSnapshotTopology(config: GridConfig): GridTopology {
+  return makeTopology(config, true);
+}
+
+function makeTopology(config: GridConfig, legacy: boolean): GridTopology {
   const gridType = config.gridType || 'square';
 
   const baseTopology = (() => {
@@ -88,7 +101,7 @@ export function gridConfigToTopology(config: GridConfig): GridTopology {
         return truncatedTrihexagonalGridToTopology(config);
 
     case 'snub-trihexagonal':
-        return snubTrihexagonalGridToTopology(config);
+        return legacy ? restoreLegacySnub(config) : snubTrihexagonalGridToTopology(config);
 
     case 'elongated-triangular':
         return elongatedTriangularGridToTopology(config);
@@ -115,7 +128,7 @@ export function gridConfigToTopology(config: GridConfig): GridTopology {
         return kisrhombilleGridToTopology(config);
 
     case 'floret-pentagonal':
-        return floretPentagonalGridToTopology(config);
+        return legacy ? restoreLegacyFloret(config) : floretPentagonalGridToTopology(config);
 
     case 'prismatic-pentagonal':
         return prismaticPentagonalGridToTopology(config);

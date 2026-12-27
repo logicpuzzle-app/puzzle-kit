@@ -2,14 +2,12 @@
 
 import init, {
   benchmark,
-  format_npgen_xml,
   generate_puzzle,
   generate_random_puzzle,
-  parse_npgen_xml,
   solve_puzzle,
   type WasmEngineResult,
-  type WasmXmlPuzzle,
 } from '../wasm/npgen/npgen.js';
+import { additionalLabels, readNpgenXml, writeNpgenXml } from './xml';
 import type {
   NpgenAnswerKind,
   NpgenBlockKind,
@@ -17,7 +15,6 @@ import type {
   NpgenOptions,
   NpgenWorkerRequest,
   NpgenWorkerResponse,
-  NpgenXmlPuzzle,
 } from './types';
 import {
   deriveGenerationChunkSeed,
@@ -49,44 +46,23 @@ const symmetries = {
   none: 4,
 } as const;
 
-function engineResult(result: WasmEngineResult): NpgenEngineResult {
+function engineResult(result: WasmEngineResult, kind: NpgenBlockKind): NpgenEngineResult {
   try {
+    const problem = Array.from(result.problem());
+    const blockLabels = Array.from(result.block_labels());
+    const extra = additionalLabels(problem.length, blockLabels, Array.from(result.group_labels()),
+      kind === 'custom' || kind === 'random');
     return {
       pattern: Array.from(result.pattern()),
-      problem: Array.from(result.problem()),
+      problem,
       solution: Array.from(result.solution()),
-      blockLabels: Array.from(result.block_labels()),
-      groupLabels: Array.from(result.group_labels()),
+      blockLabels,
+      groupLabels: extra,
       difficulty: result.difficulty,
       answerKind: answerKinds[result.answer_kind] ?? 'not-judged',
       vertical: result.vertical,
       horizontal: result.horizontal,
       diagonal: result.diagonal,
-      defaultBlock: result.default_block,
-    };
-  } finally {
-    result.free();
-  }
-}
-
-function xmlPuzzle(result: WasmXmlPuzzle): NpgenXmlPuzzle {
-  try {
-    return {
-      size: result.size,
-      pattern: Array.from(result.pattern()),
-      hidden: Array.from(result.hidden()),
-      problem: Array.from(result.problem()),
-      solution: Array.from(result.solution()),
-      blockLabels: Array.from(result.block_labels()),
-      groupLabels: Array.from(result.group_labels()),
-      groupCount: result.group_count,
-      initialSeed: Array.from(result.seed()),
-      difficulty: result.difficulty,
-      vertical: result.vertical,
-      horizontal: result.horizontal,
-      diagonal: result.diagonal,
-      hasHint: result.has_hint,
-      comment: result.comment,
       defaultBlock: result.default_block,
     };
   } finally {
@@ -147,6 +123,7 @@ function generateOnce(
         request.options.forbidden,
         retryLimit,
       ),
+      request.options.blockKind,
     );
   }
   return engineResult(
@@ -171,6 +148,7 @@ function generateOnce(
       request.options.forbidden,
       retryLimit,
     ),
+    request.options.blockKind,
   );
 }
 
@@ -253,6 +231,7 @@ scope.onmessage = async (event: MessageEvent<NpgenWorkerRequest>) => {
           args[11],
           args[12],
         ),
+        request.options.blockKind,
       );
     } else if (request.type === 'generate') {
       result = generateWithProgress(request);
@@ -267,25 +246,9 @@ scope.onmessage = async (event: MessageEvent<NpgenWorkerRequest>) => {
         elapsedMs: performance.now() - started,
       };
     } else if (request.type === 'parse-xml') {
-      result = xmlPuzzle(parse_npgen_xml(request.xml));
+      result = readNpgenXml(request.xml);
     } else {
-      const value = request.puzzle;
-      result = {
-        xml: format_npgen_xml(
-          value.size,
-          new Int32Array(value.pattern),
-          new Int32Array(value.hidden),
-          new Int32Array(value.problem),
-          new Int32Array(value.solution),
-          new Int32Array(value.blockLabels),
-          value.vertical,
-          value.horizontal,
-          value.diagonal,
-          value.defaultBlock,
-          value.difficulty,
-          value.comment,
-        ),
-      };
+      result = { xml: writeNpgenXml(request.puzzle) };
     }
     scope.postMessage({ id: request.id, ok: true, result } satisfies NpgenWorkerResponse);
   } catch (error) {
