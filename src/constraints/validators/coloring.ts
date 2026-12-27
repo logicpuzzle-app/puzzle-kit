@@ -49,6 +49,7 @@ export const coloring: Checklist = ctx => cellReport(ctx, view => {
   for (const id of hints.labels.keys()) {
     if (hints.printedBlack.has(id) || profile.clue === 'island') black.add(id);
   }
+  if (hints.pieces) return { statuepark: { black: indices(black), bank: hints.pieces.map(p => p.picture) } };
   if (hints.growth) return growthRequest(view, hints.growth, black);
   const checks = ctx.schema.validation.flatMap(rule => rule.pzpr?.checklist ?? []).filter(name => supported.has(name));
   const directions = hints.directions && {

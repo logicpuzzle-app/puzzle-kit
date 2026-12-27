@@ -14,7 +14,7 @@ export type TilePuzzle = 'slant' | 'shakashaka' | 'slashPack';
 export type EntryClue = 'degree' | 'permutation' | 'district' | 'spot' | 'skyline' | 'circles' | 'dots' | 'blocks' | 'sums' | 'abc' | 'signs' | 'directions';
 export type FillClue = 'white' | 'circle' | 'total' | 'sides' | 'vertex' | 'free' | 'island' | 'dots' |
   'positive' | 'tiles' | 'bareRooms' | 'letters' | 'dual' |
-  'growth' | 'contact' | 'majority' | 'loopMajority' | 'roadMajority' | 'arrowWhite' | 'guide' | 'maze' | 'pillars' | 'arrowShade' |
+  'park' | 'growth' | 'contact' | 'majority' | 'loopMajority' | 'roadMajority' | 'arrowWhite' | 'guide' | 'maze' | 'pillars' | 'arrowShade' |
   'stars' | 'shoals' | 'water' | 'snake' | 'coral' | 'streams' | 'camps';
 
 /** Constraint scope within the editor. */

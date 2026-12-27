@@ -1,6 +1,7 @@
 import { pencilTips } from '../../constraints/helpers/pencilMarks';
 import { boxMark } from '../../constraints/helpers/boxMarks';
 import { isArrowPuzzle } from '../../constraints/schemas/arrowClues';
+import { shapeBank } from '../../constraints/helpers/shapeBank';
 import { growthMark, validGrowth } from '../../constraints/helpers/growth';
 import { contactValue, guideDirection, guideSymbol, mazeCode, mazeSymbol, pointSites, validCountDirection } from '../../constraints/helpers/fillMarks';
 import { coffeeCircles, hasCirclePaths } from '../../constraints/helpers/circlePaths';
@@ -790,6 +791,16 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     return updateParameters({ sheets: copySheets(sheets) });
   },
 
+  setShapeBank: bank => {
+    const state = get();
+    if (state.currentSchemaId !== 'statuepark' || state.isSolverMode || state.isSolving || state.isPlayerMode ||
+        getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem' ||
+        !shapeBank({ ...state.puzzle.problem.ruleParameters, shapeBank: bank })) return false;
+    const previous = state.puzzle.problem.ruleParameters?.shapeBank ?? [];
+    if (previous.length === bank.length && bank.every((value,i) => previous[i] === value)) return true;
+    return updateParameters({ shapeBank: [...bank] });
+  },
+
   setSeparateString: separate => {
     const state = get();
     if (state.currentSchemaId !== 'balloon' || state.isSolverMode || state.isSolving || state.isPlayerMode ||
@@ -1438,6 +1449,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         return id;
       }
       if (symbolFill(fill.clue)) {
+        if (fill.clue === 'park' && (element.rotation !== 0 || element.directions || element.directionAngles)) return '';
         const valid = fill.clue === 'camps' ? element.symbolType === 'treePine' : !!circleClue(element.symbolType);
         if (pointType !== 'cell' || !valid || !liveCell(element.cellId)) return '';
         const id = generateSymbolId();

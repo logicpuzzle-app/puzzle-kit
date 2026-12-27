@@ -14,6 +14,8 @@ export interface Coloring {
 // key and genre label the local menu. They do not authorize binding an
 // imported rule document or replacing an installed constraint set.
 export const colorings: readonly Coloring[] = [
+  { pid: 'statuepark', name: 'Statue Park', genre: 'statue-park', key: 'rule-0121', clue: 'park', min: 0,
+    checks: ['bankSet', 'bankMatch', 'parkWhite'] },
   { pid: 'evolmino', name: 'Evolmino', genre: 'evolmino', key: 'evolmino', clue: 'growth', min: 0,
     checks: ['growthTouch', 'growthCount', 'growthStep'] },
   { pid: 'kurarin', name: 'Kurarin', genre: 'kurarin', key: 'kurarin',
@@ -117,7 +119,7 @@ export const hasFillRooms = (clue: FillClue) =>
 export const fillPlacement = (clue?: FillClue) =>
   clue === 'growth' ? 'growth-square' : clue === 'stars' ? 'star' : clue === 'camps' ? 'tent' : clue === 'water' ? 'water' : undefined;
 export const fillQuota = (clue?: FillClue) => clue === 'stars' || clue === 'shoals';
-export const circleFill = (clue?: FillClue) => clue === 'dots' || clue === 'shoals' || clue === 'snake';
+export const circleFill = (clue?: FillClue) => clue === 'park' || clue === 'dots' || clue === 'shoals' || clue === 'snake';
 export const symbolFill = (clue?: FillClue) => circleFill(clue) || clue === 'camps' || clue === 'maze';
 export const fillOutside = (clue?: FillClue) => clue === 'streams' ? 'stream-runs' as const :
   clue === 'coral' ? 'outside-runs' as const :

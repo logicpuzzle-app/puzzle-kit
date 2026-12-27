@@ -296,7 +296,12 @@ export function runDataDrivenValidation(
   // A complete partition can be a single room with no internal walls.
   // Only a full set of checks can certify an empty answer.
   // A file of ants or boxes can be correct without any movement.
-  const emptyAllowed = (schema.problem.some(rule => rule.input?.division) ||
+  // A piece list can already be satisfied by printed squares. An
+  // Evolmino board with no arrows must still start out undecided.
+  const fixedPieces = (schema.pid === 'statuepark' ||
+    schema.pid === 'evolmino' && hasElements(normalizedPuzzle.problem.lines)) &&
+    hasElements(normalizedPuzzle.problem.symbols);
+  const emptyAllowed = (fixedPieces || schema.problem.some(rule => rule.input?.division) ||
     (schema.pid === 'armyants' || schema.pid === 'hebiichigo' || schema.pid === 'yajisoko') && hasElements(normalizedPuzzle.problem.numbers)) &&
     enabledRules.size > 0 && enabledRules.size === schema.validation.length;
   const complete = errors.length === 0 && (hasAnswerElements || emptyAllowed);

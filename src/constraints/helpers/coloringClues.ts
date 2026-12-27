@@ -1,3 +1,4 @@
+import { shapeBank, type Piece } from './shapeBank';
 import { growthClues, type Growth } from './growth';
 import { contactPoints, fillDirections, mazeCode, type Dot, type ClueDirections } from './fillMarks';
 import { circleClue } from '../../utils/circleClues';
@@ -60,6 +61,7 @@ interface ColoringHints {
   dots?: Dot[];
   directions?: ClueDirections;
   growth?: Growth;
+  pieces?: Piece[];
 }
 
 /** Lossless input shared by the checking and SDK boundaries. A vertex
@@ -75,7 +77,7 @@ export function coloringClues(profile: Profile, ctx: LitsContext, b: Lattice): C
       printedBlack: growth.given, boundary: {} };
   }
   if (numberFill(clue)) fields.add('numbers');
-  if (fillQuota(clue)) fields.add('ruleParameters');
+  if (clue === 'park' || fillQuota(clue)) fields.add('ruleParameters');
   if (fillOutside(clue)) {
     fields.add('rowClues');
     fields.add('colClues');
@@ -129,6 +131,7 @@ export function coloringClues(profile: Profile, ctx: LitsContext, b: Lattice): C
         labels.set(cellId, code);
         continue;
       }
+      if (clue === 'park' && (symbol.pointType !== 'cell' || symbol.rotation !== 0 || symbol.directions || symbol.directionAngles)) return null;
       if (clue === 'camps' ? symbolType !== 'treePine' : !circleClue(symbolType)) return null;
       const black = circleClue(symbolType) === 'black';
       labels.set(cellId, Number(black));
@@ -158,6 +161,10 @@ export function coloringClues(profile: Profile, ctx: LitsContext, b: Lattice): C
         labels.set(id, n);
       }
     }
+  }
+  if (clue === 'park') {
+    const pieces = shapeBank(problem.ruleParameters);
+    return pieces && { labels, printedBlack, boundary, pieces };
   }
   return { labels, printedBlack, vertices: undefined, boundary };
 }

@@ -48,6 +48,7 @@ interface Sample {
   clusterSize?: number;
   alphabet?: string;
   numbers?: number[];
+  shapeBank?: string[];
   growthArrows?: number[][];
   borders?: (0 | 1)[];
   vertexClues?: (ExampleVertex | null)[];
@@ -77,6 +78,7 @@ function fixture(sample: Sample, pid: string) {
     assert(sample.alphabet && 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.startsWith(sample.alphabet));
     problem.ruleParameters = { abcSize: sample.alphabet.length };
   }
+  if (sample.shapeBank) problem.ruleParameters = { shapeBank: sample.shapeBank };
   if (sample.clusterSize !== undefined) problem.ruleParameters = { clusterSize: sample.clusterSize };
   const ids = b.rows.flat();
   for (const path of sample.growthArrows ?? []) for (let i = 1; i < path.length; i++) {
@@ -151,7 +153,7 @@ function fixture(sample: Sample, pid: string) {
       problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'large', symbolType };
     } else if (genre === 'tents' && value === 'tree') {
       problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'large', symbolType: 'treePine' };
-    } else if (['masyu', 'yin-yang', 'circles-and-squares', 'isowatari', 'snake'].includes(genre)) {
+    } else if (['masyu', 'statue-park', 'yin-yang', 'circles-and-squares', 'isowatari', 'snake'].includes(genre)) {
       assert(value === 'white' || value === 'black');
       problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'large',
         symbolType: value === 'white' ? 'circle-empty' : 'circle-filled' };

@@ -57,7 +57,7 @@ const allowUnknown = new Set(['litherslink', 'nuriloop', 'nurikabe', 'nurimisaki
   'slither', 'lightup', 'cbanana', 'shikaku', 'fillomino', 'hashikake']);
 
 export class UnsupportedSolverInput extends Error {
-  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze' | 'manualRegions' | 'manualSlalom' | 'manualPencil' | 'manualFloors' | 'manualGolf' | 'manualCastle' | 'manualKurarin' | 'manualJoints' | 'manualBoxes' | 'manualFirefly' | 'manualHebi';
+  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze' | 'manualRegions' | 'manualSlalom' | 'manualPencil' | 'manualFloors' | 'manualGolf' | 'manualCastle' | 'missingBank' | 'manualKurarin' | 'manualJoints' | 'manualBoxes' | 'manualFirefly' | 'manualHebi';
   constructor(reason: UnsupportedSolverInput['reason'] = 'unsupportedInput') {
     super(reason === 'manualRegions' ? 'Draw a diagonal or separate the board into regions for automatic solving.' :
       reason === 'manualPencil' ? 'Pencils with a printed zero require manual checking.' :
@@ -65,6 +65,7 @@ export class UnsupportedSolverInput extends Error {
       reason === 'manualSlalom' ? 'The gate orders cannot be placed on separate black posts.' :
       reason === 'manualGolf' ? 'Automatic solving needs a number on every ball.' :
       reason === 'manualCastle' ? 'Add a white wall or a positive segment count for automatic solving.' :
+      reason === 'missingBank' ? 'Add at least one piece before solving.' :
       reason === 'manualKurarin' ? 'Add a white or gray dot to rule out an empty loop before solving.' :
       reason === 'manualJoints' ? 'Add a dot or a letter for automatic solving.' :
       reason === 'manualBoxes' ? 'The SDK cannot encode forbidden squares on a box route.' :
@@ -451,6 +452,11 @@ function coloringUrl(profile: Coloring, b: Lattice, grid: GridConfig, problem: P
   const { pid, clue } = profile;
   const name = pid === 'canalview' ? 'canal' : pid === 'minesweeper' ? 'mines' : pid;
   const prefix = 'https://puzz.link/p?' + name + '/' + b.w + '/' + b.h + '/';
+  if (hints.pieces) {
+    if (!hints.pieces.length) throw new UnsupportedSolverInput('missingBank');
+    const body = multiDigit(b.rows.flat().map(id => (hints.labels.get(id) ?? -1) + 1), 3);
+    return prefix + body + '/' + hints.pieces.length + '/' + hints.pieces.map(p => p.code).join('/');
+  }
   if (hints.growth) {
     requireInput(validGrowth(ctx, hints.growth));
     // Puzzlink uses two independent streams of sides, up/left first.

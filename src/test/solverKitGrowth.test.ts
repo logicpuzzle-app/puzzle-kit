@@ -6,6 +6,8 @@ import { createPuzzleStore } from '../store/puzzleStore';
 import { solverSlots } from '../solver/gridSlots';
 import { solverKitUrl, UnsupportedSolverInput } from '../solver/sdkInput';
 import { solverKitResult, InvalidSolverOutput, type KitResult } from '../solver/sdkResult';
+import { runDataDrivenValidation } from '../constraints/validators';
+import { constraintCatalog } from '../constraints/ConstraintCatalog';
 import { readPresetFile, writePresetFile } from '../rule-kit/presetFile';
 import { solverBoard } from '../rule-kit/solverBoard';
 
@@ -99,6 +101,20 @@ function fixture() {
   return { problem, left, middle, right, query: () => solverKitUrl(pid,grid,problem),
     read:(result:KitResult) => solverKitResult(pid,grid,problem,result) };
 }
+
+it('accepts the required pieces without added squares only with complete arrow checks', () => {
+  const { problem } = fixture();
+  const schema = constraintCatalog.getSchema(pid)!;
+  const check = (skip = false) => runDataDrivenValidation(
+    { problem, answer: createEmptyElements() },grid,schema,skip ? { [schema.validation[0].id]:false } : {},null,'grid');
+  expect(board(pid).check().complete).toBe(false);
+  for (const [y,x] of [[0,0],[0,2],[1,2]]) {
+    const id = 'fixed-' + Object.keys(problem.symbols).length;
+    problem.symbols[id] = { id, ...mark(slots.cell(y,x),growthMark.black) };
+  }
+  expect(check().complete).toBe(true);
+  expect(check(true).complete).toBe(false);
+});
 
 it('uses backward and forward slots separately, even with margins and unordered records', () => {
   const { problem, left, middle, right, query, read } = fixture();
