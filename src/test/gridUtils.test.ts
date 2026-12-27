@@ -14,6 +14,8 @@ import {
   getAdjacentCells,
   getDiagonalCells,
   getCellCenter,
+  getCellCorners,
+  getEdgePosition,
   getVertexPosition,
   getGridDimensions,
   isPointInGrid,
@@ -148,6 +150,63 @@ it('generates a rectangular board with stable IDs, positions and dimensions', ()
 
 // Hits select an entity. Free snapping returns coordinates and can also
 // round a halfway point or continue beyond the last entity on a board.
+describe('rectangular drawing through WebAssembly', () => {
+  it('preserves physical origins and logical margins without using IDs for coordinates', () => {
+    const grid = { ...defaultGrid, rows: 2, cols: 3, marginLeft: 2, marginTop: 1, marginRight: 1, marginBottom: 2,
+      outerPadding: 7, cellSize: 10, exportPaddingLeft: 0.5, exportPaddingRight: 1.25, exportPaddingTop: 3 };
+    expect(getGridDimensions(grid)).toEqual({ width: 75.75, height: 67 });
+    expect(getCellCenter(0, 0, grid)).toEqual({ x: 32, y: 22 });
+    expect(getCellCorners(-1, -2, grid)).toEqual([{ x: 7, y: 7 }, { x: 17, y: 7 }, { x: 17, y: 17 }, { x: 7, y: 17 }]);
+    expect(getVertexPosition(1, 2, grid)).toEqual({ x: 27, y: 17 });
+    expect(getEdgePosition('h', 0, 0, grid)).toEqual({ x: 12, y: 7 });
+    expect(getEdgePosition('v', 0, 0, grid)).toEqual({ x: 7, y: 12 });
+    const points = generateGridPoints(grid);
+    expect(points[0]).toMatchObject({ type: 'cell', x: 12, y: 12 });
+    expect(points[6]).toMatchObject({ type: 'vertex', x: 7, y: 7 });
+    expect(points[18]).toMatchObject({ type: 'edge-h', x: 12, y: 7 });
+    expect(points[27]).toMatchObject({ type: 'edge-v', x: 7, y: 12 });
+    expect(points.map(p => p.type)).toEqual([
+      ...Array(6).fill('cell'), ...Array(12).fill('vertex'), ...Array(9).fill('edge-h'), ...Array(8).fill('edge-v'),
+    ]);
+  });
+
+  it('never retains an old position or a caller-owned point when the same board changes', () => {
+    const grid = { ...defaultGrid, rows: 3, cols: 260 };
+    const first = generateGridPoints(grid);
+    getCellCenter(0, 0, grid).x = 1234;
+    const corners = getCellCorners(0, 0, grid);
+    corners[1].y = 456;
+    expect(getCellCenter(0, 0, grid)).toEqual({ x: 40, y: 40 });
+    expect(getCellCorners(0, 0, grid)[1].y).toBe(20);
+    grid.cellSize = 10;
+    grid.outerPadding = 5;
+    grid.marginTop = 1;
+    grid.marginLeft = 2;
+    for (const col of [0, 253, 254, 255, 256, 259, -2, -1, 0]) {
+      expect(getCellCenter(1, col, grid)).toEqual({ x: 30 + col * 10, y: 30 });
+      expect(getCellCorners(1, col, grid)[2]).toEqual({ x: 35 + col * 10, y: 35 });
+    }
+    const moved = generateGridPoints(grid);
+    expect(moved[0]).toMatchObject({ id: first[0].id, x: 10, y: 10 });
+    expect(first[0]).toMatchObject({ x: 40, y: 40 });
+    const frame = getGridDimensions(grid);
+    grid.exportPaddingBottom = 9.25;
+    grid.marginRight = 1;
+    expect(getGridDimensions(grid)).toEqual({ width: frame.width + 10, height: frame.height + 9.25 });
+  });
+
+  it('rejects malformed geometry even after a matching strip has been used', () => {
+    getVertexPosition(2, 2, defaultGrid);
+    for (const bad of [2.5, NaN, Infinity, Number.MAX_SAFE_INTEGER]) {
+      expect(() => getVertexPosition(bad, 2, defaultGrid)).toThrow(RangeError);
+      expect(() => getCellCorners(2, bad, defaultGrid)).toThrow(RangeError);
+    }
+    expect(() => getCellCenter(0, 0, { ...defaultGrid, cellSize: 0 })).toThrow(RangeError);
+    expect(() => getGridDimensions({ ...defaultGrid, marginTop: -1 })).toThrow(RangeError);
+    expect(getVertexPosition(2, 2, defaultGrid)).toEqual({ x: 100, y: 100 });
+  });
+});
+
 describe('rectangular picking through WebAssembly', () => {
   const grid = { ...defaultGrid, rows: 2, cols: 3, cellSize: 20, outerPadding: 5,
     marginTop: 1, marginRight: 1, marginBottom: 2, marginLeft: 2 };
