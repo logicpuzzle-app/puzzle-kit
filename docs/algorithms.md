@@ -614,6 +614,28 @@ in this SDK, so the adapter stops before sending a query in that case.
 The adapter checks every returned interior side before revalidating
 the answer on the original board.
 
+## Kurarin and Sansa Road
+
+The editor resolves each dot against the current cells, inner sides or
+interior intersections. Each kind has a separate lookup. The SDK adapter
+records these sites on a doubled lattice and reserves Sansa Road cell
+centers for triangles. Rust counts the adjacent colors at each site
+using the same majority test as Tetrochain K.
+
+For Kurarin, Rust checks that each white cell has two incident strokes,
+that black cells have none and that all strokes form one nonempty loop.
+In SDK 1.15.0 an all-black grid can count as a solution without a loop.
+A white or gray dot rules that out. Other boards still support manual
+checking. The SDK reports a cell color at each site and a line or cross
+only between two white cells. On a complete answer the adapter verifies
+that all these reports are present exactly once.
+
+For Sansa Road the grid of white cells defines the road directly. Rust
+checks connectivity, degrees and the absence of white 2×2 blocks. A
+triangle forces a white cell of degree three. The SDK omits that cell
+from its answer. When the clues allow all black, the empty road has no
+disconnected white groups, matching the installed rule and the SDK.
+
 ## Balloon Box
 
 The Rust checker groups gray cells along sides without borders. Each
