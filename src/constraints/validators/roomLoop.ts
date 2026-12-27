@@ -18,6 +18,7 @@ function roomReport(ctx: LitsContext, clue: RoomLoopClue, checks: string[]) {
     if (!hints || !black || !paths) return null;
     return { roomLoop: {
       paths, checks, black: indices(black), unused: indices(hints.unused), labels: pairs(hints.labels),
+      ...(clue === 'rail' && { lengths: pairs(hints.lengths) }),
       borders: hints.sides.map(cells => indices(cells)),
     } };
   });

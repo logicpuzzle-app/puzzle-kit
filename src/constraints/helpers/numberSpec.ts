@@ -81,7 +81,7 @@ export function inDomain(domain: NumberDomain, value: string) {
     const clue = mirrorClue(value);
     return !!clue && (clue.length === undefined || clue.length <= domain.max);
   }
-  if (domain.lengths) return /^[1-9?]{1,9}$/.test(value);
+  if (domain.lengths) return domain.marks.includes(value) || /^[1-9?]{1,9}$/.test(value);
   if (domain.compass) return !!compassCounts(value);
   if (domain.marks.includes(value)) return true;
   if (domain.letters) return false;
@@ -91,7 +91,7 @@ export function inDomain(domain: NumberDomain, value: string) {
 
 export function nextDigit(domain: NumberDomain, previous: string | undefined | null, digit: string) {
   if (domain.lengths) {
-    const next = (previous ?? '') + digit;
+    const next = (previous && previous !== '?' && domain.marks.includes(previous) ? '' : previous ?? '') + digit;
     return digit.length === 1 && inDomain(domain, next) ? next : undefined;
   }
   if (!/^[0-9]$/.test(digit)) return;

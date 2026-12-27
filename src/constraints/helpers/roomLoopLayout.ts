@@ -1,3 +1,4 @@
+import { divisionDomain, unusedSquare } from './divisionClues';
 import { tileValue } from './answerTiles';
 import { circleClue } from '../../utils/circleClues';
 import type { PuzzleElements } from '../../types';
@@ -45,15 +46,27 @@ export function roomLoopLayout(ctx: LitsContext, clue: RoomLoopClue, b: Lattice)
   const walls = loopWalls(ctx);
   if (!walls) return null;
   const { sides, roomOf } = walls;
+  const unused = new Set<string>();
+  const lengths = new Map<string, number[]>();
   const labels = new Map<string, number>();
   const rooms = new Set<number>();
   const domain = { min: 0, max: b.cells.size, marks: ['?'] };
   for (const [id, n] of Object.entries(problem.numbers)) {
     const owner = roomOf.get(n.cellId);
-    if (!hasRoomCount(clue) || owner === undefined || rooms.has(owner) || n.id !== id ||
+    if (owner === undefined || n.id !== id ||
         n.layer !== 'problem' || !b.cells.has(n.cellId) || n.position !== 'center' ||
         n.direction !== undefined || n.angle !== undefined || n.clueShade !== undefined ||
-        n.sightOrder !== undefined || n.candidates || !inDomain(domain, n.value)) return null;
+        n.sightOrder !== undefined || n.candidates) return null;
+    if (clue === 'rail') {
+      if (lengths.has(n.cellId) || unused.has(n.cellId)) return null;
+      if (n.value === unusedSquare) unused.add(n.cellId);
+      else {
+        if (!inDomain(divisionDomain('lengths'), n.value)) return null;
+        lengths.set(n.cellId, [...n.value].map(v => v === '?' ? -1 : Number(v)));
+      }
+      continue;
+    }
+    if (!hasRoomCount(clue) || rooms.has(owner) || !inDomain(domain, n.value)) return null;
     rooms.add(owner);
     // A printed zero is unrestricted only in Country Road.
     labels.set(n.cellId, n.value === '?' || clue === 'pass' && n.value === '0' ? -1 : Number(n.value));
@@ -71,13 +84,12 @@ export function roomLoopLayout(ctx: LitsContext, clue: RoomLoopClue, b: Lattice)
     if (clue !== 'symbols' || !tone) return null;
     labels.set(s.cellId, tone === 'white' ? 1 : 2);
   }
-  const unused = new Set<string>();
   for (const [id, s] of Object.entries(problem.surfaces)) {
     if (clue !== 'unused' || id !== s.id || s.layer !== 'problem' || !isBlackSurface(s) ||
         !b.cells.has(s.cellId) || unused.has(s.cellId)) return null;
     unused.add(s.cellId);
   }
-  return { labels, unused, sides, roomOf };
+  return { labels, lengths, unused, sides, roomOf };
 }
 
 export function loopAnswer(answer: PuzzleElements, shaded: boolean, b: Lattice, edgeNotes = false) {

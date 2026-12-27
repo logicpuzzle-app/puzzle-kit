@@ -378,7 +378,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Surface operations
   addSurface: (element) => {
-    if (isArrowPuzzle(get().currentSchemaId) || plainPath(get().currentSchemaId) || get().currentSchemaId === 'pencils') return '';
+    if (get().currentSchemaId === 'railpool' || isArrowPuzzle(get().currentSchemaId) || plainPath(get().currentSchemaId) || get().currentSchemaId === 'pencils') return '';
     const division = divisionProfile(get().currentSchemaId);
     if (division === 'chocolate') {
       if (element.layer !== 'problem' || !canEditLayer(element.layer) || !liveCell(element.cellId) ||
@@ -958,6 +958,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const division = divisionProfile(get().currentSchemaId);
     if (get().currentSchemaId === 'coffeemilk') return '';
     const sightPuzzle = get().currentSchemaId;
+    if (sightPuzzle === 'railpool' && (element.sightOrder !== undefined || element.clueShade !== undefined)) return '';
     if (sightPuzzle === 'yajisoko' && (element.sightOrder !== undefined || element.clueShade !== undefined ||
         boxMark(element.value, element.direction) === undefined)) return '';
     if (isArrowPuzzle(sightPuzzle) && (!domain || !liveCell(element.cellId) || element.angle !== undefined ||
@@ -968,7 +969,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         (element.layer !== 'problem' || element.position !== 'center' || element.sightOrder !== undefined)) return '';
     if (numbered && (!domain || !liveCell(element.cellId) || element.direction !== undefined ||
         element.angle !== undefined || element.candidates)) return '';
-    if ((tilePuzzle() || division || terrainProfile(get().currentSchemaId) === 'reflect') && (element.layer !== 'problem' || !domain || !liveCell(element.cellId) ||
+    if ((get().currentSchemaId === 'railpool' || tilePuzzle() || division || terrainProfile(get().currentSchemaId) === 'reflect') && (element.layer !== 'problem' || !domain || !liveCell(element.cellId) ||
         element.direction !== undefined || element.angle !== undefined || element.candidates)) return '';
     if ((entry === 'signs' || entry === 'directions') && (element.direction !== undefined || element.angle !== undefined ||
         element.candidates || element.sightOrder !== undefined)) return '';
@@ -1022,7 +1023,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       else entryAnswer(element.cellId, action);
       return id;
     }
-    if (numbered === 'pencils' || plainPath(numbered)) {
+    if (sightPuzzle === 'railpool' || numbered === 'pencils' || plainPath(numbered)) {
       placeClue(element.cellId, createAddNumberAction(fullElement), false, 'pathNumber');
       return id;
     }
@@ -1163,7 +1164,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const division = divisionProfile(state.currentSchemaId);
     if (numberedLineProfile(state.currentSchemaId) && (!element || element.id !== id || element.layer !== layer ||
         !domain || !liveCell(element.cellId))) return;
-    if ((tilePuzzle() || division || terrainProfile(state.currentSchemaId) === 'reflect') && (!element || element.id !== id || element.layer !== layer || !domain ||
+    if ((state.currentSchemaId === 'railpool' || tilePuzzle() || division || terrainProfile(state.currentSchemaId) === 'reflect') && (!element || element.id !== id || element.layer !== layer || !domain ||
         !liveCell(element.cellId) || layer !== 'problem')) return;
     if (fill && (!element || layer !== 'problem' || !domain || !liveCell(element.cellId))) return;
     const sightPuzzle = isArrowPuzzle(state.currentSchemaId);

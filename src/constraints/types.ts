@@ -7,7 +7,7 @@
 export type NumberedLine = 'slalom' | 'pencils' | 'bdwalk' | 'herugolf' | 'loopsp' | 'litherslink' | 'nuriloop' | 'keywest' | 'mintonette' | 'timebomb' | 'armyants';
 export type TerrainKind = 'barns' | 'energywalk' | 'firewalk' | 'forestwalk' | 'geradeweg' | 'icewalk' |
   'koburin' | 'morningwalk' | 'reflect' | 'ringring' | 'waterwalk';
-export type RoomLoopClue = 'diagonal' | 'pass' | 'turns' | 'unused' | 'symbols' | 'rectangles' | 'all' | 'shaded';
+export type RoomLoopClue = 'rail' | 'diagonal' | 'pass' | 'turns' | 'unused' | 'symbols' | 'rectangles' | 'all' | 'shaded';
 export type DivisionClue = 'between' | 'mat' | 'five' | 'four' | 'hetero' | 'square' | 'letter' | 'elbow' | 'compass' |
   'tetra' | 'penta' | 'lengths' | 'sign' | 'domino' | 'chocolate' | 'cities';
 export type TilePuzzle = 'slant' | 'shakashaka' | 'slashPack';

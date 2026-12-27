@@ -3,6 +3,7 @@ import { roomArrows, sdkArrows } from '../constraints/helpers/roomDirections';
 import { castleClues } from '../constraints/helpers/wallPipes';
 import { isArrowPuzzle, type ArrowPuzzle } from '../constraints/schemas/arrowClues';
 import { antArrivals } from '../constraints/validators/lines';
+import { roomLoopLayout } from '../constraints/helpers/roomLoopLayout';
 import { slalomCourse } from '../constraints/helpers/slalom';
 import { countdown } from '../algorithms/countdown';
 import { circleClues } from '../constraints/helpers/circlePaths';
@@ -107,9 +108,18 @@ function entryTargets(pid: string, grid: GridConfig, problem: PuzzleElements) {
 // supplied problem. A missing report elsewhere is not a negative answer.
 function terrainTargets(pid: string, grid: GridConfig, problem: PuzzleElements) {
   const preset = terrainById.get(pid);
-  if (!preset && pid !== 'castle' && pid !== 'slalom') return;
+  if (!preset && pid !== 'castle' && pid !== 'slalom' && pid !== 'railpool') return;
   const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
   const b = lattice(ctx);
+  if (pid === 'railpool') {
+    const hints = b && roomLoopLayout(ctx, 'rail', b);
+    requireAnswer(b && hints);
+    const skip = new Set<number>();
+    b.rows.forEach((row,r) => row.forEach((id,c) => {
+      if (hints.unused.has(id)) skip.add((2*r+1)*(2*b.w+1)+2*c+1);
+    }));
+    return { skip, walls: new Set<number>(), fire: undefined };
+  }
   if (pid === 'slalom') {
     const course = b && slalomCourse(b, problem);
     requireAnswer(b && course);

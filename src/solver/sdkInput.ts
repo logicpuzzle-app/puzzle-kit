@@ -283,11 +283,32 @@ function terrainUrl({ pid }: TerrainLoop, b: Lattice, grid: GridConfig, problem:
   return prefix + (pid === 'geradeweg' ? '' : marks) + digits;
 }
 
+// A separator advances the cursor one square, even for adjacent lists.
+// Lohkous starts its skips at 'a', Rail Pool at 'k'.
+function lengthLists(b: Lattice, lists: ReadonlyMap<string, readonly number[]>, start: 'a' | 'k') {
+  const parts: (string | undefined)[] = [];
+  let remaining = lists.size;
+  for (const id of b.rows.flat()) {
+    const list = lists.get(id);
+    if (list) {
+      parts.push(list.map(n => n === -1 ? 0 : n).join(''));
+      if (--remaining === 0) break;
+    }
+    parts.push(undefined);
+  }
+  return sequence(parts, start);
+}
+
 function roomLoopUrl({ pid, clue }: RoomLoop, b: Lattice, grid: GridConfig, problem: PuzzleElements) {
   const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
   const hints = roomLoopLayout(ctx, clue, b);
   requireInput(hints);
   const prefix = 'https://puzz.link/p?' + pid + '/' + b.w + '/' + b.h + '/';
+  if (clue === 'rail') {
+    const walls = encodeBordersFromWalls(grid, problem).borderData;
+    const holes = multiDigit(b.rows.flat().map(id => Number(hints.unused.has(id))), 2);
+    return prefix + lengthLists(b, hints.lengths, 'k') + '/' + walls + holes;
+  }
   // With no diagonal and just one region the SDK can accept an empty drawing.
   if (clue === 'diagonal' && !hints.labels.size && new Set(hints.roomOf.values()).size < 2)
     throw new UnsupportedSolverInput('manualRegions');
@@ -332,22 +353,7 @@ function divisionUrl({ pid, clue }: Division, b: Lattice, grid: GridConfig, prob
     });
     return prefix + sequence(marks) + multiDigit(cells.map(id => Number(hints.unused.has(id))), 2);
   }
-  if (clue === 'lengths') {
-    // A separator is required between runs of digits, even for adjacent
-    // clues. Hence 'a' represents one leading space or no intervening space.
-    const parts: (string | undefined)[] = [];
-    let remaining = hints.lengths.size;
-    for (const id of b.rows.flat()) {
-      const list = hints.lengths.get(id);
-      if (!list) parts.push(undefined);
-      else {
-        parts.push(list.map(n => n === -1 ? 0 : n).join(''));
-        if (--remaining === 0) break;
-        parts.push(undefined);
-      }
-    }
-    return prefix + sequence(parts, 'a');
-  }
+  if (clue === 'lengths') return prefix + lengthLists(b, hints.lengths, 'a');
   const pieces = isPiece(clue);
   const short = hasHoles(clue) && !pieces || clue === 'mat';
   const digit = (n: number) => n === -1 ? '.' : encodeNumber16(n);

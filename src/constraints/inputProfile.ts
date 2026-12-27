@@ -4,7 +4,7 @@ import { roomArrows } from './helpers/roomDirections.js';
 import { pairedSigns } from './helpers/roomSigns';
 import { terrainNumbers } from './helpers/terrainClues';
 import { hasRoomCount } from './schemas/roomLoops';
-import { divisionDomain } from './helpers/divisionClues';
+import { divisionDomain, unusedSquare } from './helpers/divisionClues';
 import { countedArrow, fillGivenWhite, numberFill } from './schemas/coloring';
 import { alphabet } from './helpers/cellLetters';
 import { isArrowPuzzle } from './schemas/arrowClues.js';
@@ -64,7 +64,7 @@ export const cellSurfacesOnly = (s: Selection) => !!(tileProfile(s) || fillProfi
   divisionProfile(s) === 'domino' || divisionProfile(s) === 'chocolate');
 export function clueKeypad(s: Selection) {
   if (tileProfile(s)) return tileProfile(s) !== 'slant';
-  if (isArrowPuzzle(schema(s)?.pid) || numberedLineProfile(s) || entryProfile(s) === 'abc' || entryProfile(s) === 'signs' || entryProfile(s) === 'directions' || divisionProfile(s) || hasRoomCount(roomLoopProfile(s)) || terrainNumbers(terrainProfile(s))) return true;
+  if (isArrowPuzzle(schema(s)?.pid) || numberedLineProfile(s) || entryProfile(s) === 'abc' || entryProfile(s) === 'signs' || entryProfile(s) === 'directions' || divisionProfile(s) || roomLoopProfile(s) === 'rail' || hasRoomCount(roomLoopProfile(s)) || terrainNumbers(terrainProfile(s))) return true;
   const clue = fillProfile(s)?.clue;
   return countedArrow(clue) || clue === 'pillars' || clue === 'letters' || clue === 'dual' || clue === 'positive' || clue === 'tiles';
 }
@@ -89,6 +89,7 @@ export function clueNumbers(s: Selection): NumberSpec | undefined {
   if (tiles === 'slashPack') return { min: 1, max: 4095, marks: ['?'] };
   const terrain = terrainProfile(s);
   if (terrain) return terrainNumbers(terrain);
+  if (roomLoopProfile(s) === 'rail') return { ...divisionDomain('lengths'), marks: ['?', unusedSquare] };
   if (hasRoomCount(roomLoopProfile(s))) return { min: 0, marks: ['?'], shadeable: true };
   const division = divisionProfile(s);
   if (division) return divisionDomain(division);

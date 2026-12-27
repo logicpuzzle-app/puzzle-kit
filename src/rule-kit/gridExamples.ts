@@ -304,6 +304,11 @@ const samples = new Map<string, Sample>([
       null, null, null, 'unused', null,
       'unused', null, null, null, null,
     ] }],
+  ['railpool', { h: 4, w: 4,
+    cells: ['seq:3', null, null, 'seq:1,3', null, 'unused', null, null, 'seq:3', 'unused', 'seq:1', null, null, null, null, null],
+    borders: [0, 0, 1, 1, 1, 0, 1, 1, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1],
+  }],
+
   ['nanameguri', { h: 5, w: 5,
     cells: [null, null, null, null, null, null, null, null, 'slash', 'slash', null, 'slash', null, 'slash', null, null, 'backslash', 'backslash', null, null, null, null, 'slash', null, null],
     borders: [1, 1, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0],
@@ -801,6 +806,11 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
       continue;
     }
     const division = divisionById.get(provider);
+    if (provider === 'railpool') {
+      if (!state.addNumber({ ...common, position:'center', value: divisionMark(value, 'lengths') }))
+        throw Error('Unavailable track lengths');
+      continue;
+    }
     if (division || provider === 'tontonbeya') {
       if (!state.addNumber({ ...common, position: 'center', value: divisionMark(value, division?.clue ?? 'sign') }))
         throw Error('Unavailable partition clue');

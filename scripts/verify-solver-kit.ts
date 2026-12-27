@@ -93,6 +93,8 @@ function fixture(sample: Sample, pid: string) {
       if (number) problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: number };
     } else if (genre === 'roma') {
       problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: sampleDirection(value) };
+    } else if (genre === 'rail-pool') {
+      problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: divisionMark(value,'lengths') };
     } else if (division || genre === 'tontonbeya') {
       problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: divisionMark(value, division?.clue ?? 'sign') };
     } else if (genre === 'nanameguri') {

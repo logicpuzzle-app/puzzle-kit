@@ -11,6 +11,8 @@ export interface RoomLoop {
 }
 
 export const roomLoops: readonly RoomLoop[] = [
+  { pid: 'railpool', name: 'Rail Pool', genre: 'rail-pool', key: 'rail-pool', clue: 'rail', sdkKind: 'railpool',
+    checks: ['roomLoopDegree', 'roomLoopSingle', 'roomLoopCover', 'railLengths'] },
   { pid: 'nanameguri', name: 'Nanameguri', genre: 'nanameguri', key: 'rule-0507', clue: 'diagonal', sdkKind: 'nanameguri',
     checks: ['roomLoopDegree', 'roomLoopSingle', 'diagonalTurn', 'diagonalRooms'] },
   { pid: 'country', name: 'Country Road', genre: 'country-road', key: 'rule-0052', clue: 'pass', sdkKind: 'country_road',
@@ -38,7 +40,7 @@ function schema({ pid, name, checks, clue }: RoomLoop): ConstraintSchema {
   const text = (key: string) => ({
     title: 'constraint.roomLoop.' + key + '.title', description: 'constraint.roomLoop.' + key + '.description',
   });
-  const markers: InputMode[] = clue === 'diagonal' ? ['diagonal-backslash', 'diagonal-slash'] : clue === 'unused' ? ['empty'] : clue === 'symbols'
+  const markers: InputMode[] = clue === 'rail' ? ['number', 'division-hole'] : clue === 'diagonal' ? ['diagonal-backslash', 'diagonal-slash'] : clue === 'unused' ? ['empty'] : clue === 'symbols'
     ? ['circle-unshade', 'circle-shade'] : hasRoomCount(clue) ? ['number'] : [];
   const play: InputMode[] = clue === 'shaded' ? ['line', 'shade', 'unshade'] : ['line'];
   const problem: ConstraintRule[] = [{
