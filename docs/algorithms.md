@@ -614,6 +614,28 @@ in this SDK, so the adapter stops before sending a query in that case.
 The adapter checks every returned interior side before revalidating
 the answer on the original board.
 
+## Curve Data
+
+The diagram editor uses its own dot grid. Horizontal slots are followed
+by vertical slots, each in row order. Rust centers a draft on expansion,
+trims it on commit and packs the right and down bits of two sites per
+hex digit. Files retain the committed dimensions. Each diagram has one
+connected set of segments. A reference is a one-based list number on
+the board and a zero-based number in the SDK. References can repeat.
+Deleting a diagram in use is blocked. Deleting a lower, unused number
+updates later references in the same undo step.
+
+The checker resolves every wall and center stroke on the current board.
+Each connected drawing must cover only available cells, avoid walls and
+contain one number or question mark. A question mark allows any shape.
+For a number, Rust skips only straight, degree-two points. It walks the
+outside of the drawing and uses the least cyclic rotation of its compass
+directions to pick a starting joint. The topmost point alone could change
+when a segment stretches. From that joint it numbers the neighbors in
+compass order and compares every connection, including interior edges.
+Only the submitted lines are visited. The public solver-kit SDK supplies
+automatic answers.
+
 ## Lists of pieces
 
 Each entry in `problem.ruleParameters.shapeBank` describes one local
