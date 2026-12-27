@@ -1,5 +1,12 @@
+import { goal, roomArrows } from '../../constraints/helpers/roomDirections';
+
 /** Centred in a 100×100 square so the input and the board use the same signs. */
 export function RoomSignIcon({ value }: { value: string }) {
+  if (value === goal) return <circle r={30} fill="currentColor" />;
+  const arrow = roomArrows.findIndex(mark => mark === value);
+  if (arrow !== -1) return <path transform={'rotate(' + [0, 180, -90, 90][arrow] + ')'}
+    fill="none" stroke="currentColor" strokeWidth={8} strokeLinejoin="round" strokeLinecap="round"
+    d="M0 34 V-32 M-24 -6 L0 -32 24 -6" />;
   if (value === '?') return <text textAnchor="middle" dominantBaseline="central"
     fontWeight="bold" fontSize={76} fill="currentColor">?</text>;
   return <g fill="none" stroke="currentColor" strokeWidth={7} strokeLinejoin="round">

@@ -131,7 +131,8 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       }
     }
     const division = layer === 'problem' ? divisionProfile(currentSchemaId) : undefined;
-    const signs = division === 'sign' || entryProfile(currentSchemaId) === 'signs';
+    const entry = entryProfile(currentSchemaId);
+    const signs = division === 'sign' || entry === 'signs' || entry === 'directions';
     const presetClues = layer === 'problem' && currentSchemaId ? preset ?? clueNumbers(currentSchemaId) : undefined;
     const showNurimisakiCircles = currentSchemaId === 'nurimisaki' && layer === 'problem';
 
@@ -288,6 +289,13 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       if (division && num.position === 'center' && num.value === unusedSquare) {
         elements.push(<rect key={num.id} x={center.x - cellSize / 2} y={center.y - cellSize / 2}
           width={cellSize} height={cellSize} fill="#374151" stroke="#171717" strokeWidth={cellSize * 0.025} />);
+        return;
+      }
+      if (entry === 'directions' && layer === 'problem' && num.position === 'center' && num.value === '?') {
+        // Leave the centre for the player's (or solver-kit's) arrow.
+        elements.push(<text data-room-sign="?" key={num.id} x={center.x - 0.32 * cellSize}
+          y={center.y - 0.3 * cellSize} textAnchor="middle" dominantBaseline="central"
+          fontWeight="bold" fontSize={cellSize * 0.3} fill={textColor(num.cellId, num.color)}>?</text>);
         return;
       }
       if (signs && num.position === 'center') {

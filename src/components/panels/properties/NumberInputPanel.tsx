@@ -399,6 +399,10 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
     ? Array.from({ length: blockMax ?? max }, (_, i) => i + 1)
     : [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
   const division = isEditMode ? divisionProfile(currentSchemaId) : undefined;
+  if (inline && entry === 'directions') {
+    return <DivisionInput kind={isEditMode ? 'directionClue' : 'directionAnswer'} disabled={isDisabled || !domain?.marks.length}
+      current={currentValue} write={updateNumberValue} />;
+  }
   if (inline && entry === 'signs') {
     return <DivisionInput kind={isEditMode ? 'signClue' : 'signAnswer'} disabled={isDisabled || !domain?.marks.length}
       current={currentValue} write={updateNumberValue} />;

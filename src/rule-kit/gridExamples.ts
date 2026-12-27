@@ -1,3 +1,4 @@
+import { sampleDirection } from '../constraints/helpers/roomDirections';
 import { terrainFill } from '../constraints/helpers/terrainClues';
 import { divisionById } from '../constraints/schemas/divisions';
 import { grayClueColor } from '../constraints/helpers/cellBackground';
@@ -28,6 +29,10 @@ interface Sample {
 // example 15, which shows a double bend (see docs/rule-kit.md).
 // Only clue positions and borders are included. No saved IDs or answers.
 const samples = new Map<string, Sample>([
+  ['roma', { h: 5, w: 5,
+    cells: ['right', null, 'right', null, 'down', 'down', 'down', 'right', null, null, null, null, 'right', 'goal', 'left', null, 'up', 'right', null, 'left', null, 'right', null, 'up', null],
+    borders: [1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1],
+  }],
   ['nurimaze', { h: 5, w: 5,
     cells: ['goal', null, null, null, 'start', null, null, null, null, 'triangle', null, null, null, null, null, null, 'circle', null, null, null, 'triangle', null, 'triangle', null, 'triangle'],
     borders: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0],
@@ -671,6 +676,11 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
       if (value !== 'sun' && value !== 'moon' || !state.addSymbol({ ...common, size: 'medium',
         pointType: 'cell', rotation: 0, symbolType: value === 'sun' ? 'circle' : 'circle-filled' }))
         throw Error('Unavailable room symbol');
+      continue;
+    }
+    if (provider === 'roma') {
+      if (!state.addNumber({ ...common, position: 'center', value: sampleDirection(value) }))
+        throw Error('Unavailable direction clue');
       continue;
     }
     const division = divisionById.get(provider);

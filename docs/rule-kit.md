@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 119 presets with a built-in example, editing, answer checks and board files | All 119 use the bundled solver-kit SDK |
+| Standard puzzles | 120 presets with a built-in example, editing, answer checks and board files | All 120 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -252,9 +252,9 @@ to leave white. You can also leave those cells unmarked.
 The Shakashaka rule here requires at least one triangle. Even if the
 SDK reports an all-black board as solved, the Kit check rejects it.
 
-### Entering numbers and letters
+### Entering numbers, letters, signs and arrows
 
-These nine entry presets also work without a collection. Try
+These ten entry presets also work without a collection. Try
 `/rules/?source=presets&rule=rule-0059`. Use **Editor** to place clues
 and **Player** to fill cells. A tap selects a cell for multi-digit input.
 For single-digit ranges it also cycles the value. The keypad below the
@@ -265,6 +265,7 @@ with its rules to continue in another tab.
 | --- | --- |
 | [Doppelblock](/rules/?source=presets&rule=rule-0167) | Use a square board of side N ≥ 3. Set sums at the top and left. Enter two black blocks and each number from 1 to N−2 once per line. Adjacent blocks give a sum of zero. |
 | [Easy as ABC](/rules/?source=presets&rule=rule-0090) | Choose **Letters** and place the first visible letter on any side of a square grid. Enter each chosen letter once per row and column. You can leave the other cells empty or mark them with dots. |
+| [Roma](/rules/?source=presets&rule=rule-0100) | Draw room borders. Use **Arrow** to place fixed arrows (1–4 for up, down, left and right), goals (5) and optional **?** marks. Fill every empty or **?** cell with an arrow. Directions in a room must be distinct. Following any arrow must lead to a goal. |
 | [Tontonbeya](/rules/?source=presets&rule=rule-0502) | Draw room borders and choose **Sign**. Use the buttons or keys 1–3 for circle, triangle and square. A fixed question mark is for manual play and checking. | Fill every empty cell. In each room, each shape forms a connected group. The groups present have equal sizes. Each group touches exactly one matching group across a border, possibly via multiple edges. Each connected group of question marks must touch question marks in exactly one other room. Omit question marks when comparing sizes. |
 | Sukoro | Give numbers from 1 to 4. Use **Required** to specify a cell that must contain a number. |
 | Ripple Effect | Draw room borders and give some numbers. Every cell is playable. |
