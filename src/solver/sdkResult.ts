@@ -1,3 +1,5 @@
+import { countdown } from '../algorithms/countdown';
+import { circleClues } from '../constraints/helpers/circlePaths';
 import { tileById } from '../constraints/schemas/tilePuzzles';
 import { tileClues } from '../constraints/helpers/tileClues';
 import { answerTile } from '../constraints/helpers/answerTiles';
@@ -62,7 +64,7 @@ const placementMarks = new Map([
   ['nothree', 'block'], ['tetrochaink', 'fill'], ['tetrochain', 'block'],
   ['yajikazu', 'block'], ['guidearrow', 'fill'],
 ]);
-const pathPids = new Set(['coffeemilk', 'mintonette', 'keywest', 'nuriloop', 'mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
+const pathPids = new Set(['timebomb', 'coffeemilk', 'mintonette', 'keywest', 'nuriloop', 'mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
 
 // The SDK explicitly marks each interior side between playable cells as a
 // wall or a cross. Keep this set local to the request, including its margins.
@@ -506,6 +508,30 @@ function drawLinks(data: Raw['answer'], grid: GridConfig, { line }: Writer) {
 
 // Each side has exactly one positive stroke or explicit cross in a full
 // answer. The two edge lattices have opposite parity and different rims.
+function drawCountdown(board: Board, grid: GridConfig, problem: PuzzleElements, out: Writer, complete: boolean) {
+  const b = lattice({ grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' });
+  const clues = b && circleClues('timebomb', b, problem);
+  requireAnswer(b && clues);
+  const reports = Array<number | null>(b.h * b.w).fill(null);
+  for (const { x, y, color, item } of board.data) {
+    if (color !== 'green') continue;
+    requireAnswer(Number.isInteger(x) && Number.isInteger(y) && x % 2 && y % 2 &&
+      x > 0 && x < 2 * b.w && y > 0 && y < 2 * b.h);
+    const slot = (y - 1) / 2 * b.w + (x - 1) / 2;
+    requireAnswer(reports[slot] === null);
+    if (item === 'dot') {
+      reports[slot] = -1;
+    } else {
+      requireAnswer(typeof item === 'object' && item?.kind === 'text' && typeof item.data === 'string' &&
+        /^(?:0|[1-9]\d{0,3})$/.test(item.data));
+      reports[slot] = Number(item.data);
+    }
+  }
+  const edges = countdown(b, clues, reports, complete);
+  requireAnswer(edges);
+  for (const [row, col, horizontal] of edges) out.line(row, col, horizontal);
+}
+
 function drawNumberedLines(board: Board, pid: string, out: Writer, complete: boolean) {
   const boundary = pid === 'litherslink';
   const { width: w, height: h } = board;
@@ -542,13 +568,15 @@ function drawNumberedLines(board: Board, pid: string, out: Writer, complete: boo
   }
 }
 
-function draw(result: KitResult, pid: string, grid: GridConfig, out: Writer) {
+function draw(result: KitResult, pid: string, grid: GridConfig, problem: PuzzleElements, out: Writer) {
   const { raw, engine } = result;
   const board = raw.fallback?.board ?? raw.board;
   const loop = roomLoopById.get(pid);
   if (numberedLineById.has(pid)) {
     requireAnswer(board && board.width === grid.cols && board.height === grid.rows && Array.isArray(board.data));
-    return drawNumberedLines(board, pid, out, result.answerKind === 'full' && result.solutions === '1');
+    const full = result.answerKind === 'full' && result.solutions === '1';
+    if (pid === 'timebomb') return drawCountdown(board, grid, problem, out, full);
+    return drawNumberedLines(board, pid, out, full);
   }
   if (loop || out.terrain) {
     requireAnswer(board && board.width === grid.cols && board.height === grid.rows && Array.isArray(board.data));
@@ -594,7 +622,7 @@ export function solverKitResult(pid: string, grid: GridConfig, problem: PuzzleEl
   const out = writer(pid, grid, problem);
   // Never show an example answer as confirmed, even when the SDK rendered it.
   if (result.answerKind === 'common' || result.answerKind === 'full' && result.solutions === '1') {
-    draw(result, pid, grid, out);
+    draw(result, pid, grid, problem, out);
   }
   if (result.solutions === '1' && result.answerKind === 'full') {
     const schema = constraintCatalog.getSchema(pid);

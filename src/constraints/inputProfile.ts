@@ -66,7 +66,7 @@ export function clueKeypad(s: Selection) {
 
 export function clueNumbers(s: Selection): NumberSpec | undefined {
   const line = numberedLineProfile(s);
-  if (line === 'mintonette') return { min: 0, max: 4095, marks: ['?'], clueFrame: 'circle' };
+  if (line === 'mintonette' || line === 'timebomb') return { min: 0, max: 4095, marks: ['?'], clueFrame: 'circle' };
   if (line === 'keywest') return { min: 0, max: 4, marks: [] };
   if (line === 'litherslink') return { min: 0, max: 4, marks: ['?'] };
   if (line === 'nuriloop') return { min: 1, limit: 'activeCells', marks: ['?'] };

@@ -28,6 +28,15 @@ interface Sample {
 // example 15, which shows a double bend (see docs/rule-kit.md).
 // Only clue positions and borders are included. No saved IDs or answers.
 const samples = new Map<string, Sample>([
+  ['timebomb', { h: 5, w: 5,
+    cells: [
+      null, null, 'rock', null, null,
+      'rock', null, 'rock', 'rock', 2,
+      3, null, null, 'rock', 'rock',
+      'rock', 'rock', null, 'rock', null,
+      null, null, 2, 'rock', 1,
+    ],
+  }],
   ['coffeemilk', { h: 5, w: 5,
     cells: [
       null, 'white', 'white', null, 'gray',
@@ -690,6 +699,10 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
       const digit = value === 'black' || value === 'white' ? '?' : String(value).replace(/^black:/, '');
       if (!state.addNumber({ ...common, position: 'center', value: digit, clueShade }))
         throw Error('Unavailable two-color clue');
+      continue;
+    }
+    if (provider === 'timebomb' && value === 'rock') {
+      if (!state.addNumber({ ...common, position: 'center', value: '0' })) throw Error('Unavailable rock');
       continue;
     }
     const placed = value === 'circle' || value === 'cross' ?

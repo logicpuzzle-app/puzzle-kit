@@ -1,3 +1,4 @@
+import { countdown } from '../algorithms/countdown';
 import { circleClues, hasCirclePaths } from '../constraints/helpers/circlePaths';
 import { tileById } from '../constraints/schemas/tilePuzzles';
 import { tileClues } from '../constraints/helpers/tileClues';
@@ -44,9 +45,10 @@ const allowUnknown = new Set(['litherslink', 'nuriloop', 'nurikabe', 'nurimisaki
   'slither', 'lightup', 'cbanana', 'shikaku', 'fillomino', 'hashikake']);
 
 export class UnsupportedSolverInput extends Error {
-  readonly reason: 'unsupportedInput' | 'manualSign';
-  constructor(reason: 'unsupportedInput' | 'manualSign' = 'unsupportedInput') {
-    super(reason === 'manualSign' ? 'Remove question marks to use automatic solving.' :
+  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb';
+  constructor(reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' = 'unsupportedInput') {
+    super(reason === 'manualBomb' ? 'Automatic solving requires numbered bombs with no adjacent starts.' :
+      reason === 'manualSign' ? 'Remove question marks to use automatic solving.' :
       'This board cannot be represented by solver-kit.');
     this.reason = reason;
   }
@@ -491,6 +493,7 @@ export function solverKitUrl(pid: string, grid: GridConfig, input: PuzzleElement
   if (hasCirclePaths(pid)) {
     const labels = circleClues(pid, b, problem);
     requireInput(labels);
+    if (pid === 'timebomb' && !countdown(b, labels)) throw new UnsupportedSolverInput('manualBomb');
     const body = sequence(b.rows.flat().map(id => {
       const n = labels.get(id);
       if (n === undefined) return undefined;

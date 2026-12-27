@@ -1279,7 +1279,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const coffee = element.layer === 'problem' && state.currentSchemaId === 'coffeemilk';
     if (coffee && (pointType !== 'cell' || !liveCell(element.cellId) || !coffeeCircles.includes(element.symbolType) ||
         element.rotation !== 0)) return '';
-    if (element.layer === 'problem' && state.currentSchemaId === 'mintonette') return '';
+    if (element.layer === 'problem' && !coffee && hasCirclePaths(state.currentSchemaId)) return '';
     const choices = coffee ? coffeeCircles : element.layer === 'answer' && pointType === 'cell' ? cellAnswers() : undefined;
     const boundary = element.layer === 'problem' && activeRing() === 'boundary-runs';
     if (boundary) {

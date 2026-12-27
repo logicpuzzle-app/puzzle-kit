@@ -90,7 +90,9 @@ function fixture(sample: Sample, pid: string) {
     if (value === null) continue;
     const fill = terrainFill(value);
     const common = { cellId: ids[slot], id: 'fixture-' + slot, layer: 'problem' as const, color: '#000000' };
-    if (genre === 'double-choco') {
+    if (genre === 'time-bomb' && value === 'rock') {
+      problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: '0' };
+    } else if (genre === 'double-choco') {
       const { gray, number } = chocolateClue(value);
       if (gray) problem.surfaces[common.id] = { ...common, color: grayClueColor };
       if (number) problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: number };

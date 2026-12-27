@@ -4,8 +4,10 @@ import { dotSymbol } from './fillMarks';
 import { cellLabels, plainCellNumbers, type Lattice } from './lattice';
 import { onlyLoopFields } from './roomLoopLayout';
 
-export function hasCirclePaths(pid: unknown): pid is 'coffeemilk' | 'mintonette' {
-  return pid === 'coffeemilk' || pid === 'mintonette';
+export type CirclePath = 'coffeemilk' | 'mintonette' | 'timebomb';
+
+export function hasCirclePaths(pid: unknown): pid is CirclePath {
+  return pid === 'coffeemilk' || pid === 'mintonette' || pid === 'timebomb';
 }
 
 export const coffeeCircles = ['circle', 'circle-empty', 'circle-unshade', 'circle-filled', 'circle-shade', dotSymbol.gray];
@@ -13,7 +15,7 @@ export function coffeeTone(symbol: string) {
   return symbol === dotSymbol.gray ? 'gray' : circleClue(symbol);
 }
 
-export function circleClues(pid: 'coffeemilk' | 'mintonette', b: Lattice, problem: PuzzleElements) {
+export function circleClues(pid: CirclePath, b: Lattice, problem: PuzzleElements) {
   if (b.cells.size !== b.h * b.w) return null;
   const labels = new Map<string, number>();
   if (pid === 'coffeemilk') {

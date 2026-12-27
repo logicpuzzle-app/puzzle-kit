@@ -9,6 +9,8 @@ interface Preset {
 }
 
 export const numberedLines: readonly Preset[] = [
+  { pid: 'timebomb', name: 'Time Bomb', genre: 'time-bomb', key: 'rule-0281',
+    checks: ['bombPaths', 'bombSteps', 'bombContact', 'bombRocks'] },
   { pid: 'coffeemilk', name: 'Coffee Milk', genre: 'coffee-milk', key: 'rule-0401',
     checks: ['coffeeStraight', 'coffeeNeighbors', 'coffeeGray', 'coffeeBalance'] },
   { pid: 'mintonette', name: 'Mintonette', genre: 'mintonette', key: 'mintonette',
