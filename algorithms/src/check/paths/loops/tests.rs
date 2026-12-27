@@ -198,3 +198,86 @@ fn malformed_room_strokes_and_duplicate_clues_are_unavailable() {
         assert!(invalid(Input { borders, ..blank() }));
     }
 }
+
+const DIAGONAL: &[&str] = &[
+    "roomLoopDegree",
+    "roomLoopSingle",
+    "diagonalTurn",
+    "diagonalRooms",
+];
+
+#[test]
+fn diagonal_faces_touch_different_sides_and_a_visit_can_cross_a_wall() {
+    let g = grid(3, 3);
+    let ring = &[0, 1, 4, 5, 8, 7, 6, 3, 0];
+    let split = &[[4, 5], [7, 8]];
+    let mut puzzle = board(&g, &[ring], split);
+    puzzle.labels = vec![(1, 1)];
+    puzzle.checks.insert("diagonalTurn".into());
+    let mut report = Report::default();
+    evaluate(&g, &mut report, puzzle).unwrap();
+    assert_eq!(report.bends, vec![(1, terrain::Bend::Dl)]);
+    let mut valid = board(&g, &[ring], split);
+    valid.labels = vec![(1, 1)];
+    assert!(check(&g, valid, DIAGONAL));
+    let mut wrong = board(&g, &[ring], split);
+    wrong.labels = vec![(1, 2)];
+    assert!(!check(&g, wrong, &["diagonalTurn"]));
+    let mut missed = board(&g, &[&[0, 1, 4, 3, 0]], split);
+    missed.labels = vec![(1, 1)];
+    assert!(!check(&g, missed, &["diagonalRooms"]));
+    let mut other = board(&g, &[&[2, 1, 4, 3, 6, 7, 8, 5, 2]], &[[3, 4], [6, 7]]);
+    other.labels = vec![(1, 2)];
+    assert!(check(&g, other, DIAGONAL));
+}
+
+#[test]
+fn a_half_cell_counts_even_if_it_has_no_neighbors() {
+    let g = grid(2, 2);
+    let mut corner = board(&g, &[&[0, 1, 3, 2, 0]], &[]);
+    corner.labels = vec![(0, 2)];
+    assert!(!check(&g, corner, &["diagonalRooms"]));
+    let g = grid(3, 3);
+    let mut center = board(&g, &[&[1, 2, 5, 4, 1]], &[]);
+    center.labels = vec![(4, 1)];
+    assert!(check(&g, center, DIAGONAL));
+    for lines in [
+        &[0, 1, 2, 5, 8, 7, 6, 3, 0][..],
+        &[1, 4, 7, 8, 5, 2, 1],
+        &[0, 1, 4],
+    ] {
+        let mut bad = board(&g, &[lines], &[]);
+        bad.labels = vec![(4, 1)];
+        assert!(!check(&g, bad, &["diagonalTurn"]));
+    }
+}
+
+#[test]
+fn two_visits_to_the_same_room_break_continuity() {
+    let g = grid(3, 4);
+    let ring = &[0, 1, 2, 3, 7, 11, 10, 6, 5, 9, 8, 4, 0];
+    let divided = board(&g, &[ring], &[[4, 8], [5, 9], [6, 10], [7, 11]]);
+    assert!(!check(&g, divided, &["diagonalRooms"]));
+    assert!(check(&g, board(&g, &[ring], &[]), DIAGONAL));
+    assert!(!check(&g, board(&g, &[], &[]), DIAGONAL));
+}
+
+#[test]
+fn invalid_split_requests_are_not_answers() {
+    let g = grid(2, 2);
+    for labels in [
+        vec![(0, 0)],
+        vec![(4, 1)],
+        vec![(1, 2), (1, 1)],
+        vec![(1, 3)],
+    ] {
+        let mut input = board(&g, &[], &[]);
+        input.labels = labels;
+        input.checks.insert("diagonalTurn".into());
+        assert!(evaluate(&g, &mut Report::default(), input).is_none());
+    }
+    let mut input = board(&g, &[], &[]);
+    input.black.push(2);
+    input.checks.insert("diagonalRooms".into());
+    assert!(evaluate(&g, &mut Report::default(), input).is_none());
+}

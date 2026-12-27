@@ -332,6 +332,10 @@ export function compareModules(embedded, rebuilt) {
     check({ validate: { board, rules: { coffeemilk: { paths, labels: [[0,1],[2,3],[5,2]] } } } });
     check({ validate: { board, rules: { castle: { paths, walls: [[3,[1,4,0]],[0,[0,3,-1]]] } } } });
     check({ validate: { board, rules: { loopsp: { paths, circles: [[0,0],[4,-1]], pipes: [[3,9],[2,6]] } } } });
+    check({ validate: { board, rules: { roomLoop: {
+      paths, labels: [[1,1],[4,2]], borders: [[0,1],[1,2]],
+      checks: ['roomLoopDegree','roomLoopSingle','diagonalTurn','diagonalRooms'],
+    } } } });
     check({ validate: { board, rules: { bdwalk: { paths, start:[0], goal:[4], labels:[[0,1],[2,-2],[5,3]], unlimited:!!(mask&1) } } } });
     check({ validate: { board, rules: { herugolf: { paths, labels:[[0,mask&1?2:-1],[2,0]], water:[1] } } } });
     const lights = [[0,[4,0]],[2,[2,-1]],[4,[0,1]],[5,[3,1]]];

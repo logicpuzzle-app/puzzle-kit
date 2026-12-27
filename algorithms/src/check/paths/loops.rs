@@ -3,6 +3,8 @@
 use super::*;
 use crate::regions::Pair;
 
+mod diagonal;
+
 #[cfg(test)]
 mod tests;
 
@@ -57,6 +59,25 @@ pub(in crate::check) fn evaluate(g: &Grid, report: &mut Report, input: Input) ->
         if !g.adj.get(i)?.contains(&j) || !walls.insert(side(i, j)) {
             return None;
         }
+    }
+    let mut c = Checks {
+        report,
+        selected: input.checks,
+    };
+    c.check("roomLoopDegree", || p.first(|_, n| n != 0 && n != 2));
+    c.check("roomLoopSingle", || {
+        if p.active.is_empty() {
+            Some(vec![])
+        } else {
+            p.groups.get(1).cloned()
+        }
+    });
+    if c.selected.contains("diagonalTurn") || c.selected.contains("diagonalRooms") {
+        if !input.black.is_empty() || !input.unused.is_empty() {
+            return None;
+        }
+        diagonal::check(g, &p, &mut c, &values, &walls)?;
+        return c.selected.is_empty().then_some(());
     }
     // An unfinished border need not disconnect a room. Still count each
     // incident end of a line across it, even if both belong to that room.
@@ -113,18 +134,6 @@ pub(in crate::check) fn evaluate(g: &Grid, report: &mut Report, input: Input) ->
             (n != UNKNOWN && count(&visits[owner[i]]) as i64 != n).then_some(vec![i])
         })
     };
-    let mut c = Checks {
-        report,
-        selected: input.checks,
-    };
-    c.check("roomLoopDegree", || p.first(|_, n| n != 0 && n != 2));
-    c.check("roomLoopSingle", || {
-        if p.active.is_empty() {
-            Some(vec![])
-        } else {
-            p.groups.get(1).cloned()
-        }
-    });
     c.check("roomLoopCover", || {
         p.first(|i, n| (n == 0) != (skip[i] || black[i]))
     });
