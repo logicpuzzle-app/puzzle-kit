@@ -76,7 +76,7 @@ export function gridSample(
     const result = wasm.grid(kind, x, y, radius);
     if (!result) return null;
     const bytes = wasm.result_len();
-    const maxBytes = output === 'records' ? 16 * 1024 * 1024 : kind === 35 || kind === 36 ? 96 : 64;
+    const maxBytes = kind === 53 ? 769 * 8 : output === 'records' ? 16 * 1024 * 1024 : kind === 35 || kind === 36 ? 96 : 64;
     if (bytes % 8 || bytes > maxBytes) return null;
     const view = new DataView(wasm.memory.buffer, result, bytes);
     const values = new Array<number>(bytes / 8);

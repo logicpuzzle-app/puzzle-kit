@@ -30,7 +30,7 @@ function client(bytes) {
     values.forEach((v, i) => view.setFloat64(8 * i, v, true));
     const out = grid(kind, x, y, radius);
     if (!out) { assert.equal(length(), 0); return null; }
-    assert(length() % 8 === 0 && length() <= ((kind >= 30 && kind <= 32 || kind >= 39 && kind <= 45) ? 16*1024*1024 : kind === 35 || kind === 36 ? 96 : 64));
+    assert(length() % 8 === 0 && length() <= (kind === 53 ? 769*8 : (kind >= 30 && kind <= 32 || kind >= 39 && kind <= 45) ? 16*1024*1024 : kind === 35 || kind === 36 ? 96 : 64));
     const data = new DataView(memory.buffer, out, length());
     return Array.from({ length: length() / 8 }, (_, i) => data.getFloat64(i * 8, true));
   };
@@ -151,6 +151,16 @@ export function compareModules(embedded, rebuilt) {
     }
     sample(null,46,0,0,0,empty);
     sample(null,41,0,0,1,empty);
+    const axis = [3,size,pad,1,2,0.5,1.25,0];
+    const length = 6*size + 2*pad + 1.75;
+    sample([length],53,0,0,0,axis);
+    sample([length,pad,mid,pad+size],53,-1,1,1,axis);
+    sample([length,pad-size,pad-size/2,pad],53,-1,0,1,axis);
+    const batch = [length];
+    for (let k=0; k<256; k++) batch.push(pad+k*size,mid+k*size,pad+(k+1)*size);
+    sample(batch,53,0,0,256,axis);
+    sample(null,53,0,0,257,axis);
+    sample(null,53,0,1.5,1,axis);
     const hexFields = [4,3,0,3,3,0,0,0];
     const width = Math.sqrt(3)*size;
     sample([0,1],33,width/2,1.5*size,size,hexFields);

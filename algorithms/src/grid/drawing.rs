@@ -14,6 +14,58 @@ const RING: [[f64; 2]; 6] = [
     [0.8660254037844384, -0.5000000000000004],
 ];
 
+/// A square lattice is separable. One row and one column of numbers
+/// describe every intersection, edge midpoint, cell center and corner.
+/// Return the output extent first, then [near, center, far] for each
+/// signed slot. A corner uses near + size, which need not round exactly
+/// like the next vertex's pad + (index + 1) * size.
+pub(super) fn square_axis(
+    [start, logical]: [f64; 2],
+    count: f64,
+    [
+        cells,
+        size,
+        pad,
+        before,
+        after,
+        extra_before,
+        extra_after,
+        reserved,
+    ]: [f64; 8],
+) -> Option<Vec<f64>> {
+    if !integer(start)
+        || !matches!(logical, 0. | 1.)
+        || !integer(count)
+        || !(0. ..=256.).contains(&count)
+        || ![cells, before, after]
+            .into_iter()
+            .all(|n| integer(n) && n >= 0.)
+        || ![size, pad, extra_before, extra_after]
+            .into_iter()
+            .all(f64::is_finite)
+        || size <= 0.
+        || reserved != 0.
+    {
+        return None;
+    }
+    let length = cells + before + after;
+    if !integer(length) {
+        return None;
+    }
+    let origin = if logical == 1. { before } else { 0. };
+    let mut result = Vec::with_capacity(1 + 3 * count as usize);
+    result.push(length * size + pad * 2. + extra_before + extra_after);
+    for i in 0..count as usize {
+        let slot = start + i as f64;
+        if !integer(slot) || !integer(slot + origin) {
+            return None;
+        }
+        let edge = pad + (slot + origin) * size;
+        result.extend([edge, edge + size / 2., edge + size]);
+    }
+    result.iter().all(|x| x.is_finite()).then_some(result)
+}
+
 fn up(row: f64, col: f64, phase: u32) -> bool {
     (row + phase as f64 + col) % 2. == 0.
 }

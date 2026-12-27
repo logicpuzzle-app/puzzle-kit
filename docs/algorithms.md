@@ -410,6 +410,18 @@ three pyramid corners. The first two rows account for both stagger offsets.
 Checking the last row as well covers every extreme, without expanding
 the board into a list of vertices.
 
+### Square editor positions
+
+Operation 53 takes a signed first position, a logical-origin flag (0 or 1)
+and zero to 256 slots. The fields are the axis length in cells, cell size,
+outer padding, two margins, two export paddings and a reserved zero.
+It returns the output dimension and one triple (near, middle, far) per slot.
+The far edge uses the same rounding as adding one side to the near edge.
+Only logical cell positions include the leading margin. The full list of
+grid points, vertices and edge midpoints retains the physical origin.
+Export padding changes the output size only. The adapter reuses bounded
+numeric axis data, never Point objects, annotation keys or board IDs.
+
 ## Cairo pentagons
 
 Grid operation 40 takes the cell size and the fields

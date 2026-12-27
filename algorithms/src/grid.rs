@@ -294,6 +294,9 @@ pub fn grid_sample(kind: u32, at: [f64; 2], radius: f64, data: &[u8]) -> Option<
     if (41..=52).contains(&kind) {
         return drawing::query(kind, at, radius, fields);
     }
+    if kind == 53 {
+        return drawing::square_axis(at, radius, fields);
+    }
     let g = Rect::new(fields)?;
     let (h, w) = g.extent();
     if kind == 4 {
@@ -361,6 +364,64 @@ mod tests {
     const RECT: [f64; 8] = [2., 3., 10., 5., 1., 2., 3., 1.];
     fn sample(kind: u32, x: f64, y: f64, r: f64) -> Option<Vec<f64>> {
         grid_sample(kind, [x, y], r, &pack(&RECT))
+    }
+
+    #[test]
+    fn square_axes_preserve_separate_origins_and_export_padding() {
+        let fields = pack(&[3., 10., 5., 1., 2., 0.5, 2.5, 0.]);
+        let axis = |x, logical, n| grid_sample(53, [x, logical], n, &fields);
+        assert_eq!(
+            axis(-1., 1., 2.),
+            Some(vec![73., 5., 10., 15., 15., 20., 25.])
+        );
+        assert_eq!(
+            axis(-1., 0., 2.),
+            Some(vec![73., -5., 0., 5., 5., 10., 15.])
+        );
+        assert_eq!(axis(1., 1., 0.), Some(vec![73.]));
+        assert_eq!(axis(0., 0., 256.).unwrap().len(), 769);
+        for (x, logical, count) in [
+            (0.5, 0., 1.),
+            (1., 2., 1.),
+            (0., 0., 1.5),
+            (0., 1., 257.),
+            (f64::INFINITY, 0., 1.),
+        ] {
+            assert_eq!(axis(x, logical, count), None);
+        }
+    }
+
+    #[test]
+    fn square_axes_reject_invalid_layouts_and_partial_overflow() {
+        for (i, v) in [
+            (0, -1.),
+            (1, 0.),
+            (1, f64::MAX),
+            (2, f64::NAN),
+            (3, 3.5),
+            (4, -1.),
+            (5, f64::INFINITY),
+            (6, f64::NAN),
+            (7, 1.),
+        ] {
+            let mut fields = [3., 10., 5., 1., 2., 0.5, 2.5, 0.];
+            fields[i] = v;
+            assert_eq!(grid_sample(53, [0., 0.], 3., &pack(&fields)), None);
+        }
+        let fields = pack(&[1., f64::MAX / 3., 0., 0., 0., 0., 0., 0.]);
+        assert_eq!(grid_sample(53, [0., 0.], 8., &fields), None);
+    }
+
+    #[test]
+    fn square_axes_keep_both_orders_of_floating_point_addition() {
+        let size = 13.3;
+        let pad = 0.15;
+        let fields = pack(&[14., size, pad, 2., 0., 0., 0., 0.]);
+        let row = grid_sample(53, [-2., 1.], 16., &fields).unwrap();
+        for (i, coords) in row[1..].as_chunks::<3>().0.iter().enumerate() {
+            let start = pad + i as f64 * size;
+            assert_eq!(*coords, [start, start + size / 2., start + size]);
+        }
     }
 
     #[test]
