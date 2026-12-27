@@ -1,3 +1,4 @@
+import { PairSet } from '../../utils/endpointPairs.js';
 import { rectangularBoard, type RectangularBoard, type RectangularCell } from './rectangularBoard';
 import { getLitsBorders, litsBorderKey, litsReferenceMode, type LitsContext } from './litsBorders';
 import { algorithm } from '../../algorithms/runtime.js';
@@ -12,7 +13,7 @@ export function getLitsBoard(ctx: LitsContext): RectangularBoard | null {
   return rectangularBoard({ ...ctx, referenceMode: litsReferenceMode(ctx) });
 }
 
-export function getLitsRoomsFromBorders(board: RectangularBoard, blocked: Set<string>) {
+export function getLitsRoomsFromBorders(board: RectangularBoard, blocked: PairSet) {
   const groups = connectedCells(board, board.cells.keys(), (a, b) => !blocked.has(litsBorderKey(a, b)));
   return groups && new Map(groups.map((room, i) => [i, room]));
 }
@@ -39,7 +40,7 @@ export function getLitsRooms(ctx: LitsContext, board = getLitsBoard(ctx)): Map<n
   if (!map || !Object.keys(map).length) return getLitsRoomsFromBorders(board, borders.blocked);
   const mapped = getLitsMappedRooms(ctx, board);
   if (!mapped) return null;
-  const blocked = new Set(borders.blocked);
+  const blocked = new PairSet(borders.blocked);
   for (const cell of board.cells.values()) for (const neighbor of cell.neighbors) {
     if (map[cell.id] !== map[neighbor]) blocked.add(litsBorderKey(cell.id, neighbor));
   }
