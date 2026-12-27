@@ -1,5 +1,7 @@
 import { captureConstraintSettings } from '../../utils/constraintPersistence';
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ShareUrlDialog } from '../dialogs/ShareUrlDialog';
+import { tryWriteText } from '../../utils/export';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
 import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
@@ -203,15 +205,22 @@ export const IconToolbar: React.FC<{ zoom: (factor?: number) => void; onNew: () 
     }
   };
 
-  const handleShareUrl = () => {
+  const [manualUrl, setManualUrl] = useState('');
+  const shareAttempt = useRef(0);
+  useEffect(() => () => { shareAttempt.current++; }, [store, puzzle, grid]);
+
+  const handleShareUrl = async () => {
+    const request = ++shareAttempt.current;
     const url = generateShareUrl(grid, puzzle, undefined, captureTopologySettings(store.getState()), captureConstraintSettings(store.getState()));
-    navigator.clipboard.writeText(url).then(() => {
+    const copied = await tryWriteText(url);
+    if (request !== shareAttempt.current) return;
+    if (copied) {
       showAlert({
         title: t('share.copied'),
         message: t('share.copied'),
         variant: 'success',
       });
-    });
+    } else setManualUrl(url);
   };
 
   const { handleImportPenpaUrl } = createImportHandlers({
@@ -299,6 +308,7 @@ export const IconToolbar: React.FC<{ zoom: (factor?: number) => void; onNew: () 
         onClick={handleShareUrl}
         title={t('file.shareUrl')}
       />
+      <ShareUrlDialog isOpen={!!manualUrl} url={manualUrl} onClose={() => setManualUrl('')} />
       <ToolbarButton
         icon={<ImportIcon />}
         onClick={handleImportPenpaUrl}

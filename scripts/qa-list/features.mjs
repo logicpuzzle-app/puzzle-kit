@@ -30,6 +30,8 @@ async function browserTest(browser, id, { route, run, lang = 'ja', viewport = de
   try {
     await context.addInitScript(({ lang, clipboard }) => {
       if (!localStorage.getItem('puzzlekit-language')) localStorage.setItem('puzzlekit-language', lang);
+      const original = document.execCommand?.bind(document);
+      document.execCommand = (command, ...args) => command.toLowerCase() === 'copy' ? false : original?.(command, ...args) ?? false;
       // This never touches the host clipboard, including in the success case.
       Object.defineProperty(navigator, 'clipboard', {
         configurable: true,

@@ -21,7 +21,7 @@ export const MenuBar: React.FC<{ onNew: () => void }> = ({ onNew }) => {
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [isPerformanceTestOpen, setIsPerformanceTestOpen] = useState(false);
   const [shareUrlDialogOpen, setShareUrlDialogOpen] = useState(false);
-  const [shareUrl, setShareUrl] = useState('');
+  const [shareLink, setShareLink] = useState({ url: '', copied: false });
   const [autoSaveFailed, setAutoSaveFailed] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -114,7 +114,7 @@ export const MenuBar: React.FC<{ onNew: () => void }> = ({ onNew }) => {
     onSave: exportHandlers.handleExportJson,
     onImportPenpa: importHandlers.handleImportPenpaUrl,
     onExportPuzzlink: importHandlers.handleExportPuzzlink,
-    onShareUrl: () => exportHandlers.handleShareUrl(setShareUrl, setShareUrlDialogOpen),
+    onShareUrl: () => exportHandlers.handleShareUrl((url, copied) => setShareLink({ url, copied }), setShareUrlDialogOpen),
     onExportPng: exportHandlers.handleExportPng,
     onExportPng2x: () => exportHandlers.handleExportPngHQ(2),
     onExportPng4x: () => exportHandlers.handleExportPngHQ(4),
@@ -278,7 +278,8 @@ export const MenuBar: React.FC<{ onNew: () => void }> = ({ onNew }) => {
       <ShareUrlDialog
         isOpen={shareUrlDialogOpen}
         onClose={() => setShareUrlDialogOpen(false)}
-        url={shareUrl}
+        url={shareLink.url}
+        copied={shareLink.copied}
       />
     </div>
     </>

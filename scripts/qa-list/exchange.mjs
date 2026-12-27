@@ -93,31 +93,34 @@ suite('share', '/master', async ({ page, title, button, tap, record, master, sav
     '元の問題が1マスの塗りを含めて復元される。', '問題と解答のデータは元の盤面と一致した。', [problem, save('restored.json', restored)]);
 }, { clipboard: 'ok' });
 
-suite('clipboard', '/master', async ({ page, button, tap, title, record, errors, master, save }) => {
+suite('clipboard', '/master', async ({ page, button, tap, title, record, master, save }) => {
   await button('問題').click();
   await button('塗り').click();
   await tap(100, 60);
   const content = await master();
-  const failure = page.waitForEvent('pageerror', { timeout: 5000 }).catch(() => undefined);
   await title('URLで共有').click();
-  const error = await failure;
-  const files = [save('share-input.json', content)];
+  const manual = page.getByRole('dialog', { name: 'URLをコピーできませんでした' });
+  const url = manual.getByRole('textbox', { name: '共有URL' });
+  await manual.waitFor();
+  const value = await url.inputValue();
+  assert(new URL(value).searchParams.has('p'));
+  assert(await url.evaluate(field => field.readOnly && field.selectionStart === 0 && field.selectionEnd === field.value.length));
+  await record('IO-08', '共有URLのコピー拒否',
+    '1マスを塗り、書き込みを拒否する模擬環境で「URLで共有」を押す。選択中のURLを確認して「再コピー」を押す。',
+    '拒否されたことを知らせてURLを表示する。権限が得られたら同じURLをコピーでき、盤面も変わらない。',
+    '手動用のURL全体が選択された。許可後の再コピーで同じURLを取得し、閉じた後も盤面は一致した。',
+    [save('share-input.json', content)]);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true, value: { async writeText(text) { window.qaCopied = text; } },
+    });
+  });
+  await button('再コピー', manual).click();
+  const done = page.getByRole('dialog', { name: 'URLをコピーしました' });
+  await done.waitFor();
+  assert.equal(await page.evaluate(() => window.qaCopied), value);
+  await button('閉じる', done).click();
   assert.deepEqual(JSON.parse(await master()).state, JSON.parse(content).state);
-  const url = page.locator('textarea[readonly]').first();
-  const input = '1マスを塗り、クリップボードへの書き込みが拒否される環境で「URLで共有」アイコンを押す。';
-  const expected = 'コピー成功を表示せず、再試行またはURLの手動選択ができる。';
-  if (error) {
-    assert.match(error.message, /Clipboard permission denied/);
-    assert.deepEqual(errors, [error.message]);
-    errors.length = 0;
-    assert(!await url.isVisible());
-    await record('IO-08', '共有URLのコピー拒否', input, expected,
-      '盤面は保持。拒否時に例外が発生し、URLも案内も出なかった。', [...files, save('exception.txt', error.message)], '要修正');
-  } else {
-    await url.waitFor();
-    assert(new URL(await url.inputValue()).searchParams.has('p'));
-    await record('IO-08', '共有URLのコピー拒否', input, expected, '失敗を案内し、URLを手動で選べる状態になった。', files);
-  }
 });
 
 

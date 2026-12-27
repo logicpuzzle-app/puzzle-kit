@@ -3034,6 +3034,8 @@ export const en = {
   'prop.midpointArrow': 'Midpoint arrow',
   'prop.reverseDirection': 'Reverse direction',
   'prop.undirected': 'Undirected',
+  'share.copyFailed': 'Could not copy the URL',
+  'share.manualCopy': 'Select the URL and use your device’s Copy command, or choose “Copy again”.',
   'share.copyAgain': 'Copy again',
   'share.shareUrl': 'Share URL',
   'share.urlCopied': 'URL copied',

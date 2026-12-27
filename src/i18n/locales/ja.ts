@@ -3034,6 +3034,8 @@ export const ja = {
   'prop.midpointArrow': '中間点矢印',
   'prop.reverseDirection': '方向を反転',
   'prop.undirected': '方向なし',
+  'share.copyFailed': 'URLをコピーできませんでした',
+  'share.manualCopy': 'URLを選択して端末のコピー操作を使うか、「再コピー」を押してください。',
   'share.copyAgain': '再コピー',
   'share.shareUrl': '共有URL',
   'share.urlCopied': 'URLをコピーしました',
