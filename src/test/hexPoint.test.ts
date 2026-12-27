@@ -60,3 +60,37 @@ it('measures same-cell, adjacent and distant hex paths across row parity', () =>
   expect(hexDistance(0, 1, 1, 2)).toBe(1);
   expect(hexDistance(0, 0, 3, 3)).toBe(5);
 });
+
+it('retains staggered strip boundaries and clockwise corner order at fractional scales', () => {
+  for (const size of [0.01, 1, 17.25, 1000]) {
+    const width = Math.sqrt(3) * size;
+    expect(pixelToHex(width / 2, 1.5 * size, size)).toEqual({ q: 0, r: 1 });
+    expect(pixelToHex(width / 2 - size * 1e-9, 1.5 * size, size)).toEqual({ q: -1, r: 1 });
+    const grid = generateHexGridPoints(3, 1, size, 0);
+    expect(grid.points[2].surround).toEqual([13, 14, 24, 25, 11, 10]);
+    expect(grid.points[2].adjacent).toEqual([1]);
+    expect(grid.points[2].index).toEqual([0, 2]);
+    expect(grid.points).toHaveLength(26);
+    grid.points[2].surround.length = 0;
+    expect(generateHexGridPoints(3, 1, size, 0).points[2].surround).toHaveLength(6);
+    for (const q of [-1, 0, 1, 2]) for (const r of [-2, -1, 0, 1, 2]) {
+      const p = hexToPixel(q, r, size);
+      expect(pixelToHex(p.x, p.y, size)).toEqual({ q, r });
+    }
+  }
+});
+
+it('keeps empty grids empty and rejects malformed or excessive hex requests', () => {
+  expect(generateHexGridPoints(0, 1, 1, 0).points).toEqual([]);
+  expect(getHexNeighbors(0, 0, 1, 1)).toEqual([]);
+  expect(getHexNeighbors(2, 1, 4, 3)).toEqual([
+    { q: 2, r: 0 }, { q: 3, r: 0 }, { q: 1, r: 1 }, { q: 3, r: 1 }, { q: 2, r: 2 }, { q: 3, r: 2 },
+  ]);
+  for (const size of [NaN, -1, 0, Infinity]) {
+    expect(() => getHexVertices(1, 1, size)).toThrow(RangeError);
+    expect(() => generateHexGridPoints(2, 2, size, 0)).toThrow(RangeError);
+  }
+  expect(() => generateHexGridPoints(100_000, 1, 5, 0)).toThrow(RangeError);
+  expect(() => generateHexGridPoints(1, 2, 5, 1.2)).toThrow(RangeError);
+  expect(() => hexDistance(0, 0, Infinity, 0)).toThrow(RangeError);
+});
