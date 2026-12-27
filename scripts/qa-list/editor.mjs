@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { expect } from '@playwright/test';
 import { elements, suite } from './registry.mjs';
@@ -57,6 +58,67 @@ suite('layers', '/master', async ({ page, button, title, tap, save, record, mast
     assert.deepEqual(reopened[key], JSON.parse(raw)[key]);
   await record('ED-06', 'JSON保存と読込', '塗りを2マスに増やし、保存しておいた1マスのJSONを「開く」で読み直す。',
     'グリッド、問題と解答、形状、制約を保持する。', '再保存した4項目が入力と一致した。', [answer]);
+});
+
+suite('crop', '/master', async ({ page, title, button, save, record, master, upload, tap }) => {
+  const fixture = readFileSync(new URL('../../e2e/fixtures/legacy-grid-crop.json', import.meta.url));
+  const initial = save('legacy-grid.json', fixture);
+  const marks = page.locator('.surface-layer-answer > *');
+  const resize = async cols => {
+    for (const label of ['問題', '盤面', '盤面形状', 'プリセット']) await button(label).click();
+    await page.getByText('列数', { exact: true }).locator('..').getByRole('spinbutton').fill(String(cols));
+    await button('適用').click();
+    await button('解答').click();
+  };
+  await upload(title('開く (Ctrl+O)'), initial, fixture);
+  await button('解答').click();
+  await button('塗り').click();
+  await tap(80, 80);
+  await expect(marks).toHaveCount(1);
+  const keep = elements(await master(), 'answer', 'surfaces');
+  assert.equal(keep.length, 1);
+  await tap(200, 40);
+  await expect(marks).toHaveCount(2);
+  const before = await master();
+  assert.equal(JSON.parse(before).topologySettings.useTopology, false);
+  assert.equal(elements(before, 'answer', 'surfaces').length, 2);
+  const painted = save('painted-5x5.json', before);
+  await resize(3);
+  await expect(marks).toHaveCount(1);
+  const after = await master();
+  assert.equal(JSON.parse(after).grid.cols, 3);
+  assert.deepEqual(elements(after, 'answer', 'surfaces'), keep);
+  const cropped = save('cropped-5x3.json', after);
+  await record('GRID-06', '従来形式の盤面を縮小して保存',
+    'legacy-grid.json を開き、解答の2行2列と1行5列を塗る。問題の盤面形状で列数を3にして適用し、解答を保存する。',
+    '2行2列の塗りだけを画面と保存ファイルの両方に残す。',
+    '5行3列。表示もJSONも1マスで、2行2列の塗りが元のまま残った。', [initial, painted, cropped]);
+  await title('元に戻す (Ctrl+Z)').click();
+  await expect(marks).toHaveCount(2);
+  const undo = await master();
+  assert.equal(JSON.parse(undo).grid.cols, 5);
+  assert.deepEqual(JSON.parse(undo).state, JSON.parse(before).state);
+  await record('GRID-07', '取り消しで盤面と塗りを復元',
+    '5行5列から3列に縮めた直後に「元に戻す」を1回押す。',
+    '元の5列と2か所の塗りが一緒に戻る。', '5行5列に戻り、問題と解答の全データが縮小前と一致した。',
+    [painted, cropped, save('undo-5x5.json', undo)]);
+  await title('やり直す (Ctrl+Y)').click();
+  await expect(marks).toHaveCount(1);
+  assert.deepEqual(JSON.parse(await master()).state, JSON.parse(after).state);
+  await title('元に戻す (Ctrl+Z)').click();
+  await expect(marks).toHaveCount(2);
+  await upload(title('開く (Ctrl+O)'), cropped, after);
+  await expect(marks).toHaveCount(1);
+  await resize(5);
+  await expect(marks).toHaveCount(1);
+  const grown = await master();
+  assert.equal(JSON.parse(grown).grid.cols, 5);
+  assert.equal(JSON.parse(grown).topologySettings.useTopology, false);
+  assert.deepEqual(elements(grown, 'answer', 'surfaces'), keep);
+  await record('GRID-08', '再読込後に拡張しても塗りが復活しない',
+    '「やり直す」で縮小結果を確認する。いったん元に戻し、保存した cropped-5x3.json を開いて列数を5に増やす。',
+    '2行2列の塗りは残り、1行5列は空白のまま。', 'やり直し後のデータは縮小時と一致。再読込して5列に広げた画面とJSONの塗りは2行2列だけだった。',
+    [cropped, save('grown-5x5.json', grown)]);
 });
 
 suite('geometry', '/master', async ({ page, title, button, save, record, master, canvas }) => {
