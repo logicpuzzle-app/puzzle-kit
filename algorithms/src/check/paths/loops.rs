@@ -182,6 +182,7 @@ pub(in crate::check) fn evaluate(g: &Grid, report: &mut Report, input: Input) ->
 #[derive(PartialEq, Eq)]
 pub(super) enum Shape<'a> {
     Single,
+    Multiple,
     Fire(&'a [Option<terrain::Bend>]),
     Rectangles,
 }
@@ -192,6 +193,15 @@ pub(super) enum Shape<'a> {
 // A simple closed orthogonal walk with four turns is a rectangle.
 // A single loop may cross itself on ice. Rectangles may only cross each other.
 pub(super) fn strands(g: &Grid, p: &Lines, shape: Shape<'_>) -> Violation {
+    trace(g, p, shape, |_, _| {})
+}
+
+pub(super) fn trace(
+    g: &Grid,
+    p: &Lines,
+    shape: Shape<'_>,
+    mut visit: impl FnMut(usize, usize),
+) -> Violation {
     if p.active.is_empty() {
         return Some(vec![]);
     }
@@ -205,7 +215,7 @@ pub(super) fn strands(g: &Grid, p: &Lines, shape: Shape<'_>) -> Violation {
             if seen.contains(&side(start, next)) {
                 continue;
             }
-            if shape != Shape::Rectangles && !seen.is_empty() {
+            if matches!(shape, Shape::Single | Shape::Fire(_)) && !seen.is_empty() {
                 return Some(vec![start, next]);
             }
             let id = seen.len() + 1;
@@ -216,6 +226,7 @@ pub(super) fn strands(g: &Grid, p: &Lines, shape: Shape<'_>) -> Violation {
                     return Some(vec![i, j]);
                 }
                 strand[i] = id;
+                visit(id, i);
                 turns += usize::from(p.links[i].len() == 2 && !p.straight(g, i));
                 let Some(&(k, _)) = p.links[j].iter().find(|&&(k, _)| {
                     if k == i || p.links[j].len() == 2 {
