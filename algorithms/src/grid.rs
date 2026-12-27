@@ -25,15 +25,19 @@ fn rounded(n: f64) -> f64 {
     if n - low < 0.5 { low } else { low + 1. }
 }
 
+fn read_fields(data: &[u8]) -> Option<[f64; 8]> {
+    let mut fields = [0.; 8];
+    if data.len() != fields.len() * 8 {
+        return None;
+    }
+    for (dst, bytes) in fields.iter_mut().zip(data.as_chunks::<8>().0) {
+        *dst = f64::from_le_bytes(*bytes);
+    }
+    Some(fields)
+}
+
 impl Rect {
-    fn new(data: &[u8]) -> Option<Self> {
-        let mut fields = [0.; 8];
-        if data.len() != fields.len() * 8 {
-            return None;
-        }
-        for (dst, bytes) in fields.iter_mut().zip(data.as_chunks::<8>().0) {
-            *dst = f64::from_le_bytes(*bytes);
-        }
+    fn new(fields: [f64; 8]) -> Option<Self> {
         let [rows, cols, size, pad, top, right, bottom, left] = fields;
         if ![rows, cols, top, right, bottom, left]
             .into_iter()
@@ -221,15 +225,62 @@ impl Shape {
     }
 }
 
+/// Within a point kind the hit tests already require uniqueness. Across
+/// kinds, a tie is resolved by a tool's explicit candidate order.
+fn ordered_target(at: [f64; 2], radius: f64, fields: [f64; 8]) -> Option<Vec<f64>> {
+    let [count, policy, ..] = fields;
+    if !(1.0..=3.0).contains(&count)
+        || count.fract() != 0.0
+        || fields.iter().any(|x| !x.is_finite())
+    {
+        return None;
+    }
+    let limit = match policy {
+        0. | 1. => radius,   // inclusive or exclusive pixel radius
+        2. => radius * 0.7,  // cell only or vertex only
+        3. => radius * 0.55, // half line
+        4. => radius * 0.4,  // ordinary line
+        _ => return None,
+    };
+    if policy >= 2. && (!radius.is_finite() || radius <= 0.) {
+        return None;
+    }
+    let mut best = None;
+    let mut distance = f64::INFINITY;
+    for (slot, xy) in fields[2..]
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .take(count as usize)
+        .enumerate()
+    {
+        let x = at[0] - xy[0];
+        let y = at[1] - xy[1];
+        let d = (x * x + y * y).sqrt();
+        if !d.is_finite() {
+            return None;
+        }
+        if d < distance && (d < limit || policy == 0. && d == limit) {
+            distance = d;
+            best = Some(slot);
+        }
+    }
+    Some(vec![best? as f64, distance])
+}
+
 /// Regular lattice ABI. For neighbours x and y are logical column and
 /// row. Pointer operations take SVG coordinates. No hit or malformed input
 /// returns None. A result never outlives the current request.
 pub fn grid_sample(kind: u32, at: [f64; 2], radius: f64, data: &[u8]) -> Option<Vec<f64>> {
-    let g = Rect::new(data)?;
+    let fields = read_fields(data)?;
     let [px, py] = at;
     if !px.is_finite() || !py.is_finite() || radius.is_nan() || radius < 0. {
         return None;
     }
+    if kind == 19 {
+        return ordered_target(at, radius, fields);
+    }
+    let g = Rect::new(fields)?;
     let (h, w) = g.extent();
     if kind == 4 {
         return (px >= g.pad
@@ -296,6 +347,58 @@ mod tests {
     const RECT: [f64; 8] = [2., 3., 10., 5., 1., 2., 3., 1.];
     fn sample(kind: u32, x: f64, y: f64, r: f64) -> Option<Vec<f64>> {
         grid_sample(kind, [x, y], r, &pack(&RECT))
+    }
+
+    #[test]
+    fn ordered_target_compares_all_kinds_and_keeps_first_ties() {
+        let pick = |count, policy, r| {
+            grid_sample(
+                19,
+                [0., 0.],
+                r,
+                &pack(&[count, policy, 3., 4., -3., 4., 0., 1.]),
+            )
+        };
+        assert_eq!(pick(1., 0., 5.), Some(vec![0., 5.]));
+        assert_eq!(pick(2., 0., f64::INFINITY), Some(vec![0., 5.]));
+        assert_eq!(pick(3., 1., 5.), Some(vec![2., 1.]));
+        assert_eq!(pick(2., 1., 5.), None);
+        assert_eq!(pick(2., 2., 8.), Some(vec![0., 5.]));
+        assert_eq!(pick(2., 3., 8.), None);
+        assert_eq!(pick(2., 3., 10.), Some(vec![0., 5.]));
+        assert_eq!(pick(2., 4., 10.), None);
+        assert_eq!(pick(2., 4., 12.5), None);
+        assert_eq!(pick(2., 4., 13.), Some(vec![0., 5.]));
+        assert_eq!(pick(2., 4., f64::INFINITY), None);
+        assert_eq!(pick(2., 0., -1.), None);
+        assert_eq!(pick(2., 0., f64::NAN), None);
+    }
+
+    #[test]
+    fn ordered_target_rejects_invalid_records_even_after_an_exact_hit() {
+        let mut fields = [3., 0., 0., 0., 0., 0., 0., 0.];
+        for (slot, bad) in [
+            (0, 0.),
+            (0, 1.2),
+            (0, 4.),
+            (1, -1.),
+            (1, 2.5),
+            (1, 8.),
+            (6, f64::INFINITY),
+            (7, f64::NAN),
+        ] {
+            let keep = fields[slot];
+            fields[slot] = bad;
+            assert!(grid_sample(19, [0., 0.], 1., &pack(&fields)).is_none());
+            fields[slot] = keep;
+        }
+        assert!(grid_sample(19, [0., 0.], 1., &pack(&fields[0..7])).is_none());
+        assert_eq!(
+            grid_sample(19, [0., 0.], 0., &pack(&fields)),
+            Some(vec![0., 0.])
+        );
+        fields[1] = 1.;
+        assert!(grid_sample(19, [0., 0.], 0., &pack(&fields)).is_none());
     }
 
     #[test]
@@ -395,6 +498,6 @@ mod tests {
         assert!(sample(0, f64::NAN, 0., 0.).is_none());
         assert!(sample(1, 0., f64::INFINITY, 0.).is_none());
         assert!(sample(2, 0., 0., -1.).is_none());
-        assert!(sample(19, 0., 0., 0.).is_none());
+        assert!(sample(255, 0., 0., 0.).is_none());
     }
 }

@@ -273,6 +273,17 @@ A null pointer means invalid input or no unique target.
   by 1 if the point lies within the hexagon, triangle or pyramid grid frame
   excluding outer padding, otherwise 0. The SVG uses the same dimensions.
   A frame hit alone does not imply that a cell exists.
+- Kind 19 compares up to three already resolved candidates on any board.
+  Its eight fields are a count, a policy and three coordinate pairs
+  (unused pairs are zero). The result is the winning slot and its pixel
+  distance. Policy 0 includes the radius and 1 excludes it. Policies
+  2–4 use a strict radius of 0.70, 0.55 or 0.40 times the supplied cell
+  size for single cell or vertex input, half lines and ordinary lines.
+  The first candidate wins an exact tie across kinds. Tools supply
+  their target order and lines supply cells, vertices and then edges.
+  The host keeps the kind with each ID and discards the slots after
+  that one pointer event. No candidate can resolve an ambiguous hit
+  within its own kind.
 
 ## Rebuild and test
 
