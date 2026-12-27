@@ -4,6 +4,7 @@ import { mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } fro
 import { join } from 'node:path';
 import { chromium, webkit, type Locator, type Page } from '@playwright/test';
 import { installedBuild, offlineOrigin, serveRuleAssets } from '../e2e/offline-rules.ts';
+import { checkVerdict, firstChecks } from './qa-list/verdict.ts';
 
 const pack = process.argv[2] === '--pack';
 const [dist, input, output, language, device, ...selection] = process.argv.slice(pack ? 3 : 2);
@@ -132,11 +133,8 @@ async function run(pid: string) {
       } else {
         step = kind + ' check';
         await click(button(page, '解答をチェック', 'Check Answer'));
-        const label = kind === 'answer' ? (ja ? '正解!' : 'Correct!') :
-          test.changed.undecided ? (ja ? '未確定' : 'Undecided') : (ja ? '不正解' : 'Incorrect');
-        const result = page.getByText(label, { exact: true }).first();
-        await result.waitFor();
-        labels.push(await result.innerText());
+        const expected = firstChecks(language, test.changed.undecided);
+        labels.push(await checkVerdict(page, expected[kind === 'answer' ? 0 : 1]));
         if (kind === 'changed') {
           const message = test.changed.errors[0][language];
           await page.getByText(message, { exact: false }).first().waitFor();

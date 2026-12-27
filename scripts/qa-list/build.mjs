@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { firstChecks } from './verdict.ts';
 import { buildPacks } from './packs.mjs';
 import { issues, siteOrigin, validateFeatures } from './cases.mjs';
 import { standardSamples } from '../../e2e/fixtures/native-samples.ts';
@@ -94,8 +95,7 @@ const presets = ids.map(pid => {
     assert.equal(run.device, ja ? 'pc' : 'phone');
     assert.equal(run.browser, ja ? 'chromium' : 'webkit');
     assert.deepEqual(run.viewport, ja ? { width: 1280, height: 900 } : { width: 390, height: 844 });
-    assert.deepEqual(run.labels, [ja ? '正解!' : 'Correct!', row.changed.undecided ?
-      (ja ? '未確定' : 'Undecided') : (ja ? '不正解' : 'Incorrect')]);
+    assert.deepEqual(run.labels, firstChecks(language, row.changed.undecided));
     assert.equal(new Set(stages.map(s => run.images[s].sha256)).size, stages.length);
     for (const step of stages) {
       const image = readFileSync(join(folder, step + '.png'));

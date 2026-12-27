@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { expect } from '@playwright/test';
+import { checkVerdict } from './verdict.ts';
 import { suite } from './registry.mjs';
 
 suite('play', '/play', async ({ page, canvas, button, text, input, record, save, tap }) => {
@@ -62,7 +63,7 @@ suite('play', '/play', async ({ page, canvas, button, text, input, record, save,
   }
   await expect(shades).toHaveCount(13);
   await button('解答をチェック').click();
-  await text('不正解').waitFor();
+  await checkVerdict(page, '不正解');
   const detail = entry.changed.errors[0].ja;
   await page.getByText(detail).first().waitFor();
   await record('PLAY-06', '誤答を検出', '解答を一度クリアし、添付の変更例どおり13マスを手で塗って「解答をチェック」を押す。',
@@ -71,9 +72,12 @@ suite('play', '/play', async ({ page, canvas, button, text, input, record, save,
   await paint(1, 3);
   await expect(shades).toHaveCount(14);
   await button('解答をチェック').click();
-  await text('正解!').waitFor();
-  await record('PLAY-07', '正答を手で完成', '1行3列を黒く塗り「解答をチェック」を押す。',
-    '14マスの黒マスで完成し、正解になる。', '手で塗った14マスを正解と判定した。', [link, changed, answer]);
+  await checkVerdict(page, '正解です！');
+  await record('PLAY-07', '正答を手で完成', '1行3列を黒く塗り「解答をチェック」を押す。判定を閉じてもう一度チェックする。',
+    '黒マス14個で完成。初回と2回目に正答の表示が1件ずつ出る。', '初回は「正解です！」、2回目は「正解!」を1件ずつ表示した。画像は初回。', [link, changed, answer]);
+  await text('閉じる').click();
+  await button('解答をチェック').click();
+  await checkVerdict(page, '正解!');
   await text('閉じる').click();
   await button('解答レイヤーをクリア').click();
   await expect(shades).toHaveCount(0);
