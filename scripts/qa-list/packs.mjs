@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { buildWorkbenches } from './dedicated.mjs';
 
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
 const stages = ['input', 'answer', 'changed'];
@@ -49,8 +50,9 @@ export function checkPackBoards(boards, spec) {
   assert.notDeepEqual(answer.board.state.answer, changed.board.state.answer);
 }
 
-export function buildPacks(directory, { put, checkRun, presets }) {
-  const { inputs, menu, rows } = read(join(directory, 'menu.json'));
+export function buildPacks(directory, { put, checkRun, presets, workbenchBuild }) {
+  const inventory = read(join(directory, 'menu.json'));
+  const { inputs, menu, rows } = inventory;
   assert.equal(inputs.catalog, null);
   assert.equal(menu.total, rows.length);
   const manifests = { engine: inputs.engine, tapa: inputs.tapa };
@@ -128,5 +130,8 @@ export function buildPacks(directory, { put, checkRun, presets }) {
     row.items.sort((a, b) => byKey.get(a).number - byKey.get(b).number);
   }
   const sort = (a, b) => a.name.localeCompare(b.name, 'ja', { numeric: true }) || a.code.localeCompare(b.code);
-  return { manifests, counts, menu, catalog: catalog.sort(sort), samples: samples.sort(sort) };
+  const workbenches = workbenchBuild ? buildWorkbenches(inventory, join(directory, 'dedicated'), {
+    put, checkRun, catalog, build: workbenchBuild, engineReport: read(join(directory, 'engine.json')),
+  }).sort((a, b) => sort(a, b) || a.number - b.number) : undefined;
+  return { manifests, counts, menu, catalog: catalog.sort(sort), samples: samples.sort(sort), workbenches };
 }

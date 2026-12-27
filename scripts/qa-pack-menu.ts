@@ -20,3 +20,15 @@ export function installedRows(snapshot: RuleSnapshot) {
     };
   });
 }
+
+// The dedicated editor intentionally owns its own examples. Retain just
+// the local constraint signatures and series identity for the screen run.
+export function workbenchInputs(snapshot: RuleSnapshot) {
+  assert.equal(snapshot.source, 'bundle');
+  return variantRecords(snapshot, []).rows.flatMap(({ key, program, board, binding }) => {
+    if (binding || board || !program) return [];
+    const { constraints, doc, examples } = program;
+    assert(!program.collection && doc.id && /^[a-z0-9][a-z0-9-]*$/.test(doc.id));
+    return [{ key, program: doc.key, constraints, examples, doc: { id: doc.id, recordId: doc.recordId } }];
+  });
+}

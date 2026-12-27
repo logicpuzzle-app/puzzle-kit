@@ -149,7 +149,7 @@ validateFeatures(features, fileList);
 const idx = item => Object.values(sections).indexOf(item.group);
 features.sort((a, b) => idx(a) - idx(b) || a.code.localeCompare(b.code));
 const packs = process.env.KIT_QA_PACKS ?
-  buildPacks(process.env.KIT_QA_PACKS, { put, checkRun, presets }) : undefined;
+  buildPacks(process.env.KIT_QA_PACKS, { put, checkRun, presets, workbenchBuild: process.env.KIT_QA_WORKBENCH_BUILD }) : undefined;
 const data = {
   packs, kit, sdk: sdk.version, sdkRevision: sdk.commit, index, site: published, previous: previous?.revision,
   started: [...date].sort().at(0), finished: [...date].sort().at(-1),
@@ -159,5 +159,6 @@ put('cases.json', JSON.stringify(data, null, 2));
 put('data.js', 'window.PUZZLE_QA = ' + JSON.stringify(data).replaceAll('<', '\\u003c') + ';\n');
 for (const file of ['index.html', 'list.css', 'list.js']) put(file, readFileSync(join(source, file)));
 writeFileSync(join(output, 'checksums.json'), JSON.stringify(fileList, null, 2), { flag: 'wx' });
-console.log(JSON.stringify({ standard: presets.length, features: features.length, packs: packs?.samples.length, photos: numImages, revision: kit,
+console.log(JSON.stringify({ standard: presets.length, features: features.length, packs: packs?.samples.length,
+  dedicated: packs?.workbenches?.length, photos: numImages, revision: kit,
   issues: features.filter(f => f.status !== '合格').map(f => f.code), files: Object.keys(fileList).length }));

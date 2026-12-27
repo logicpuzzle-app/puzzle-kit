@@ -4,7 +4,7 @@ import { it } from 'vitest';
 import { puzzleKitHost } from '../src/rule-kit/host';
 import { combineRuleRuntimes } from '../src/rule-kit/runtime';
 import { attachRuntime, importRows, localPresets, maxBytes, type RuleSnapshot } from '../src/rules/database';
-import { installedRows } from './qa-pack-menu';
+import { installedRows, workbenchInputs } from './qa-pack-menu';
 import { catalogSummary } from './catalog-summary';
 import { digest, loadManifest } from './pack-input';
 
@@ -36,8 +36,10 @@ it('reports the installed rule menu using local files only', () => {
   const inventory = process.env.KIT_QA_PACK_MENU;
   if (inventory !== undefined) {
     assert(version === null, 'Only local presets and the installed packs may be listed');
-    const menu = installedRows(attachRuntime(snapshot, runtime));
-    writeFileSync(inventory, JSON.stringify({ ...result, rows: menu }, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
+    const installed = attachRuntime(snapshot, runtime);
+    const menu = installedRows(installed);
+    const dedicated = workbenchInputs(installed);
+    writeFileSync(inventory, JSON.stringify({ ...result, rows: menu, dedicated }, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
   }
   const report = process.env.RULE_KIT_CATALOG_REPORT;
   if (report !== undefined) writeFileSync(report, JSON.stringify(result, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
