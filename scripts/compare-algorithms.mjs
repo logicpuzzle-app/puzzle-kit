@@ -296,6 +296,11 @@ export function compareModules(embedded, rebuilt) {
     const west = check({ validate: { board, rules: { keywest: { paths, given: [], entries } } } });
     assert(west.checks.westBridges.ok);
     check({ validate: { board, rules: { coffeemilk: { paths, labels: [[0,1],[2,3],[5,2]] } } } });
+    for (const entries of [[],[[2,1]]]) {
+      check({ validate: { board, rules: { armyants: {
+        paths, given: [[0,-1],[5,2]], walls: [[1,2],[3,4]], entries,
+      } } } });
+    }
     check({ validate: { board, rules: { timebomb: { paths, labels: [[0,2],[2,0],[5,-1]] } } } });
     check({ validate: { board, rules: { mintonette: { paths, labels: [[0,1],[2,-1],[3,0],[5,0]] } } } });
     check({ validate: { board, rules: { nuriloop: { paths, labels: [[1,-1],[2,2]] } } } });

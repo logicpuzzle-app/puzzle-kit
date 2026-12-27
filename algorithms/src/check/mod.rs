@@ -35,6 +35,8 @@ pub(crate) struct Report {
     highlights: Cells,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     bends: Vec<(usize, paths::terrain::Bend)>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    arrivals: Labels,
 }
 
 impl Report {
@@ -301,6 +303,7 @@ enum Family {
         paths: paths::Links,
         labels: Labels,
     },
+    Armyants(paths::ants::Input),
     Timebomb {
         paths: paths::Links,
         labels: Labels,
@@ -440,6 +443,7 @@ pub(crate) fn validate(input: Request) -> Option<Report> {
         Mashu { paths, pearls } => paths::mashu(g, r, paths, pearls)?,
         Hashikake { paths, labels } => paths::hashikake(g, r, paths, labels)?,
         Coffeemilk { paths, labels } => paths::pairs::coffee(g, r, paths, labels)?,
+        Armyants(input) => paths::ants::evaluate(g, r, input)?,
         Timebomb { paths, labels } => paths::bombs::submitted(g, r, paths, labels)?,
         Mintonette { paths, labels } => paths::pairs::mintonette(g, r, paths, labels)?,
         Numlin { paths, labels } => paths::numlin(g, r, paths, labels)?,

@@ -1,3 +1,4 @@
+pub(super) mod ants;
 pub(crate) mod bombs;
 pub(super) mod loops;
 pub(super) mod numbered;
