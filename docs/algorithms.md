@@ -247,7 +247,7 @@ a corner count and the corner pairs (1), or one ring of corner pairs (2).
 The call clears the buffer and returns a zero-based candidate slot,
 −1 for no unique hit or −2 for invalid data. A polygon has one slot.
 
-For a regular lattice, `grid(kind, x, y, radius)` reads eight little-endian
+For regular lattice kinds 0–18, `grid(kind, x, y, radius)` reads eight little-endian
 doubles from the reserved buffer, in the order rows, columns, cell size,
 outer padding, top, right, bottom and left margins. It returns a pointer
 to up to eight doubles. Read `result_len()` bytes before the next call.
@@ -284,6 +284,42 @@ A null pointer means invalid input or no unique target.
   The host keeps the kind with each ID and discards the slots after
   that one pointer event. No candidate can resolve an ambiguous hit
   within its own kind.
+
+### Public triangles and packed pyramids
+
+The public point helpers retain their original layout and coordinate
+order. A pyramid row r has 2r + 1 cells and starts at offset r². Offsets
+refer to a newly generated point list. The editor's kind 15 uses a
+different grid. It has r + 1 cells on row r.
+
+For operations 20–32 the radius argument carries a positive side length
+(use 1 for dimensionless queries). The eight fields are the pyramid flag,
+rectangular width, height, border, an operation-specific flag, a second
+x and y, and a reserved zero. Coordinates are x/y or column/row.
+
+- 20 returns the column within one row. Pass row parity as the flag.
+  A shared diagonal belongs to the strip on its right, allowing a
+  dimensionless tolerance of 1e-10.
+- 21 returns column, row and upward flag. Only the packed pyramid clips
+  the result to the board. 22 returns the corresponding center. 23 takes
+  a center and an upward flag and returns the tip and two base corners
+  in left-to-right order.
+- 24 gives neighboring coordinate pairs in left, right, vertical order.
+  25 preserves the public distance estimate. 26 returns the orientation.
+  27 gives the row length and the linear offset of the requested column.
+  28 inverts that offset within a pyramid of the given height.
+- 29 returns width, height, padded width and height, generated row count,
+  then cell, vertex and edge counts. 30–32 take the row in y and emit
+  records for one row per call, bounded by 16 MiB. Cell records have
+  center x/y, downward flag, logical row and column, three adjacent slots
+  and three surrounding vertex slots. Use −1 for unused neighbor slots
+  or a missing logical index. Vertex and edge records have x/y, an inside
+  flag and either degree or edge type.
+
+The adapter copies and validates the records before returning a point
+list. A failed cell lookup that allows a miss returns null. A failed
+list or required geometry operation raises RangeError. No row is
+reused across calls.
 
 ## Rebuild and test
 

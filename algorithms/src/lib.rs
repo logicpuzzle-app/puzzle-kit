@@ -19,6 +19,7 @@ mod sections;
 mod sectors;
 mod segments;
 mod strokes;
+mod triangles;
 
 use serde::Deserialize;
 

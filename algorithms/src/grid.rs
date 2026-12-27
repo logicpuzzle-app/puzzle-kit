@@ -280,6 +280,9 @@ pub fn grid_sample(kind: u32, at: [f64; 2], radius: f64, data: &[u8]) -> Option<
     if kind == 19 {
         return ordered_target(at, radius, fields);
     }
+    if (20..=32).contains(&kind) {
+        return crate::triangles::query(kind, at, radius, fields);
+    }
     let g = Rect::new(fields)?;
     let (h, w) = g.extent();
     if kind == 4 {
