@@ -23,6 +23,7 @@ mod segments;
 mod snub;
 mod strokes;
 mod sudoku;
+mod sudoku_layout;
 mod triangles;
 
 use serde::Deserialize;
@@ -32,6 +33,8 @@ use serde::Deserialize;
 enum Request {
     Runs(clues::Runs),
     SudokuUrl(sudoku::Url),
+    SudokuLayout(sudoku_layout::Request),
+    BlockMap([usize; 4]),
     Stream(usize, Vec<i64>),
     Print(print::Request),
     Reading(readings::Reading),
@@ -88,6 +91,8 @@ pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
     let request = serde_json::from_slice(bytes).ok()?;
     match request {
         Request::SudokuUrl(query) => return query.evaluate(),
+        Request::SudokuLayout(request) => serde_json::to_vec(&request.evaluate()?),
+        Request::BlockMap(dimensions) => serde_json::to_vec(&regions::block_map(dimensions)?),
         Request::Print(job) => return job.evaluate(),
         Request::Stream(length, values) => serde_json::to_vec(&clues::stream_fits(length, &values)),
         Request::Runs(runs) => serde_json::to_vec(&clues::fits(runs)),

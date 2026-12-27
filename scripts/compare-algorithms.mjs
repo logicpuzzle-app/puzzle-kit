@@ -386,6 +386,48 @@ export function compareModules(embedded, rebuilt) {
   check({ guides: { kind: 'thermo', h: 2, w: 2, paths: [[0, 1, 3]] } });
   check({ steps: { h: 2, w: 2, flags: [6, 16, 2, 1] } });
   check({ block: [6, 6, 0, 0] });
+  // Compare every supported NPGenerator shape with a direct row/column fixture.
+  for (let size = 2; size <= 25; size++) {
+    for (let height = 1; height <= size; height++) {
+      const width = size / height;
+      if (!Number.isInteger(width)) continue;
+      const region = Array.from({ length: size * size }, (_, i) =>
+        Math.floor(i / (height * size)) * height + Math.floor(i % size / width));
+      const data = check({ sudokuLayout: { regular: { size, dimensions: [height, width] } } });
+      assert.deepEqual(data.regions, region);
+      assert.deepEqual(data.blocks, { width, height });
+      assert.deepEqual(check({ blockMap: [size, size, height, width] }), region);
+      const labels = region.map(n => 45 - n * 31);
+      const inspect = () => check({ sudokuLayout: { inspect: { cells: size * size, labels } } });
+      assert.deepEqual(inspect(), data);
+      for (let i = 1; i < size; i++) {
+        const j = size * size - i;
+        [labels[0], labels[j]] = [labels[j], labels[0]];
+        const changed = inspect();
+        if (!changed.blocks) {
+          assert.equal(changed.sdk, false);
+          assert.equal(changed.implicit, false);
+          const walls = new Set(changed.walls.map(([a, b]) => a * labels.length + b));
+          let count = 0;
+          for (let a = 0; a < labels.length; a++) {
+            for (const b of [a + 1, a + size]) {
+              if ((b === a + 1 && b % size === 0) || b >= labels.length || labels[a] === labels[b]) continue;
+              assert(walls.has(a * labels.length + b));
+              count++;
+            }
+          }
+          assert.equal(changed.walls.length, count);
+        }
+        [labels[0], labels[j]] = [labels[j], labels[0]];
+      }
+    }
+  }
+  for (const labels of [[], [1, 1], [0, 0, 0, 1], [1, 2, 3, 4], [1, 1, 2.4, 2.4]]) {
+    check({ sudokuLayout: { inspect: { cells: 4, labels } } }, false);
+  }
+  check({ sudokuLayout: { regular: { size: 6, dimensions: [2, 2] } } }, false);
+  check({ blockMap: [0, 3, 0, 0] }, false);
+  assert.deepEqual(check({ blockMap: [2, 6, 1, 3] }), [0,0,0,1,1,1,2,2,2,3,3,3]);
   check({ districtRank: 10 });
   for (const kind of ['area', 'activeCells', 'halfSide', 'pathDistance', 'distance', 'visibleCells', 'cornerSpan',
     'longSide', 'positionSum', 'sandwich', 'blockSum', 'blockDigits', 'alphabetLimit', 'lineStars', 'lineHoles', 'lineDigits', { fixed: 999 }]) {

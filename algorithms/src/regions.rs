@@ -179,6 +179,18 @@ pub(crate) fn block([h, w, rows, cols]: [usize; 4]) -> Option<[usize; 2]> {
     Some([height, h / height])
 }
 
+/// Dense row-major membership for a regular block decoration. Keep the
+/// established fallback for rectangular, non-Sudoku number boards.
+pub(crate) fn block_map(dimensions: [usize; 4]) -> Option<Vec<usize>> {
+    let [h, w, ..] = dimensions;
+    let [height, width] = block(dimensions)?;
+    Some(
+        (0..h * w)
+            .map(|i| (i / w / height) * (w / width) + i % w / width)
+            .collect(),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

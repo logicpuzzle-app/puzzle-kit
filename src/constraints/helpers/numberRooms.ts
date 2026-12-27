@@ -21,17 +21,21 @@ export function numberRooms(ctx: LitsContext, b: Lattice, unused: Set<string>) {
   if (mapped === null) return null;
   const blocked = new PairSet(edges.blocked);
   const custom = blocked.size || mapped && mapped.size > 1;
-  const size = blockSize(ctx.grid);
-  if (!size) return null;
-  const [height, width] = size;
-  const sameBlock = (a: string, c: string) => {
-    const x = b.cells.get(a)!, y = b.cells.get(c)!;
-    return Math.floor((x.row-b.top)/height) === Math.floor((y.row-b.top)/height) &&
-      Math.floor((x.col-b.left)/width) === Math.floor((y.col-b.left)/width);
-  };
+  const { rows, cols, blockRows, blockCols } = ctx.grid;
+  const regions = new Map<string, number>();
+  if (!custom) {
+    const labels = algorithm<number[]>({ blockMap: [rows, cols, blockRows ?? 0, blockCols ?? 0] });
+    if (!labels || labels.length !== rows * cols || b.h !== rows || b.w !== cols) return null;
+    // Keep holes in the rectangular sample. Never compact rows to address a block.
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const cell = b.cell(r, c);
+      if (cell) regions.set(cell.id, labels[r * cols + c]);
+    }
+    if (regions.size !== b.cells.size) return null;
+  }
   for (const [key, edge] of edges.between) {
     const [a, c] = edge.cells;
-    if (custom ? mapped && map![a] !== map![c] : !sameBlock(a, c)) blocked.add(key);
+    if (custom ? mapped && map![a] !== map![c] : regions.get(a) !== regions.get(c)) blocked.add(key);
   }
   const active = Array.from(b.cells.keys()).filter(id => !unused.has(id));
   const rooms = connectedCells(b, active, (a, c) => !blocked.has(pair(a, c)));

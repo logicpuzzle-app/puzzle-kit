@@ -2,7 +2,7 @@ import { curveClues } from '../constraints/helpers/curves';
 import { balloonClues } from '../constraints/helpers/balloonClues';
 import { pencilClues } from '../constraints/helpers/pencilClues';
 import { pencilTips } from '../constraints/helpers/pencilMarks';
-import { encodeSudokuData } from '../algorithms/sudoku';
+import { encodeSudokuData, inspectSudokuLayout } from '../algorithms/sudoku';
 import { algorithm } from '../algorithms/runtime';
 import { slalomCourse } from '../constraints/helpers/slalom';
 import { countdown } from '../algorithms/countdown';
@@ -169,14 +169,19 @@ function kakuro(b: Lattice, problem: PuzzleElements) {
 }
 
 function regularSudoku(grid: GridConfig, problem: PuzzleElements, b: Lattice) {
-  requireInput(b.w === b.h && [4, 6, 9, 16, 25].includes(b.w));
+  requireInput(b.h === b.w && b.rows.every(row => row.length === b.w));
   const layout = numberRooms({ grid, puzzle: { problem, answer: createEmptyElements() },
     topology: null, referenceMode: 'grid' }, b, new Set());
-  requireInput(layout && layout.rooms.length === b.w);
-  const h = b.h === 6 ? 2 : Math.sqrt(b.h), w = b.w / h;
-  for (const [r, row] of b.rows.entries()) for (const [c, id] of row.entries()) {
-    requireInput(layout.owner.get(id) === layout.owner.get(b.rows[r - r%h][c - c%w]));
-  }
+  requireInput(layout);
+  // Resolve every owner in this lattice before passing the external matrix.
+  const ordinal = new Map(layout.rooms.map((room, i) => [room, i]));
+  const labels = b.rows.flat().map(id => {
+    const room = layout.owner.get(id);
+    const n = room && ordinal.get(room);
+    requireInput(n !== undefined);
+    return n;
+  });
+  requireInput(inspectSudokuLayout(b.w * b.h, labels)?.sdk);
 }
 
 function checkLabels(pid: string, labels: Map<string, string>, b: Lattice) {

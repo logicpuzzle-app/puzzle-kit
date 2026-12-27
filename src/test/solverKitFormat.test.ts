@@ -152,3 +152,25 @@ it('does not expose guesses or a contradictory full answer', () => {
   data.links.fill(0);
   expect(() => solve(response)).toThrow(InvalidSolverOutput);
 });
+
+it('sends only standard Sudoku blocks to solver-kit, by resolved membership', () => {
+  const base = example('sudoku').grid;
+  for (const size of [4, 6, 9, 16, 25]) {
+    const grid = { ...base, rows: size, cols: size, blockRows: undefined, blockCols: undefined };
+    const problem = createEmptyElements();
+    const url = solverKitUrl('sudoku', grid, problem);
+    const slots = gridSlots(grid);
+    const h = size === 6 ? 2 : Math.sqrt(size), w = size / h;
+    const roomMap: Record<string, number> = {};
+    for (let r = size - 1; r >= 0; --r) for (let c = size - 1; c >= 0; --c) {
+      roomMap[slots.cell(r, c)] = 55 - (Math.floor(r / h) * h + Math.floor(c / w)) * 9;
+    }
+    expect(solverKitUrl('sudoku', grid, { ...problem, roomMap })).toBe(url);
+    delete roomMap[slots.cell(0, 0)];
+    expect(() => solverKitUrl('sudoku', grid, { ...problem, roomMap })).toThrow(UnsupportedSolverInput);
+  }
+  const problem = createEmptyElements();
+  for (const [rows, cols, blockRows, blockCols] of [[6,6,3,2], [8,8,2,4], [4,6,2,2]]) {
+    expect(() => solverKitUrl('sudoku', { ...base, rows, cols, blockRows, blockCols }, problem)).toThrow(UnsupportedSolverInput);
+  }
+});
