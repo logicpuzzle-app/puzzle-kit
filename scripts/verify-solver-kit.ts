@@ -1,3 +1,4 @@
+import { pencilExample } from '../src/constraints/helpers/pencilMarks';
 import { wallExample } from '../src/constraints/helpers/wallPipes';
 import { roomArrows, roomDirection, sampleDirection } from '../src/constraints/helpers/roomDirections';
 import { numberedLineById } from '../src/constraints/schemas/numberedLines';
@@ -75,7 +76,12 @@ function fixture(sample: Sample, pid: string) {
     if (value === null) continue;
     const fill = genre === 'herugolf' ? undefined : terrainFill(value);
     const common = { cellId: ids[slot], id: 'fixture-' + slot, layer: 'problem' as const, color: '#000000' };
-    if (genre === 'school-trip') {
+    if (genre === 'pencils') {
+      const clue = pencilExample(value);
+      if (clue.symbol) problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0,
+        size: 'large', symbolType: clue.symbol };
+      else problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: clue.number };
+    } else if (genre === 'school-trip') {
       assert(typeof value === 'string' && (value === 'wall' || /^@[0-4]$/.test(value)));
       problem.numbers[common.id] = { ...common, position: 'center', size: 'large',
         value: value === 'wall' ? '?' : value.slice(1) };

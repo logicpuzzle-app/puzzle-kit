@@ -1277,6 +1277,67 @@ test('Koburin distinguishes a slash from a printed zero after reopening', async 
   await expect(page.locator('#puzzle-canvas [data-clue-slash]')).toHaveCount(0);
 });
 
+test('Pencils restores a printed tip and saves a hand-drawn tip on the same cell', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0049');
+  const before = (await save(page)).data.board;
+  const [id, mark] = Object.entries(before.state.problem.symbols).find(([, s]) => s.symbolType === 'triangle-right-filled')!;
+  const cell = new Map(before.topologySettings.topology.cells).get(mark.cellId)!;
+  await button(page, 'Tip up').click();
+  await tap(page, isMobile, cell.center);
+  const changed = (await save(page)).data.board.state;
+  expect(changed.problem.symbols[id]).toMatchObject({ cellId: mark.cellId, symbolType: 'triangle-filled' });
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(before.state);
+  await button(page, 'Tip right').click();
+  await tap(page, isMobile, cell.center);
+  expect((await save(page)).data.board.state.problem.symbols[id]).toBeUndefined();
+  await button(page, 'Solve').click();
+  const sdk = page.locator('#puzzle-canvas .solver-layer');
+  await expect(sdk.locator('[data-pencil-tip="right"]')).toHaveCount(1);
+  await expect(sdk.locator('line')).toHaveCount(26);
+  await button(page, 'Exit').click();
+  await button(page, 'Player').click();
+  await button(page, 'Tip right').click();
+  await tap(page, isMobile, cell.center);
+  const { data, buffer } = await save(page);
+  expect(Object.values(data.board.state.answer.symbols)).toEqual([
+    expect.objectContaining({ cellId: mark.cellId, pointType: 'cell', symbolType: mark.symbolType }),
+  ]);
+  await button(page, 'Undo').click();
+  expect((await save(page)).data.board.state.answer.symbols).toEqual({});
+  await button(page, 'Redo').click();
+  expect((await save(page)).data.board.state).toEqual(data.board.state);
+  await open(page, buffer);
+  expect((await save(page)).data.board.state).toEqual(data.board.state);
+});
+
+test('Pencils distinguishes a center line and a body border across the same side', async ({ page }) => {
+  await presetEditor(page, 'rule-0049');
+  const { topology } = (await save(page)).data.board.topologySettings;
+  const [edgeId, edge] = topology.edges.find(([, e]) => e.adjacentCells.length === 2)!;
+  const cells = new Map(topology.cells), vertices = new Map(topology.vertices);
+  const drag = async (tool: string, start: Position, end: Position) => {
+    await button(page, tool).click();
+    const a = await point(page, start.x, start.y), b = await point(page, end.x, end.y);
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(b.x, b.y, { steps: 4 });
+    await page.mouse.up();
+  };
+  await button(page, 'Player').click();
+  const [a,b] = edge.adjacentCells.map(id => cells.get(id)!.center);
+  await drag('Line', a, b);
+  const path = (await save(page)).data.board.state;
+  expect(Object.values(path.answer.lines)).toEqual([expect.objectContaining({ edgeId, lineTarget: 'cell' })]);
+  await drag('Border', vertices.get(edge.startVertex)!.position, vertices.get(edge.endVertex)!.position);
+  const outline = (await save(page)).data.board.state;
+  expect(Object.values(outline.answer.lines)).toEqual([expect.objectContaining({ edgeId, lineTarget: 'edge' })]);
+  await button(page, 'Undo').click();
+  expect((await save(page)).data.board.state).toEqual(path);
+  await button(page, 'Redo').click();
+  expect((await save(page)).data.board.state).toEqual(outline);
+});
+
 test('School Trip keeps the pillow end through a passage edit, undo and reload', async ({ page, isMobile }) => {
   await presetEditor(page, 'rule-0058');
   await button(page, 'Solve').click();

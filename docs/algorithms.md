@@ -511,6 +511,13 @@ a nonempty cycle.
 
 ## School Trip
 
+The `pencils` query checks submitted strokes, body outlines and tips.
+Each stroke must have one tip at an end, with a straight body of equal length
+behind that tip. An outline may share a side with another body. The base
+of a tip is implicit. Directions 1–4 point up, down, left and right. The
+SDK adapter reverses them for its body-side notation. A printed 0 forbids
+a tip without requiring wood. Only the SDK performs automatic solving.
+
 The `shugaku` query represents a pillar with a digit from 0 to 4 or
 a blank pillar with 5. In a public solver-kit `school_trip` reply the
 square and dot identify the pillow and foot, and the cross between them
