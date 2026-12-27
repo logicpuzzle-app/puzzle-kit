@@ -18,6 +18,7 @@ import { boundaryAppearance } from './edgeClues';
 import { lineLayout } from './lineSlots';
 
 interface Sample {
+  figures?: import('../constraints/helpers/curves').CurveFigure[];
   shapeBank?: string[];
   growthArrows?: number[][];
   h: number;
@@ -52,6 +53,17 @@ const samples = new Map<string, Sample>([
   ['nurimaze', { h: 5, w: 5,
     cells: ['goal', null, null, null, 'start', null, null, null, null, 'triangle', null, null, null, null, null, null, 'circle', null, null, null, 'triangle', null, 'triangle', null, 'triangle'],
     borders: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0],
+  }],
+  ['curvedata', { h: 5, w: 5,
+    figures: [
+      { h: 2, w: 3, edges: [0,1,4] },
+      { h: 3, w: 3, edges: [4,5,8,11] },
+      { h: 2, w: 3, edges: [0,1,2,4,5] },
+      { h: 1, w: 4, edges: [0,1,2] },
+      { h: 4, w: 2, edges: [1,2,4,7,8] },
+    ],
+    cells: [5, null, null, 4, null, null, null, null, null, null, null, null, 3, null, null, null, null, null, null, null, 'unused', 1, null, 2, null],
+    borders: [1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0],
   }],
   ['balloon', { h: 5, w: 5,
     cells: [
@@ -798,7 +810,7 @@ const samples = new Map<string, Sample>([
 export const hasGridExample = (provider: string) => samples.has(provider);
 
 export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStore'], pid: string, provider: string) {
-  const { h, w, cells, growthArrows, shapeBank, vertices, outside, edgeClues, clusterSize, abcSize, sumDigits, borders: sides } = samples.get(provider)!;
+  const { h, w, cells, growthArrows, shapeBank, figures, vertices, outside, edgeClues, clusterSize, abcSize, sumDigits, borders: sides } = samples.get(provider)!;
   store.getState().newPuzzle({ rows: h, cols: w, gridType: 'square' });
   store.getState().setCurrentSchemaId(pid);
   store.getState().setActiveLayer('problem');
@@ -806,6 +818,7 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
   const ctx = { ...state, referenceMode: state.useTopology ? 'topology' as const : 'grid' as const };
   const board = lattice(ctx);
   if (!board || board.cells.size !== h*w || cells.length !== h*w) throw Error('Unavailable example board');
+  if (figures && !state.setCurveFigures(figures)) throw Error('Unavailable example diagrams');
   if (shapeBank && !state.setShapeBank(shapeBank)) throw Error('Unavailable example pieces');
   if (sumDigits !== undefined && !state.setRuleCount('sumDigits', sumDigits)) throw Error('Unavailable example digits');
   if (abcSize !== undefined && !state.setRuleCount('abcSize', abcSize)) throw Error('Unavailable example alphabet');
@@ -915,6 +928,11 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
       continue;
     }
     const division = divisionById.get(provider);
+    if (provider === 'curvedata') {
+      if (!state.addNumber({ ...common, position:'center', value:value === 'unused' ? '#' : String(value) }))
+        throw Error('Unavailable reference clue');
+      continue;
+    }
     if (provider === 'railpool') {
       if (!state.addNumber({ ...common, position:'center', value: divisionMark(value, 'lengths') }))
         throw Error('Unavailable track lengths');

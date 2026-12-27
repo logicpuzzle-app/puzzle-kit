@@ -1,4 +1,5 @@
 import { slalomCourse } from '../helpers/slalom';
+import { curveClues } from '../helpers/curves';
 import { balloonClues } from '../helpers/balloonClues';
 import { pencilClues } from '../helpers/pencilClues';
 import { borders } from '../helpers/lattice';
@@ -116,6 +117,17 @@ function pathsAndOutlines(view: View) {
   if (outline.some(edge => edge.cells.length !== 2)) return null;
   return { paths, borders: outline.map(edge => indices(edge.cells)) };
 }
+
+export const curvedata = checklist(view => {
+  const { problem, answer } = view.ctx.puzzle;
+  if (!onlyLoopFields(answer, ['lines','symbols']) || !singleCellLines(answer.lines)) return null;
+  const clues = curveClues(view.b,problem);
+  const layout = loopWalls(view.ctx);
+  const paths = segments(view,false,true);
+  if (!clues || !layout || !paths) return null;
+  return { curvedata: { paths, labels: view.pairs(clues.labels), unused: view.indices(clues.unused),
+    borders: view.groups(layout.sides), figures: clues.models.map(m => m.figure) } };
+});
 
 export const balloon = checklist(view => {
   const { problem, answer } = view.ctx.puzzle;

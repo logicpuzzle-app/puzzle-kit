@@ -1,3 +1,4 @@
+import type { CurveFigure } from '../../constraints/helpers/curves';
 import type { BoardGeometry } from '../../constraints/helpers/markedVertices';
 import type { Guide } from '../../constraints/helpers/cellGuides';
 import type { DirectionEdit } from '../../utils/directionSymbols';
@@ -178,6 +179,8 @@ export interface ElementsSlice {
   addWall: (element: Omit<WallElement, 'id'>) => string;
   removeWall: (id: string) => void;
   setRuleSheets: (sheets: import('../../constraints/helpers/clueSheets').ClueSheet[]) => boolean;
+  setCurveFigures: (figures: CurveFigure[]) => boolean;
+  removeCurveFigure: (index: number) => boolean;
   setShapeBank: (bank: string[]) => boolean;
   setSeparateString: (separate: boolean) => boolean;
   setUnlimitedFloors: (unlimited: boolean) => boolean;

@@ -82,6 +82,7 @@ export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: 
   const spec = board.currentSchemaId === null ? board.workspaceNumbers?.[layer] :
     layer === 'problem' ? clueNumbers(board.currentSchemaId) : undefined;
   if (!spec) return;
+  if (board.currentSchemaId === 'curvedata') return { ...spec, max: board.puzzle.problem.ruleParameters?.curves?.length ?? 0 };
   const { rows, cols } = board.grid;
   if (spec.sight && position === 'corner') return { ...spec, min: 1, max: upperBound('area', rows, cols), marks: [] };
   if (layer === 'problem' && spec.clueFrame === 'bend' && board.puzzle.problem.ruleParameters?.shape === 'l-route')

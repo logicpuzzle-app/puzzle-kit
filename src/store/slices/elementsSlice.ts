@@ -1,6 +1,7 @@
 import { pencilTips } from '../../constraints/helpers/pencilMarks';
 import { boxMark } from '../../constraints/helpers/boxMarks';
 import { isArrowPuzzle } from '../../constraints/schemas/arrowClues';
+import { curveClues, curveModels } from '../../constraints/helpers/curves';
 import { shipPart } from '../../constraints/helpers/fleet';
 import { shapeBank } from '../../constraints/helpers/shapeBank';
 import { growthMark, validGrowth } from '../../constraints/helpers/growth';
@@ -197,7 +198,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     return tile ? tileOptions(tile).map(t => t.symbol as string) :
       get().currentSchemaId === null ? get().workspaceCellAnswers : undefined;
   };
-  const plainPath = (pid: string | null | undefined) => pid === 'slalom' || pid === 'loopsp' || pid === 'bdwalk' || pid === 'herugolf';
+  const plainPath = (pid: string | null | undefined) => pid === 'curvedata' || pid === 'slalom' || pid === 'loopsp' || pid === 'bdwalk' || pid === 'herugolf';
   const cellLoop = (pid: string | null) => pid === 'yajisoko' || pid === 'firefly' || pid === 'castle' || plainPath(pid);
   const exclusiveEdge = () => {
     const state = get();
@@ -534,7 +535,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Line operations
   addLine: (element) => {
-    if (get().currentSchemaId === 'hebiichigo' || (cellLoop(get().currentSchemaId) &&
+    const curveWall = get().currentSchemaId === 'curvedata' && element.layer === 'problem';
+    if (get().currentSchemaId === 'hebiichigo' || (!curveWall && cellLoop(get().currentSchemaId) &&
         (element.layer !== 'answer' || element.isFree || element.directed || element.boundaryClue || element.lineTarget !== 'cell'))) return '';
     if (tilePuzzle()) return '';
     if (!canEditLayer(element.layer)) {
@@ -555,14 +557,15 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return id;
     }
     const balloon = state.currentSchemaId === 'balloon';
-    if (balloon || state.currentSchemaId === 'pencils') {
+    if (curveWall || balloon || state.currentSchemaId === 'pencils') {
       const ctx = { ...state, referenceMode: state.useTopology ? 'topology' as const : 'grid' as const };
       const board = lattice(ctx);
       const sides = board && getLitsBorders(ctx, board);
       if (!sides) return '';
       const sideOf = (line: LineElement) => {
         const center = line.lineTarget === 'cell';
-        if (line.layer !== 'answer' || line.isFree || line.directed !== undefined || line.boundaryClue || line.style !== 'solid' ||
+        if ((curveWall ? line.layer !== 'problem' || center : line.layer !== 'answer') ||
+            line.isFree || line.directed !== undefined || line.boundaryClue || line.style !== 'solid' ||
             line.arrowDirection !== undefined || line.strokeId !== undefined || line.fromX !== undefined ||
             line.fromY !== undefined || line.toX !== undefined || line.toY !== undefined ||
             (!center && line.lineTarget !== 'edge' && line.lineTarget !== 'wall')) return null;
@@ -790,6 +793,45 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         !validSheets(state.workspaceSheets, sheets, state.grid.rows)) return false;
     if (JSON.stringify(sheets) === JSON.stringify(state.puzzle.problem.ruleParameters?.sheets)) return true;
     return updateParameters({ sheets: copySheets(sheets) });
+  },
+
+  setCurveFigures: curves => {
+    const state = get();
+    if (state.currentSchemaId !== 'curvedata' || state.isSolverMode || state.isSolving || state.isPlayerMode ||
+        getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem') return false;
+    const previous = state.puzzle.problem.ruleParameters;
+    // Removing a diagram also needs a reference update. Only that dedicated
+    // action may shorten this list.
+    if (!Array.isArray(curves) || curves.length < (previous?.curves?.length ?? 0)) return false;
+    const models = curveModels({ ...previous, curves });
+    if (!models) return false;
+    const figures = models.map(m => m.figure);
+    if (JSON.stringify(previous?.curves) === JSON.stringify(figures)) return true;
+    return updateParameters({ curves:figures });
+  },
+
+  removeCurveFigure: index => {
+    const state = get();
+    if (state.currentSchemaId !== 'curvedata' || state.isSolverMode || state.isSolving || state.isPlayerMode ||
+        getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem' || !Number.isSafeInteger(index)) return false;
+    const { problem } = state.puzzle;
+    const before = problem.ruleParameters;
+    const board = lattice({ ...state, referenceMode:state.useTopology ? 'topology' : 'grid' });
+    const clues = board && curveClues(board,problem);
+    if (!clues || !clues.models[index]) return false;
+    const curves = clues.models.filter((_,i) => i !== index).map(m => m.figure);
+    const actions: PuzzleAction[] = [{ type: 'SET_RULE_PARAMETERS', before: { ruleParameters: before },
+      after: { ruleParameters: { ...before, curves } } }];
+    // The label is a one-based diagram number. Keep cell and annotation
+    // IDs unchanged and restore the list and labels in one undo step.
+    for (const mark of Object.values(problem.numbers)) {
+      const n = clues.labels.get(mark.cellId);
+      if (n === index + 1) return false;
+      if (n !== undefined && n > index + 1)
+        actions.push(createUpdateNumberAction(mark.id, mark.value, String(n-1), 'problem'));
+    }
+    applyClues(createBatchAction(actions,'Remove diagram'));
+    return true;
   },
 
   setShapeBank: bank => {

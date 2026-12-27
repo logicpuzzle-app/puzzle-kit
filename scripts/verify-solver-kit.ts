@@ -49,6 +49,7 @@ interface Sample {
   clusterSize?: number;
   alphabet?: string;
   numbers?: number[];
+  figures?: import('../src/constraints/helpers/curves').CurveFigure[];
   shapeBank?: string[];
   growthArrows?: number[][];
   borders?: (0 | 1)[];
@@ -79,6 +80,7 @@ function fixture(sample: Sample, pid: string) {
     assert(sample.alphabet && 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.startsWith(sample.alphabet));
     problem.ruleParameters = { abcSize: sample.alphabet.length };
   }
+  if (sample.figures) problem.ruleParameters = { curves:sample.figures };
   if (sample.shapeBank) problem.ruleParameters = { shapeBank: sample.shapeBank };
   if (sample.clusterSize !== undefined) problem.ruleParameters = { clusterSize: sample.clusterSize };
   const ids = b.rows.flat();
@@ -116,6 +118,8 @@ function fixture(sample: Sample, pid: string) {
       if (number) problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: number };
     } else if (genre === 'roma') {
       problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: sampleDirection(value) };
+    } else if (genre === 'curve-data') {
+      problem.numbers[common.id] = { ...common, position:'center', size:'large', value:value === 'unused' ? '#' : String(value) };
     } else if (genre === 'rail-pool') {
       problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: divisionMark(value,'lengths') };
     } else if (division || genre === 'tontonbeya') {

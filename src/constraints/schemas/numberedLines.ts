@@ -9,6 +9,8 @@ interface Preset {
 }
 
 export const numberedLines: readonly Preset[] = [
+  { pid: 'curvedata', name: 'Curve Data', genre: 'curve-data', key: 'rule-0133',
+    checks: ['curveAvailable', 'curveWall', 'curveCover', 'curveClue', 'curveMatch'] },
   { pid: 'balloon', name: 'Balloon Box', genre: 'balloon-box', key: 'balloon-box',
     checks: ['balloonRect', 'balloonWalls', 'balloonStrings', 'balloonTies', 'balloonArea', 'balloonTouch'] },
   { pid: 'slalom', name: 'Slalom', genre: 'slalom', key: 'rule-0006',
@@ -43,10 +45,11 @@ function schema({ pid, name, checks }: Preset): ConstraintSchema {
   const edge = pid === 'litherslink';
   const islands = pid === 'keywest';
   const ants = pid === 'armyants';
+  const rooms = ants || pid === 'curvedata';
   const balloon = pid === 'balloon';
   const pencils = pid === 'pencils';
   const tips: InputMode[] = ['pencil-up', 'pencil-down', 'pencil-left', 'pencil-right'];
-  const edit: InputMode[] = balloon ? ['balloon-gray', 'number'] : pencils ? ['number', ...tips] : ants ? ['border', 'number'] : pid === 'coffeemilk' ? ['circle-unshade', 'circle-shade', 'circle-gray'] : ['number'];
+  const edit: InputMode[] = balloon ? ['balloon-gray', 'number'] : pencils ? ['number', ...tips] : rooms ? ['border', 'number'] : pid === 'coffeemilk' ? ['circle-unshade', 'circle-shade', 'circle-gray'] : ['number'];
   const play: InputMode[] = balloon ? ['line', 'border'] : pencils ? ['line', 'border', ...tips] : islands || ants ? ['line', 'number', 'peke'] : ['line', 'peke'];
   const text = (key: string) => ({
     title: 'constraint.numberedLine.' + key + '.title',
@@ -57,8 +60,8 @@ function schema({ pid, name, checks }: Preset): ConstraintSchema {
     gridStyle: edge ? 'dots' : 'normal', frameStyle: edge ? 'none' : 'thick',
     lineTarget: edge ? 'edge' : 'cell',
     inputModes: { edit: [...edit, 'clear'], play: [...play, 'clear'] },
-    problem: [{ id: pid + '.clues', scope: 'problem', ...text(pid), targets: ants ? ['cell', 'border'] : ['cell'],
-      toolPalette: edit, ...(pid !== 'coffeemilk' && { input: { numberedLine: pid, ...(ants && { rooms: 'grid' as const }) } }) }],
+    problem: [{ id: pid + '.clues', scope: 'problem', ...text(pid), targets: rooms ? ['cell', 'border'] : ['cell'],
+      toolPalette: edit, ...(pid !== 'coffeemilk' && { input: { numberedLine: pid, ...(rooms && { rooms: 'grid' as const }) } }) }],
     answer: [{ id: pid + '.lines', scope: 'answer', ...text(pid + 'Play'),
       targets: pencils || balloon ? ['cell', 'edge', 'border'] : islands || ants ? ['edge', 'cell'] : ['edge'], toolPalette: play,
       ...(ants && { input: { numbers: { min: 1, max: 4095 }, lockGivens: true } }),

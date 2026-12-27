@@ -4,7 +4,7 @@
  * Based on pzpr-puzzlink constraint design document
  */
 
-export type NumberedLine = 'balloon' | 'slalom' | 'pencils' | 'bdwalk' | 'herugolf' | 'loopsp' | 'litherslink' | 'nuriloop' | 'keywest' | 'mintonette' | 'timebomb' | 'armyants';
+export type NumberedLine = 'curvedata' | 'balloon' | 'slalom' | 'pencils' | 'bdwalk' | 'herugolf' | 'loopsp' | 'litherslink' | 'nuriloop' | 'keywest' | 'mintonette' | 'timebomb' | 'armyants';
 export type TerrainKind = 'barns' | 'energywalk' | 'firewalk' | 'forestwalk' | 'geradeweg' | 'icewalk' |
   'koburin' | 'morningwalk' | 'reflect' | 'ringring' | 'waterwalk';
 export type RoomLoopClue = 'rail' | 'diagonal' | 'pass' | 'turns' | 'unused' | 'symbols' | 'rectangles' | 'all' | 'shaded';

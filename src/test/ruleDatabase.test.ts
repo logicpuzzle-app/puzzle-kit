@@ -16,9 +16,9 @@ it('limits live connections to an explicit local development origin', () => {
 
 it('uses the live constraint catalog for offline work without creating accepted text', () => {
   const { rows } = localPresets();
-  expect(rows).toHaveLength(141);
-  expect(rows.filter(filters.kit)).toHaveLength(141);
-  expect(rows.filter(filters.solver)).toHaveLength(141);
+  expect(rows).toHaveLength(142);
+  expect(rows.filter(filters.kit)).toHaveLength(142);
+  expect(rows.filter(filters.solver)).toHaveLength(142);
   expect(rows.every(row => row.binding?.solver === 'solver-kit')).toBe(true);
   expect(rows.every(row => !row.doc)).toBe(true);
   const index = searchIndex(rows.find(r => r.id === 'masyu')!, () => 'ましゅ');

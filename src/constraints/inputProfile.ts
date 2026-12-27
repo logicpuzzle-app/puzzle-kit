@@ -75,6 +75,7 @@ export function clueNumbers(s: Selection): NumberSpec | undefined {
   if (pid === 'yajisoko') return { min: 0, max: 4095, marks: ['?', 'box', 'wall', '∞'] };
   if (isArrowPuzzle(pid)) return { min: 0, max: pid === 'hebiichigo' ? 5 : 255, marks: ['?'] };
   const line = numberedLineProfile(s);
+  if (line === 'curvedata') return { min: 1, max: 4096, marks: ['?', unusedSquare], clueFrame: 'circle' };
   if (line === 'balloon') return { min: 1, max: 4095, marks: ['?'] };
   if (line === 'pencils') return { min: 0, max: 4095, marks: ['?'] };
   if (line === 'slalom') return { min: 1, max: 4095, marks: [], clueFrame: 'gate' };

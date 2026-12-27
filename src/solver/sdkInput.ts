@@ -1,3 +1,4 @@
+import { curveClues } from '../constraints/helpers/curves';
 import { balloonClues } from '../constraints/helpers/balloonClues';
 import { pencilClues } from '../constraints/helpers/pencilClues';
 import { pencilTips } from '../constraints/helpers/pencilMarks';
@@ -633,6 +634,19 @@ export function solverKitUrl(pid: string, grid: GridConfig, input: PuzzleElement
       return String(direction + (n < 16 ? 0 : 5)) + n.toString(16);
     }));
     return 'https://puzz.link/p?slalom/d/' + (b.w + 2) + '/' + (b.h + 2) + '/' + cells + posts + '/' + plan.start;
+  }
+  if (pid === 'curvedata') {
+    const clues = curveClues(b,input);
+    const walls = loopWalls({ grid, puzzle: { problem:input, answer:createEmptyElements() }, topology:null, referenceMode:'grid' });
+    requireInput(clues && walls);
+    const body = sequence(b.rows.flat().map(id => {
+      if (clues.unused.has(id)) return '=';
+      const n = clues.labels.get(id);
+      return n === undefined ? undefined : n === -1 ? '.' : encodeNumber16(n-1);
+    }));
+    const pieces = clues.models.map(({ figure:f, code }) => [f.w, f.h, code].join('/'));
+    if (walls.sides.length) pieces.unshift('b' + encodeBordersFromWalls(grid, input).borderData);
+    return 'https://puzz.link/p?curvedata/' + b.w + '/' + b.h + '/' + body + '/' + pieces.join('/');
   }
   if (pid === 'balloon') {
     const clues = balloonClues(b, input);

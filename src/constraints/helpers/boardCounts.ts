@@ -57,11 +57,18 @@ export const boardCounts = {
   },
 } as const;
 
+export interface CurveFigure {
+  h: number;
+  w: number;
+  edges: number[];
+}
+
 export type BoardCount = keyof typeof boardCounts;
 export type RuleParameters = Partial<Record<BoardCount, number>> & {
   list?: string[];
   sheets?: import('./clueSheets.js').ClueSheet[];
   shapeBank?: string[];
+  curves?: CurveFigure[];
   separateString?: boolean;
   unlimitedFloors?: boolean;
   shape?: 'sashigane' | 'l-route';
