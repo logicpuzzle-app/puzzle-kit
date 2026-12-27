@@ -2,6 +2,7 @@
 //! identifiers, browser state, clock, host imports or global puzzle state.
 mod arrows;
 mod bounds;
+mod cairo;
 mod check;
 mod clues;
 mod diagnostic;
