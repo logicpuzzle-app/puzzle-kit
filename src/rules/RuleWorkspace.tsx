@@ -1,3 +1,4 @@
+import { InputsProvider } from './shared/InputsProvider';
 import { writePresetFile } from '../rule-kit/presetFile';
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { sameSolverInput } from '../store/slices/solverSlice';
@@ -117,7 +118,9 @@ export function RuleWorkspace({ session, initialMode, imported, runtime, onClose
         <PuzzleStoreProvider store={useBoard}>
           <ModalStoreProvider store={modals}>
             <RuleSolverContext.Provider value={active}>
+              <InputsProvider session={'plan' in session ? session : undefined}>
               {mode === 'edit' ? <EditApp temporary drawingTools={drawingTools} compactSolver={shortScreen && ('plan' in session || !!schema && preview)} /> : <PlayerApp temporary drawingTools={drawingTools} />}
+              </InputsProvider>
             </RuleSolverContext.Provider>
           </ModalStoreProvider>
         </PuzzleStoreProvider>

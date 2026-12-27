@@ -1,0 +1,169 @@
+import { Hand, Minus, Plus } from 'lucide-react';
+import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { InputView } from '../../rule-kit/shared/actions';
+import { readAnswer } from '../../rule-kit/shared/answer';
+import { locationOf } from '../../rule-kit/shared/tools';
+import type { CanvasProps } from '../../components/canvas/CanvasOverride';
+import { useInputs, type CommonInputs } from './context';
+import { diagram } from './diagram';
+import { neighbor, sites, type Point, type Site } from './sites';
+import { startStroke } from './stroke';
+
+function position(e: PointerEvent<SVGSVGElement>): Point | undefined {
+  const matrix = e.currentTarget.getScreenCTM();
+  if (!matrix) return;
+  const { x, y } = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
+  if (Number.isFinite(x) && Number.isFinite(y)) return [x, y];
+}
+
+export function InputCanvas({ svgRef }: CanvasProps) {
+  const inputs = useInputs();
+  if (!inputs) return null;
+  return inputs.view ? <Canvas inputs={inputs} view={inputs.view} svgRef={svgRef} />
+    : <div role="alert">{inputs.english ? 'Cannot read this board.' : '盤面を読み取れません。'}</div>;
+}
+
+function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; inputs: CommonInputs }) {
+  const { t } = useTranslation();
+  const { problem, choice, english, erase, preview, session: { store: useBoard } } = inputs;
+  const solution = useBoard(s => s.isSolverMode ? s.solverResult : null);
+  const showAnswers = useBoard(s => s.showAnswerLayer);
+  const showClues = useBoard(s => s.showProblemLayer);
+  const { api, board, layout } = view;
+  const field = problem ? locationOf(choice.tool) : undefined;
+  const items = useMemo(() => sites(view, field, english), [view, field, english]);
+  const [scale, setScale] = useState(100);
+  const { grid, topology, useTopology } = view.source;
+  const [focused, setFocused] = useState<{
+    target: Site['target']; grid: typeof grid; topology: typeof topology; useTopology: boolean; field: typeof field;
+  }>();
+  const focusIndex = focused && focused.field === field && focused.grid === grid &&
+    focused.topology === topology && focused.useTopology === useTopology
+    ? (field ? view.mapping.problem[field] : layout.targets).index[focused.target.kind].get(focused.target.id)
+    : undefined;
+  const [pan, setPan] = useState(false);
+  const moving = scale > 100 && (pan || preview);
+  const origin = useRef<{ pointer: number; x: number; y: number } | null>(null);
+  const [trail, setTrail] = useState<Site[]>([]);
+  const active = useRef<{ pointer: number; stroke: ReturnType<typeof startStroke> } | null>(null);
+  const drawable = !moving && !preview && (problem ? showClues : showAnswers);
+  const box = api.viewBox(board);
+  const [x, y, w, h] = box.split(' ').map(Number);
+  const art = useMemo(() => {
+    const visible = showClues ? board : api.fresh(board.genre, board.h, board.w);
+    const answer = solution ? readAnswer(layout, solution, 'check') : showAnswers ? view.answer : null;
+    const values = showClues ? (answer?.state[layout.layer] ?? layout.fixed) : answer?.values;
+    const state = values ? { [layout.layer]: values } : {};
+    return diagram(api.boardContent(visible, state), box);
+  }, [api, board, box, view, layout, showClues, showAnswers, solution]);
+
+  function zoom(value: number) {
+    cancel();
+    if (value <= 100) setPan(false);
+    setScale(value);
+  }
+  function cancel() {
+    origin.current = null;
+    active.current = null;
+    setTrail([]);
+  }
+  function begin(e: PointerEvent<SVGSVGElement>) {
+    if (!e.isPrimary || active.current || origin.current || (e.button !== 0 && e.button !== 2)) return;
+    if (moving) {
+      const scroller = e.currentTarget.parentElement!;
+      e.preventDefault();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      origin.current = { pointer: e.pointerId, x: scroller.scrollLeft + e.clientX, y: scroller.scrollTop + e.clientY };
+      return;
+    }
+    if (!drawable) return;
+    const point = position(e);
+    if (!point) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const stroke = startStroke(inputs, view, items, field, erase || e.button === 2);
+    active.current = { pointer: e.pointerId, stroke };
+    stroke.move(point);
+    setTrail(stroke.preview.slice());
+  }
+  function drag(e: PointerEvent<SVGSVGElement>, finish = false) {
+    const start = origin.current;
+    if (start?.pointer === e.pointerId) {
+      e.currentTarget.parentElement!.scrollTo(start.x - e.clientX, start.y - e.clientY);
+      if (finish) origin.current = null;
+      return;
+    }
+    const current = active.current;
+    if (!current || current.pointer !== e.pointerId) return;
+    if (current.stroke.items !== items || !drawable) return cancel();
+    const point = position(e);
+    if (!point) return cancel();
+    const { stroke } = current;
+    const before = stroke.preview.length;
+    stroke.move(point);
+    if (finish) {
+      cancel();
+      stroke.finish();
+    } else if (stroke.preview.length !== before) setTrail(stroke.preview.slice());
+  }
+  function key(e: KeyboardEvent<SVGRectElement>, site: Site) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const next = neighbor(items, site, e.key);
+    if (next) {
+      e.preventDefault();
+      e.stopPropagation();
+      svgRef.current?.querySelector<SVGRectElement>(`[data-input-slot="${next.slot}"]`)?.focus();
+      return;
+    }
+    const remove = e.key === 'Backspace' || e.key === 'Delete';
+    if (!remove && e.key !== ' ' && e.key !== 'Enter') return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!drawable || e.repeat || focusIndex !== site.slot) return;
+    const stroke = startStroke(inputs, view, items, field, erase || remove);
+    stroke.mark(site);
+    stroke.finish();
+  }
+  return <div className="rule-faces flex-1 flex flex-col">
+    <div className="rule-face-viewport relative flex-1 min-h-0">
+      <div className="rule-face-scroll">
+        <svg id="puzzle-canvas" ref={svgRef} data-input-board={field ?? layout.layer}
+          data-moving={moving} aria-label={t('ruleDb.boardTitle')} viewBox={box} width={scale + '%'} height={scale + '%'}
+          onPointerDown={begin} onPointerMove={e => drag(e)} onPointerUp={e => drag(e, true)}
+          onLostPointerCapture={e => {
+            if (active.current?.pointer === e.pointerId || origin.current?.pointer === e.pointerId) cancel();
+          }}
+          onPointerCancel={cancel} onContextMenu={e => e.preventDefault()}>
+          <image href={art} x={x} y={y} width={w} height={h} pointerEvents="none"
+            onError={() => inputs.reject(true)} />
+          {!preview && items.map(site => {
+            const { point, slot, locked, label, radius } = site;
+            const r = radius - 2;
+            return <rect key={JSON.stringify([field, site.target.kind, site.target.id])} data-input-slot={slot} role="button" aria-label={label}
+              aria-disabled={locked || !drawable} tabIndex={slot === (focusIndex ?? 0) ? 0 : -1}
+              x={point[0] - r} y={point[1] - r} width={2 * r} height={2 * r} rx={site.ends ? r : 3}
+              onFocus={() => setFocused({ target: site.target, field, grid, topology, useTopology })}
+              onKeyDown={e => key(e, site)} fill="transparent" />;
+          })}
+          <g className="kit-input-trail" pointerEvents="none">
+            {trail.map(site => site.ends
+              ? <line key={site.slot} x1={site.ends[0][0]} y1={site.ends[0][1]}
+                x2={site.ends[1][0]} y2={site.ends[1][1]} />
+              : <circle key={site.slot} cx={site.point[0]} cy={site.point[1]} r={site.radius * .52} />)}
+          </g>
+        </svg>
+      </div>
+      <div className="rule-face-zoom" data-canvas-zoom="">
+        {scale > 100 && !preview && <button type="button" data-input-pan="" aria-pressed={pan}
+          aria-label={english ? 'Pan board' : '盤面を移動'} title={english ? 'Pan board' : '盤面を移動'}
+          onClick={() => { cancel(); setPan(!pan); }}><Hand size={14} /></button>}
+        <button type="button" disabled={scale <= 75} aria-label={t('view.zoomOut')}
+          onClick={() => zoom(scale - 25)}><Minus size={14} /></button>
+        <button type="button" aria-label={t('view.zoom100')} onClick={() => zoom(100)}>{scale}%</button>
+        <button type="button" disabled={scale >= 300} aria-label={t('view.zoomIn')}
+          onClick={() => zoom(scale + 25)}><Plus size={14} /></button>
+      </div>
+    </div>
+  </div>;
+}

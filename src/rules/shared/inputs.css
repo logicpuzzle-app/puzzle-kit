@@ -1,0 +1,66 @@
+.kit-palette, .kit-palette label, .kit-fields, .kit-shapes {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.kit-palette input, .kit-palette select { min-height: 32px; }
+.kit-palette button { overflow-wrap: anywhere; max-width: 100%; }
+.kit-palette img { flex-shrink: 0; background: white; border-radius: 3px; }
+.kit-fields textarea { width: 116px; font-family: monospace; }
+.kit-shapes { gap: 6px; fill: #225b90; vertical-align: middle; }
+.kit-palette .kit-location { color: #235a91; font-weight: 600; }
+.kit-palette [role=alert] { color: #a12a25; font-weight: 600; }
+svg[data-input-board] {
+  touch-action: none;
+  background: white;
+  -webkit-touch-callout: none;
+}
+svg[data-input-board] [role=button] { cursor: pointer; outline: none; }
+svg[data-input-board] [aria-disabled=true] { cursor: default; }
+svg[data-input-board] [role=button]:focus-visible {
+  fill: #3685cf25;
+  stroke: #0078d4;
+  stroke-width: 2;
+}
+@media (hover: hover) {
+  svg[data-input-board] [aria-disabled=false]:hover { fill: #3685cf21; }
+}
+svg[data-moving=true], svg[data-moving=true] [role=button] { cursor: grab; }
+svg[data-moving=true]:active, svg[data-moving=true]:active [role=button] { cursor: grabbing; }
+.rule-face-zoom [data-input-pan][aria-pressed=true] { background: #176bb0; color: #fff; }
+.kit-input-trail {
+  stroke: #0078d4;
+  stroke-width: 6;
+  stroke-linecap: round;
+  fill: #0078d4;
+  opacity: .55;
+}
+.kit-stamps { display: contents; }
+.kit-active-tool { display: none; }
+@media (max-width: 720px), (max-height: 610px) {
+  .rule-canvas-workspace[data-program] .rule-board-tools:has(.kit-palette) {
+    max-height: 33dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .kit-stamps {
+    display: flex;
+    gap: 4px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .rule-board-tools .kit-stamps [data-clue-tool]:has(img) {
+    font-size: 0;
+    width: 33px;
+    height: 33px;
+    padding: 2px;
+    justify-content: center;
+    gap: 0;
+  }
+  .kit-stamps img { width: 27px; height: 27px; }
+  .kit-active-tool { display: inline; }
+}
