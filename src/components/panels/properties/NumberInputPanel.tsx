@@ -2,7 +2,13 @@ import { readCount } from '../../../constraints/helpers/boardCounts';
 import { letterSet } from '../../../constraints/helpers/cellLetters';
 import { usesWallDigits, wallDigitMax } from '../../../constraints/helpers/wallColors';
 import { RunCluePanel } from './RunCluePanel';
-import { answerDigits, freeDrawing, usesRingClues, outsideKind } from '../../../constraints/inputProfile';
+import { pipeTypes } from '../../../constraints/helpers/wallPipes';
+import { isArrowPuzzle } from '../../../constraints/schemas/arrowClues';
+import { hasArrowPad, writeCountArrow } from '../../../hooks/countArrowInput';
+import { isPiece } from '../../../constraints/schemas/divisions';
+import { DivisionInput } from './DivisionInput';
+import { elbowArrows } from '../../../constraints/helpers/divisionClues';
+import { divisionProfile, numberedLineProfile, answerKeypad, entryProfile, clueKeypad, answerDigits, freeDrawing, usesRingClues, outsideKind } from '../../../constraints/inputProfile';
 import { KakuroCluePanel } from './KakuroCluePanel';
 import { isKakuroClueInput } from '../../../utils/kakuro';
 /**
@@ -33,6 +39,12 @@ import { getAutoModeConfig } from '../../../constraints/inputModeMapping';
 import { toDataLayer } from '../../../types';
 import { getEditableDataLayer } from '../../../utils/editPolicy';
 import { toPenpaDirection } from '../../../utils/directionalClue';
+import { entryMax } from '../../../constraints/helpers/entryClues';
+import { eraseFloor, lifts, stopClue, stops, toggleStop } from '../../../constraints/helpers/floorMarks';
+import { eraseMirrorDigit, mirrorClue, mirrorTypes, setMirror } from '../../../constraints/helpers/reflectClues';
+import { eraseGateDigit, gateClue, gateMarks, markGate } from '../../../constraints/helpers/gateMarks';
+import { SlalomMark } from '../../canvas/SlalomMark';
+import { ReflectMark } from '../../canvas/ReflectMark';
 import { inputDomain, nextDigit } from '../../../constraints/helpers/numberDomain';
 import { appendDigit, getMaxDigitsForGrid } from '../../../hooks/keyboardUtils';
 import { useCellFinder } from '../../../hooks/useCellFinder';
@@ -64,6 +76,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   const panelRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();
   const [customInput, setCustomInput] = useState('');
+  const state = usePuzzleStore();
   const {
     numberSelection,
     puzzle,
@@ -84,7 +97,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
     useTopology,
     currentInputMode,
     showConstraintLayer,
-  } = usePuzzleStore();
+  } = state;
   const { resolveSelection, moveSelection } = useCellFinder();
 
   const currentSchema = currentSchemaId ? constraintCatalog.getSchema(currentSchemaId) : null;
@@ -104,7 +117,10 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   );
 
   // Directional clue rendering for constraint number input (align with keyboard input)
-  const isDirectionalMode = toolSettings.currentTool === 'number-directional' || isConstraintNumberInput;
+  const arrows = isEditMode && hasArrowPad(currentSchemaId);
+  const fillInput = isEditMode && clueKeypad(currentSchemaId);
+  const isDirectionalMode = !answerKeypad(currentSchemaId) && !fillInput &&
+    (toolSettings.currentTool === 'number-directional' || isConstraintNumberInput);
   const allowUnknown = !isDirectionalMode || (isEditMode && isConstraintNumberInput &&
     currentSchema?.problem.some(rule => rule.states?.includes('?')));
 
@@ -147,6 +163,8 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   };
 
   const currentValue = getCurrentValue();
+  const direction = arrows && effectiveCellId
+    ? findNumberEntry(puzzle.problem.numbers, effectiveCellId, 'center')?.number.direction : undefined;
   const domain = inputDomain({ currentSchemaId, workspaceNumbers, workspaceSymbolReading, grid, topology, useTopology, puzzle },
     editableLayer, effectiveCellId, toolSettings.numberPosition);
   const digitValue = (digit: number) => domain
@@ -154,8 +172,9 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
     : appendDigit(currentValue === '?' ? null : currentValue, String(digit), maxDigits);
 
   // Update number value in cell (or merged cell group)
-  const updateNumberValue = (newValue: string) => {
+  const updateNumberValue = (newValue: string, clueShade?: 'black' | 'white') => {
     if (!editableLayer) return;
+    if (arrows && effectiveCellId) return writeCountArrow(state, effectiveCellId, newValue);
     const unknown = newValue === '?' && allowUnknown;
     const useDirectionalClue = isDirectionalMode && (unknown || newValue === '' || isNumericString(newValue));
 
@@ -205,7 +224,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
     if (existingEntry) {
       if (!newValue) removeNumber(existingEntry.id);
       else updateNumber(existingEntry.id, newValue,
-        isPaintSchema ? { color: toolSettings.color, size: toolSettings.numberSize || 'large' } : undefined);
+        clueShade ? { clueShade } : isPaintSchema ? { color: toolSettings.color, size: toolSettings.numberSize || 'large' } : undefined);
       return;
     }
 
@@ -214,6 +233,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
       addNumber({
         cellId: effectiveCellId,
         value: newValue,
+        ...(clueShade && { clueShade }),
         size: toolSettings.numberSize || 'large',
         position,
         cornerIndex,
@@ -278,7 +298,13 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   const handleBackspace = () => {
     if (!numberSelection || !currentValue) return;
 
-    if (currentValue.length <= 1 || (inline && !isNumericString(currentValue))) {
+    if (domain?.clueFrame === 'gate') {
+      updateNumberValue(eraseGateDigit(currentValue));
+    } else if (domain?.clueFrame === 'reflect') {
+      updateNumberValue(eraseMirrorDigit(currentValue));
+    } else if (domain?.clueFrame === 'floor') {
+      updateNumberValue(eraseFloor(currentValue));
+    } else if (currentValue.length <= 1 || (inline && !isNumericString(currentValue))) {
       // Remove entirely if only one character
       updateNumberValue('');
     } else {
@@ -364,37 +390,138 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   const letters = domain?.letters;
   const params = puzzle.problem.ruleParameters;
   const pairs = domain?.pairSymbols;
-  const keys = pairs ? [...pairs] : !letters ? [] : domain.limit === 'lineLetters' ? [...letterSet(params?.lineLetters ?? 0)] :
+  const tone = (domain?.clueFrame === 'dual' || currentSchemaId === 'castle') && effectiveCellId
+    ? findNumberEntry(puzzle.problem.numbers, effectiveCellId, 'center')?.number.clueShade : undefined;
+  const entry = entryProfile(currentSchemaId);
+  const abc = entry === 'abc';
+  const blockMax = entry === 'blocks' ? entryMax(entry, grid.rows, grid.cols) : undefined;
+  const keys = pairs ? [...pairs] : !letters ? [] : fillInput || abc ? domain.marks : domain.limit === 'lineLetters' ? [...letterSet(params?.lineLetters ?? 0)] :
     Array.from(new Set(params?.list?.join(''))).sort();
   const wall = editableLayer === 'answer' && usesWallDigits(workspaceRing);
   const white = editableLayer === 'answer' && workspaceRing === 'circle-lengths';
   const max = white ? domain?.max ?? 0 : wall && workspaceRing === 'line-digits'
     ? readCount('lineDigits', puzzle.problem.ruleParameters?.lineDigits, grid.rows * grid.cols) ?? 0
     : wallDigitMax(workspaceRing);
-  const digits = Array.from({ length: max }, (_, i) => i + 1);
+  const count = numberedLineProfile(currentSchemaId);
+  const digits = currentSchemaId === 'hebiichigo' ? (isEditMode ? [0,1,2,3,4,5] : [1,2,3,4,5]) :
+    count === 'keywest' || count === 'litherslink' ? [0, 1, 2, 3, 4] :
+    wall || white || blockMax !== undefined && blockMax < 10
+    ? Array.from({ length: blockMax ?? max }, (_, i) => i + 1)
+    : [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
+  const division = isEditMode ? divisionProfile(currentSchemaId) : undefined;
+  if (inline && entry === 'directions') {
+    return <DivisionInput kind={isEditMode ? 'directionClue' : 'directionAnswer'} disabled={isDisabled || !domain?.marks.length}
+      current={currentValue} write={updateNumberValue} />;
+  }
+  if (inline && entry === 'signs') {
+    return <DivisionInput kind={isEditMode ? 'signClue' : 'signAnswer'} disabled={isDisabled || !domain?.marks.length}
+      current={currentValue} write={updateNumberValue} />;
+  }
+  if (inline && (division === 'sign' || division === 'compass' || division === 'letter' || division === 'lengths' || isPiece(division))) {
+    return <DivisionInput kind={division} disabled={isDisabled} current={currentValue} write={updateNumberValue} />;
+  }
   if (inline) return <div className="grid grid-cols-6 gap-1 sm:flex sm:flex-wrap sm:justify-center"
     role="group" aria-label={t(pairs ? 'ruleDb.poleEntry' : letters ? 'ruleDb.letter' : 'tool.number')}>
+    {currentSchemaId === 'castle' && (['white','gray','black'] as const).map(shade =>
+      <button key={shade} className="btn-office w-10 justify-center sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
+        type="button" disabled={isDisabled} title={t('castle.' + shade)} aria-label={t('castle.' + shade)}
+        aria-pressed={!!currentValue && (tone ?? 'gray') === shade}
+        onClick={() => effectiveCellId && writeCountArrow(state, effectiveCellId, undefined, undefined, shade)}>
+        <Square size={16} fill={shade === 'gray' ? '#c4c4c4' : shade} stroke="#171717" />
+      </button>)}
+    {count === 'bdwalk' && stops.map(mark =>
+      <button key={mark} type="button" disabled={isDisabled} title={t('bdwalk.' + mark)} aria-label={t('bdwalk.' + mark)}
+        className="btn-office w-10 justify-center font-bold sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
+        aria-pressed={stopClue(currentValue)?.stop === mark} onClick={() => updateNumberValue(toggleStop(currentValue, mark))}>
+        {mark === 'start' ? 'S' : 'G'}
+      </button>)}
+    {(count === 'bdwalk' || count === 'herugolf') && (count === 'bdwalk' ? lifts : ['hole', 'water'] as const).map(mark => {
+      const glyph = { 'lift-up': '↑', 'lift-down': '↓', lift: '↕', hole: 'H', water: '≈' };
+      const name = t(count + '.' + mark);
+      return <button key={mark} type="button" disabled={isDisabled} title={name} aria-label={name}
+        className="btn-office w-10 justify-center text-lg sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
+        aria-pressed={currentValue === mark} onClick={() => updateNumberValue(mark)}>{glyph[mark]}</button>;
+    })}
+    {count === 'loopsp' && pipeTypes.map(({ mark, glyph }) =>
+      <button key={mark} type="button" disabled={isDisabled} title={t('loopsp.' + mark)} aria-label={t('loopsp.' + mark)}
+        className="btn-office w-10 justify-center text-lg sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
+        aria-pressed={mark === currentValue} onClick={() => updateNumberValue(mark)}>{glyph}</button>)}
+    {arrows && ([[1, 'up', '↑'], [2, 'down', '↓'], [3, 'left', '←'], [4, 'right', '→']] as const).map(([d, name, symbol]) =>
+      <button type="button" key={name} disabled={isDisabled}
+        className="btn-office w-10 justify-center sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
+        title={t('direction.' + name)} aria-label={t('direction.' + name)}
+        aria-pressed={direction === d}
+        onClick={() => effectiveCellId && writeCountArrow(state, effectiveCellId, undefined, d)}>{symbol}</button>)}
+    {arrows && currentSchemaId === 'yajisoko' && ([['box','□'],['wall','■'],['∞','∞']] as const).map(([value, glyph]) =>
+      <button key={value} type="button" disabled={isDisabled} title={t('yajisoko.' + value)} aria-label={t('yajisoko.' + value)}
+        className="btn-office w-10 justify-center text-lg sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
+        aria-pressed={currentValue === value} onClick={() => updateNumberValue(value)}>{glyph}</button>)}
+    {arrows && isArrowPuzzle(currentSchemaId) && currentSchemaId !== 'yajisoko' &&
+      <button type="button" disabled={isDisabled}
+        className="btn-office w-10 justify-center sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
+        title={t(currentSchemaId === 'firefly' ? 'arrowClue.noDot' : 'arrowClue.noArrow')}
+        aria-label={t(currentSchemaId === 'firefly' ? 'arrowClue.noDot' : 'arrowClue.noArrow')}
+        aria-pressed={!!currentValue && !direction}
+        onClick={() => effectiveCellId && writeCountArrow(state, effectiveCellId, undefined, 0)}>
+        {currentSchemaId === 'castle' ? <svg aria-hidden="true" viewBox="0 0 20 20" width={19} height={19}>
+          <path d="M2 10H17 M11 4L17 10L11 16 M3 17L17 3" stroke="currentColor" strokeWidth={1.8} fill="none" />
+        </svg> : currentSchemaId === 'firefly' ? '○' : '■'}
+      </button>}
+    {domain?.clueFrame === 'gate' && gateMarks.map(mark => {
+      const label = t('slalom.' + mark);
+      return <button type="button" key={mark} className="btn-office w-10 justify-center sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
+        aria-label={label} title={label} disabled={isDisabled} aria-pressed={gateClue(currentValue)?.mark === mark}
+        onClick={() => updateNumberValue(markGate(currentValue, mark))}>
+        <svg aria-hidden="true" viewBox="-50 -50 100 100" height={19} width={19}><SlalomMark mark={mark} /></svg>
+      </button>;
+    })}
+    {domain?.clueFrame === 'reflect' && mirrorTypes.map(mark => {
+      const label = t('mirror.' + mark);
+      return <button type="button" key={mark} className="btn-office w-10 justify-center sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
+        aria-label={label} title={label} disabled={isDisabled} aria-pressed={mirrorClue(currentValue)?.mark === mark}
+        onClick={() => updateNumberValue(setMirror(currentValue, mark))}>
+        <svg aria-hidden="true" viewBox="-50 -50 100 100" height={19} width={19}><ReflectMark mark={mark} /></svg>
+      </button>;
+    })}
+    {division === 'elbow' && elbowArrows.map((value, i) =>
+      <button key={value} type="button" disabled={isDisabled} className="btn-office w-10 justify-center sm:w-8"
+        aria-label={t('direction.' + ['up', 'down', 'left', 'right'][i])}
+        aria-pressed={value === currentValue} onClick={() => updateNumberValue(value)}>{value}</button>)}
     {keys.map(value =>
       <button key={value} type="button" className="btn-office w-10 justify-center sm:w-8"
         disabled={isDisabled || !domain?.marks.includes(value)} onClick={() => updateNumberValue(value)}>{value}</button>)}
-    {(letters || white) && [['?', pairs ? 'ruleDb.unknownPole' : white ? 'ruleDb.unknownWhite' : 'ruleDb.unknownLetter'],
+    {domain?.clueFrame === 'dual' && (['white', 'black'] as const).map(shade => {
+      const label = t(shade === 'black' ? 'ruleDb.blackGiven' : 'ruleDb.whiteGiven');
+      return <button key={shade} type="button" className="btn-office w-10 justify-center sm:w-8"
+        aria-label={label} title={label} aria-pressed={tone === shade} disabled={isDisabled}
+        onClick={() => updateNumberValue(currentValue ?? '?', shade)}>
+        <Circle size={15} fill={shade} stroke="#171717" aria-hidden="true" />
+      </button>;
+    })}
+    {fillInput && domain?.marks.includes('?') && <button type="button"
+      className={'btn-office justify-center sm:w-8 ' + (arrows && !isArrowPuzzle(currentSchemaId) ? 'col-span-2 w-full' : 'w-10')}
+      disabled={isDisabled} onClick={() => updateNumberValue('?')}>{division === 'elbow' || count === 'loopsp' || count === 'herugolf' || currentSchemaId === 'shugaku' ? '○' : '?'}</button>}
+    {!fillInput && !abc && (letters || white) && [['?', pairs ? 'ruleDb.unknownPole' : white ? 'ruleDb.unknownWhite' : 'ruleDb.unknownLetter'],
       ['0', white || letters === 'white' ? 'ruleDb.ink' : 'ruleDb.whiteDot']].map(([value, title]) =>
       <button key={value} type="button" className="btn-office w-10 justify-center sm:w-8"
         title={t(title)} aria-label={t(title)} disabled={isDisabled || !domain?.marks.includes(value)}
         onClick={() => updateNumberValue(value)}>
         {value === '?' ? '?' : white || letters === 'white' ? <Square size={13} fill="currentColor" /> : <Circle size={7} fill="currentColor" />}
       </button>)}
-    {!letters && (wall || white ? digits : [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]).map(digit =>
+    {!letters && digits.map(digit =>
       <button key={digit} type="button" className="btn-office w-10 justify-center sm:w-8"
-        disabled={isDisabled || digitValue(digit) === undefined} onClick={() => handleNumberClick(digit)}>{digit}</button>)}
+        title={count === 'timebomb' && digitValue(digit) === '0' ? t('puzzle.bombRock') : undefined}
+        disabled={isDisabled || digitValue(digit) === undefined} onClick={() => handleNumberClick(digit)}>
+        {count === 'timebomb' && digitValue(digit) === '0' && <span aria-hidden>●</span>}{digit}
+      </button>)}
     {wall && [['?', 'ruleDb.unknownWall'], ['0', 'ruleDb.whiteDot']].map(([value, label]) =>
       <button key={value} type="button" className="btn-office w-10 justify-center sm:w-8" title={t(label)}
         aria-label={t(label)} disabled={isDisabled || !domain?.marks.includes(value)}
         onClick={() => updateNumberValue(value)}>
         {value === '?' ? <Square size={13} fill="currentColor" /> : <Circle size={7} fill="currentColor" />}
       </button>)}
-    <button type="button" className="btn-office w-10 justify-center sm:w-8" disabled={isDisabled || !currentValue}
-      aria-label={t('action.backspace')} title={t('action.backspace')} onClick={handleBackspace}><Delete size={15} /></button>
+    <button type="button" className={'btn-office w-10 justify-center sm:w-8 ' + (arrows ? 'col-start-6 row-start-2' : '')}
+      disabled={isDisabled || !currentValue} aria-label={t('action.backspace')} title={t('action.backspace')} onClick={handleBackspace}><Delete size={15} /></button>
     <button type="button" className="btn-office w-10 justify-center sm:w-8" disabled={isDisabled || !currentValue}
       aria-label={t('action.clear')} title={t('action.clear')} onClick={handleClear}><Eraser size={15} /></button>
   </div>;

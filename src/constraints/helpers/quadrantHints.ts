@@ -1,3 +1,4 @@
+import { fitsRuns } from '../../algorithms/clues.js';
 import type { Lattice } from './lattice.js';
 import { readWritten } from './writtenClues.js';
 
@@ -30,7 +31,7 @@ function isWhite(text: string) {
   if (text === '0') return true;
   if (!/^[1-8](?:,[1-8]){0,3}$/.test(text)) return false;
   const values = text.split(',').map(Number);
-  return values.length === 1 || values.reduce((s, d) => s + d + 1, 0) <= 8;
+  return fitsRuns(values, 8);
 }
 
 function isMath(text: string) {
