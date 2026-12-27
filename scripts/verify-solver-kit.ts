@@ -141,7 +141,7 @@ function fixture(sample: Sample, pid: string) {
       const number = { ...common, position: 'center' as const, size: 'medium' as const };
       if (genre === 'castle-wall') {
         problem.numbers[common.id] = { ...number, ...wallExample(value) };
-      } else if (genre === 'loop-special' || genre === 'herugolf' || genre === 'building-walk') {
+      } else if (genre === 'slalom' || genre === 'loop-special' || genre === 'herugolf' || genre === 'building-walk') {
         problem.numbers[common.id] = { ...number, value: value === 'circle' ? '?' : String(value) };
       } else if (genre === 'hebi-ichigo' && value === 'wall') {
         problem.numbers[common.id] = { ...number, value: '?', direction: 0 };

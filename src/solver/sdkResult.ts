@@ -3,6 +3,7 @@ import { roomArrows, sdkArrows } from '../constraints/helpers/roomDirections';
 import { castleClues } from '../constraints/helpers/wallPipes';
 import { isArrowPuzzle, type ArrowPuzzle } from '../constraints/schemas/arrowClues';
 import { antArrivals } from '../constraints/validators/lines';
+import { slalomCourse } from '../constraints/helpers/slalom';
 import { countdown } from '../algorithms/countdown';
 import { circleClues } from '../constraints/helpers/circlePaths';
 import { tileById } from '../constraints/schemas/tilePuzzles';
@@ -69,7 +70,7 @@ const placementMarks = new Map([
   ['nothree', 'block'], ['tetrochaink', 'fill'], ['tetrochain', 'block'],
   ['yajikazu', 'block'], ['guidearrow', 'fill'], ['nurimaze', 'fill'],
 ]);
-const pathPids = new Set(['pencils', 'shugaku', 'bdwalk', 'herugolf', 'castle', 'loopsp', 'firefly', 'armyants', 'timebomb', 'coffeemilk', 'mintonette', 'keywest', 'nuriloop', 'mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
+const pathPids = new Set(['slalom', 'pencils', 'shugaku', 'bdwalk', 'herugolf', 'castle', 'loopsp', 'firefly', 'armyants', 'timebomb', 'coffeemilk', 'mintonette', 'keywest', 'nuriloop', 'mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
 
 // The SDK explicitly marks each interior side between playable cells as a
 // wall or a cross. Keep this set local to the request, including its margins.
@@ -106,9 +107,18 @@ function entryTargets(pid: string, grid: GridConfig, problem: PuzzleElements) {
 // supplied problem. A missing report elsewhere is not a negative answer.
 function terrainTargets(pid: string, grid: GridConfig, problem: PuzzleElements) {
   const preset = terrainById.get(pid);
-  if (!preset && pid !== 'castle') return;
+  if (!preset && pid !== 'castle' && pid !== 'slalom') return;
   const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
   const b = lattice(ctx);
+  if (pid === 'slalom') {
+    const course = b && slalomCourse(b, problem);
+    requireAnswer(b && course);
+    const skip = new Set<number>();
+    course.cells.forEach((c, i) => {
+      if (c === 'wall') skip.add((2 * Math.floor(i/b.w) + 1) * (2*b.w + 1) + 2*(i%b.w) + 1);
+    });
+    return { skip, walls: new Set<number>(), fire: undefined };
+  }
   if (pid === 'castle') {
     const walls = b && castleClues(b, problem);
     requireAnswer(b && walls);
@@ -727,6 +737,17 @@ function draw(result: KitResult, pid: string, grid: GridConfig, problem: PuzzleE
   if (pid === 'shugaku') {
     requireAnswer(board && board.width === grid.cols && board.height === grid.rows && Array.isArray(board.data));
     return drawFutons(board, grid, problem, out, result.answerKind === 'full' && result.solutions === '1');
+  }
+  if (pid === 'slalom') {
+    requireAnswer(board && board.width === grid.cols + 2 && board.height === grid.rows + 2 && Array.isArray(board.data));
+    // Remove the one-square frame. Keep every green item so an unexpected
+    // mark on the frame fails the normal interior/coverage checks.
+    const data = board.data.filter(d => d.color === 'green').map(d => {
+      requireAnswer(Number.isInteger(d.x) && Number.isInteger(d.y));
+      return { ...d, x: d.x - 2, y: d.y - 2 };
+    });
+    return drawCellLoop({ width: grid.cols, height: grid.rows, data }, false, out,
+      result.answerKind === 'full' && result.solutions === '1');
   }
   if (numberedLineById.has(pid)) {
     requireAnswer(board && board.width === grid.cols && board.height === grid.rows && Array.isArray(board.data));

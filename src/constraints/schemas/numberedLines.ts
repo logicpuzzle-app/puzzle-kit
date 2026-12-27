@@ -9,6 +9,8 @@ interface Preset {
 }
 
 export const numberedLines: readonly Preset[] = [
+  { pid: 'slalom', name: 'Slalom', genre: 'slalom', key: 'rule-0006',
+    checks: ['slalomStart', 'slalomLoop', 'slalomWall', 'slalomStraight', 'slalomOnce', 'slalomOrder'] },
   { pid: 'pencils', name: 'Pencils', genre: 'pencils', key: 'rule-0049',
     checks: ['pencilTrace', 'pencilBody', 'pencilOutline', 'pencilClue', 'pencilLength'] },
   { pid: 'bdwalk', name: 'Building Walk', genre: 'building-walk', key: 'rule-0385',

@@ -1,3 +1,4 @@
+import { gateClue } from './gateMarks.js';
 import { stopClue } from './floorMarks.js';
 import { mirrorClue } from './reflectClues.js';
 import { compassCounts } from './compassClues.js';
@@ -10,7 +11,7 @@ export interface NumberSpec {
   compass?: true;
   /** Each digit or question mark describes a different run length. */
   lengths?: true;
-  clueFrame?: 'circle' | 'black' | 'corner' | 'bend' | 'dual' | 'reflect' | 'floor';
+  clueFrame?: 'circle' | 'black' | 'corner' | 'bend' | 'dual' | 'reflect' | 'floor' | 'gate';
   /** A separately editable mark below a number or a question mark. */
   overlay?: 'gray' | 'circle';
   /** Small hints leave the center available for a player digit. */
@@ -71,6 +72,10 @@ export function numberDomain(spec: NumberSpec, area: number): NumberDomain {
 
 export function inDomain(domain: NumberDomain, value: string) {
   if (typeof value !== 'string') return false;
+  if (domain.clueFrame === 'gate') {
+    const hint = gateClue(value);
+    return !!hint && (hint.order === undefined || hint.order <= domain.max);
+  }
   if (domain.clueFrame === 'floor' && stopClue(value)) return true;
   if (domain.clueFrame === 'reflect') {
     const clue = mirrorClue(value);
@@ -90,6 +95,13 @@ export function nextDigit(domain: NumberDomain, previous: string | undefined | n
     return digit.length === 1 && inDomain(domain, next) ? next : undefined;
   }
   if (!/^[0-9]$/.test(digit)) return;
+  if (domain.clueFrame === 'gate') {
+    const hint = gateClue(previous);
+    if (!hint || hint.mark === 'start' || hint.mark === 'wall') return;
+    if (hint.order && inDomain(domain, previous + digit)) return previous + digit;
+    const next = hint.mark + '/' + digit;
+    return inDomain(domain, next) ? next : undefined;
+  }
   if (domain.clueFrame === 'floor') {
     const mark = stopClue(previous);
     if (mark) {

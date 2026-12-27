@@ -1,3 +1,4 @@
+import { slalomCourse } from '../helpers/slalom';
 import { pencilClues } from '../helpers/pencilClues';
 import { borders } from '../helpers/lattice';
 import { buildingClues, golfClues } from '../helpers/routeClues';
@@ -114,6 +115,14 @@ export const pencils = checklist(view => {
   if (outline.some(edge => edge.cells.length !== 2)) return null;
   return { pencils: { paths, tips: pairs(clues.tips), labels: pairs(clues.labels),
     borders: outline.map(edge => indices(edge.cells)) } };
+});
+
+export const slalom = checklist(view => {
+  const { problem, answer } = view.ctx.puzzle;
+  if (!onlyLoopFields(answer, ['lines', 'symbols']) || !singleCellLines(answer.lines)) return null;
+  const course = slalomCourse(view.b, problem);
+  const paths = segments(view, false, true);
+  return course && paths && { slalom: { paths, course } };
 });
 
 export const bdwalk = checklist(view => {

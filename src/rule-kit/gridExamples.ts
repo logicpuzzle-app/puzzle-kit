@@ -58,6 +58,16 @@ const samples = new Map<string, Sample>([
     ],
   }],
 
+  ['slalom', { h: 4, w: 4,
+    cells: [
+      'start', 'vertical/1', 'vertical/2', null,
+      'horizontal/6', 'wall', 'horizontal', 'horizontal/3',
+      'horizontal/5', 'wall', 'wall', null,
+      null, 'vertical/4', null, null,
+    ],
+  }],
+
+
   ['bdwalk', { h: 4, w: 4,
     cells: [
       3, 3, 3, 'start/3',
@@ -797,7 +807,7 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
         throw Error('Unavailable example mark');
       continue;
     }
-    if (provider === 'bdwalk' || provider === 'herugolf' || provider === 'castle' || provider === 'loopsp') {
+    if (provider === 'slalom' || provider === 'bdwalk' || provider === 'herugolf' || provider === 'castle' || provider === 'loopsp') {
       const clue = provider === 'castle' ? wallExample(value) : { value: value === 'circle' ? '?' : String(value) };
       if (!state.addNumber({ ...common, position: 'center', ...clue })) throw Error('Unavailable loop clue');
       continue;

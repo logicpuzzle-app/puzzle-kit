@@ -193,7 +193,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     return tile ? tileOptions(tile).map(t => t.symbol as string) :
       get().currentSchemaId === null ? get().workspaceCellAnswers : undefined;
   };
-  const plainPath = (pid: string | null | undefined) => pid === 'loopsp' || pid === 'bdwalk' || pid === 'herugolf';
+  const plainPath = (pid: string | null | undefined) => pid === 'slalom' || pid === 'loopsp' || pid === 'bdwalk' || pid === 'herugolf';
   const cellLoop = (pid: string | null) => pid === 'firefly' || pid === 'castle' || plainPath(pid);
   const exclusiveEdge = () => {
     const state = get();

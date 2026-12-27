@@ -1,5 +1,7 @@
 import { pencilClues } from '../constraints/helpers/pencilClues';
 import { pencilTips } from '../constraints/helpers/pencilMarks';
+import { algorithm } from '../algorithms/runtime';
+import { slalomCourse } from '../constraints/helpers/slalom';
 import { countdown } from '../algorithms/countdown';
 import { buildingClues, golfClues } from '../constraints/helpers/routeClues';
 import { castleClues, pipeClues, pipeTypes } from '../constraints/helpers/wallPipes';
@@ -51,11 +53,12 @@ const allowUnknown = new Set(['litherslink', 'nuriloop', 'nurikabe', 'nurimisaki
   'slither', 'lightup', 'cbanana', 'shikaku', 'fillomino', 'hashikake']);
 
 export class UnsupportedSolverInput extends Error {
-  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze' | 'manualRegions' | 'manualPencil' | 'manualFloors' | 'manualGolf' | 'manualCastle' | 'manualFirefly' | 'manualHebi';
+  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze' | 'manualRegions' | 'manualSlalom' | 'manualPencil' | 'manualFloors' | 'manualGolf' | 'manualCastle' | 'manualFirefly' | 'manualHebi';
   constructor(reason: UnsupportedSolverInput['reason'] = 'unsupportedInput') {
     super(reason === 'manualRegions' ? 'Draw a diagonal or separate the board into regions for automatic solving.' :
       reason === 'manualPencil' ? 'Pencils with a printed zero require manual checking.' :
       reason === 'manualFloors' ? 'Automatic solving needs a printed upper floor limit.' :
+      reason === 'manualSlalom' ? 'The gate orders cannot be placed on separate black posts.' :
       reason === 'manualGolf' ? 'Automatic solving needs a number on every ball.' :
       reason === 'manualCastle' ? 'Add a white wall or a positive segment count for automatic solving.' :
       reason === 'manualFirefly' ? 'Automatic solving requires a dot on every firefly.' :
@@ -75,7 +78,7 @@ function encodeArrow([d, n]: readonly [number, number]) {
   return String(d + (n >= 16 ? 5 : 0)) + (n === -1 ? '.' : n.toString(16));
 }
 
-function sequence(values: (string | undefined)[], blanksFrom: '5' | '6' | 'a' | 'g' | 'i' | 'k' | 'n' = 'g') {
+function sequence(values: (string | undefined)[], blanksFrom: '4' | '5' | '6' | 'a' | 'g' | 'i' | 'k' | 'n' = 'g') {
   let body = '', blanks = 0;
   const flush = () => {
     if (blanksFrom !== 'g') {
@@ -527,6 +530,19 @@ export function solverKitUrl(pid: string, grid: GridConfig, input: PuzzleElement
   const problem = mergeDirectionalCluesIntoNumbersForLayer(input);
   const b = lattice({ grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' });
   requireInput(b && b.cells.size === b.w * b.h && b.rows.every(row => row.length === b.w));
+  if (pid === 'slalom') {
+    const course = slalomCourse(b, problem);
+    requireInput(course && course.cells.filter(c => c === 'start').length === 1);
+    const plan = algorithm<{ terrain: number[]; labels: ([number, number] | null)[]; start: number }>({ slalomPosts: course });
+    if (!plan) throw new UnsupportedSolverInput('manualSlalom');
+    const cells = sequence(plan.terrain.map(t => t ? String(t) : undefined), '4');
+    const posts = sequence(plan.labels.map(label => {
+      if (!label) return;
+      const [direction, n] = label;
+      return String(direction + (n < 16 ? 0 : 5)) + n.toString(16);
+    }));
+    return 'https://puzz.link/p?slalom/d/' + (b.w + 2) + '/' + (b.h + 2) + '/' + cells + posts + '/' + plan.start;
+  }
   if (pid === 'pencils') {
     const clues = pencilClues(b, problem);
     requireInput(clues);
