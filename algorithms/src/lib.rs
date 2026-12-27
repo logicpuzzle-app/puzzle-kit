@@ -48,6 +48,7 @@ enum Request {
     Block([usize; 4]),
     Inspect(diagnostic::Input),
     Validate(check::Request),
+    Countdown(check::paths::bombs::Countdown),
     Strokes(strokes::Strokes),
     Arrows(arrows::Request),
     Segments(segments::Request),
@@ -110,6 +111,7 @@ pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
         Request::Strokes(input) => serde_json::to_vec(&input.trace()?),
         Request::Litherslink(request) => serde_json::to_vec(&check::paths::litherslink(request)?),
         Request::Slitherlink(request) => serde_json::to_vec(&check::paths::slitherlink(request)?),
+        Request::Countdown(request) => serde_json::to_vec(&request.edges()?),
         Request::Validate(request) => serde_json::to_vec(&check::validate(request)?),
         Request::NeighborCounts { adj, occupied } => {
             serde_json::to_vec(&graph::neighbor_counts(&adj, &occupied)?)
