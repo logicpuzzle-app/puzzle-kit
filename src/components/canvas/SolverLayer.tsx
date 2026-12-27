@@ -30,6 +30,7 @@ import { getCellCenter, getCellCorners, getCellIndexById } from '../../utils/gri
 import type { SurfaceElement, NumberElement, SymbolElement, Point } from '../../types';
 import type { TopologyVertex } from '../../utils/gridTopology';
 import { ArrowSite } from './ArrowSite';
+import { BoxDestinations } from './BoxDestinations';
 import { AntRank } from './AntRank';
 import { Futons } from './Futons';
 import { RouteBends } from './RouteBends';
@@ -305,6 +306,9 @@ export const SolverLayer: React.FC = () => {
             value={n.value} direction={n.direction} />;
         })}
       </g>}
+      {currentSchemaId === 'yajisoko' && !isPartialResult &&
+        <BoxDestinations grid={grid} topology={topology} useTopology={useTopology}
+          puzzle={{ problem: puzzle.problem, answer: solverResult }} color={lineColor} />}
       {currentSchemaId === 'armyants' && <g className="ant-starts">
         {Object.values(puzzle.problem.numbers).map(n => {
           const point = resolveBoardPoint(n.cellId, 'cell', { grid, useTopology, topology })?.position;

@@ -452,7 +452,11 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
         title={t('direction.' + name)} aria-label={t('direction.' + name)}
         aria-pressed={direction === d}
         onClick={() => effectiveCellId && writeCountArrow(state, effectiveCellId, undefined, d)}>{symbol}</button>)}
-    {arrows && isArrowPuzzle(currentSchemaId) &&
+    {arrows && currentSchemaId === 'yajisoko' && ([['box','□'],['wall','■'],['∞','∞']] as const).map(([value, glyph]) =>
+      <button key={value} type="button" disabled={isDisabled} title={t('yajisoko.' + value)} aria-label={t('yajisoko.' + value)}
+        className="btn-office w-10 justify-center text-lg sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
+        aria-pressed={currentValue === value} onClick={() => updateNumberValue(value)}>{glyph}</button>)}
+    {arrows && isArrowPuzzle(currentSchemaId) && currentSchemaId !== 'yajisoko' &&
       <button type="button" disabled={isDisabled}
         className="btn-office w-10 justify-center sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
         title={t(currentSchemaId === 'firefly' ? 'arrowClue.noDot' : 'arrowClue.noArrow')}

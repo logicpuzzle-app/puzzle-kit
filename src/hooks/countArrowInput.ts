@@ -18,7 +18,12 @@ export function writeCountArrow(state: PuzzleStore, cellId: string, value?: stri
     if (old) state.removeNumber(old[0]);
     return;
   }
-  const text = value ?? old?.[1].value ?? '?';
+  let text = value ?? old?.[1].value ?? '?';
+  if (state.currentSchemaId === 'yajisoko') {
+    if (direction && (text === 'box' || text === 'wall')) text = '?';
+    if (text === 'box' || text === 'wall') direction = 0;
+    else direction ??= old?.[1].direction || 4;
+  }
   // In these puzzles a directionless clue may also have a number.
   const next = direction ?? (isArrowPuzzle(state.currentSchemaId) && old ?
     old[1].direction ?? 0 : old?.[1].direction || (text === '?' ? 0 : 4));

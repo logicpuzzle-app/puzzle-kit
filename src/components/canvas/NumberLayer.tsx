@@ -15,6 +15,7 @@ import { lifts, stopClue } from '../../constraints/helpers/floorMarks';
 import { pipeTypes } from '../../constraints/helpers/wallPipes';
 import { ArrowSite } from './ArrowSite';
 import { isArrowPuzzle } from '../../constraints/schemas/arrowClues';
+import { BoxDestinations } from './BoxDestinations';
 import { AntRank } from './AntRank';
 import { antArrivals } from '../../constraints/validators/lines';
 import { resolveBoardPoint } from '../../utils/lineReferences';
@@ -145,6 +146,10 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
     const presetClues = layer === 'problem' && currentSchemaId ? preset ?? clueNumbers(currentSchemaId) : undefined;
     const showNurimisakiCircles = currentSchemaId === 'nurimisaki' && layer === 'problem';
 
+    if (currentSchemaId === 'yajisoko' && layer === 'answer' && !covered) {
+      elements.push(<BoxDestinations key="boxes" grid={grid} useTopology={useTopology} topology={topology}
+        puzzle={puzzle} color="#008000" />);
+    }
     if (currentSchemaId === 'armyants' && layer === 'answer' && !covered) {
       const context = { grid, useTopology, topology };
       const ends = antArrivals({ ...context, puzzle, referenceMode: useTopology ? 'topology' : 'grid' });

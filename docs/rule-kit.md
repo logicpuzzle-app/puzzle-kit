@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 131 presets with a built-in example, editing, answer checks and board files | All 131 use the bundled solver-kit SDK |
+| Standard puzzles | 132 presets with a built-in example, editing, answer checks and board files | All 132 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -48,6 +48,7 @@ mark cells and use **Check Answer** to test your solution.
 | Circles on cells, edges and intersections | No Three, Tetrochain K |
 | Arrows and numbers | Tetrochain Y, Yajisan Kazusan |
 | Star and arrows | Guide Arrow |
+| Boxes and counts | [Yajisan-Sokoban](/rules/?source=presets&rule=rule-0490) |
 | Gates in order | [Slalom](/rules/?source=presets&rule=rule-0006) |
 | Pencil bodies and strokes | [Pencils](/rules/?source=presets&rule=rule-0049) |
 | Pillars and pairs | [School Trip](/rules/?source=presets&rule=rule-0058) |
@@ -97,6 +98,13 @@ The full catalog includes additional variants and numbered examples.
   leaves the count open. The number counts black cells ahead of the
   arrow. In Tetrochain Y the clue cell must stay white. In Yajisan
   Kazusan shading the clue cell cancels its count.
+- In **Yajisan-Sokoban**, place boxes, forbidden squares and arrows.
+  Use the direction buttons or flick from a square. Enter a count, a
+  question mark for any count or ∞ for a square that must end up
+  covered. Draw each movement in a straight line. Leave a box alone
+  to keep it in place. The colored outlines show the new positions.
+  Count final boxes ahead of each uncovered arrow, including boxes
+  that never moved. Use Check Answer for boards with forbidden squares.
 - In **Slalom**, use Number to place S, black squares and gates.
   To set a crossing number, select a gate and type the number. Turning
   the gate keeps the number. Backspace removes the digits first.
