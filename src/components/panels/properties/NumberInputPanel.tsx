@@ -2,6 +2,7 @@ import { readCount } from '../../../constraints/helpers/boardCounts';
 import { letterSet } from '../../../constraints/helpers/cellLetters';
 import { usesWallDigits, wallDigitMax } from '../../../constraints/helpers/wallColors';
 import { RunCluePanel } from './RunCluePanel';
+import { pipeTypes } from '../../../constraints/helpers/wallPipes';
 import { isArrowPuzzle } from '../../../constraints/schemas/arrowClues';
 import { hasArrowPad, writeCountArrow } from '../../../hooks/countArrowInput';
 import { isPiece } from '../../../constraints/schemas/divisions';
@@ -382,7 +383,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   const letters = domain?.letters;
   const params = puzzle.problem.ruleParameters;
   const pairs = domain?.pairSymbols;
-  const tone = domain?.clueFrame === 'dual' && effectiveCellId
+  const tone = (domain?.clueFrame === 'dual' || currentSchemaId === 'castle') && effectiveCellId
     ? findNumberEntry(puzzle.problem.numbers, effectiveCellId, 'center')?.number.clueShade : undefined;
   const entry = entryProfile(currentSchemaId);
   const abc = entry === 'abc';
@@ -414,6 +415,17 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   }
   if (inline) return <div className="grid grid-cols-6 gap-1 sm:flex sm:flex-wrap sm:justify-center"
     role="group" aria-label={t(pairs ? 'ruleDb.poleEntry' : letters ? 'ruleDb.letter' : 'tool.number')}>
+    {currentSchemaId === 'castle' && (['white','gray','black'] as const).map(shade =>
+      <button key={shade} className="btn-office w-10 justify-center sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
+        type="button" disabled={isDisabled} title={t('castle.' + shade)} aria-label={t('castle.' + shade)}
+        aria-pressed={!!currentValue && (tone ?? 'gray') === shade}
+        onClick={() => effectiveCellId && writeCountArrow(state, effectiveCellId, undefined, undefined, shade)}>
+        <Square size={16} fill={shade === 'gray' ? '#c4c4c4' : shade} stroke="#171717" />
+      </button>)}
+    {count === 'loopsp' && pipeTypes.map(({ mark, glyph }) =>
+      <button key={mark} type="button" disabled={isDisabled} title={t('loopsp.' + mark)} aria-label={t('loopsp.' + mark)}
+        className="btn-office w-10 justify-center text-lg sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
+        aria-pressed={mark === currentValue} onClick={() => updateNumberValue(mark)}>{glyph}</button>)}
     {arrows && ([[1, 'up', '↑'], [2, 'down', '↓'], [3, 'left', '←'], [4, 'right', '→']] as const).map(([d, name, symbol]) =>
       <button type="button" key={name} disabled={isDisabled}
         className="btn-office w-10 justify-center sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
@@ -427,7 +439,9 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
         aria-label={t(currentSchemaId === 'firefly' ? 'arrowClue.noDot' : 'arrowClue.noArrow')}
         aria-pressed={!!currentValue && !direction}
         onClick={() => effectiveCellId && writeCountArrow(state, effectiveCellId, undefined, 0)}>
-        {currentSchemaId === 'firefly' ? '○' : '■'}
+        {currentSchemaId === 'castle' ? <svg aria-hidden="true" viewBox="0 0 20 20" width={19} height={19}>
+          <path d="M2 10H17 M11 4L17 10L11 16 M3 17L17 3" stroke="currentColor" strokeWidth={1.8} fill="none" />
+        </svg> : currentSchemaId === 'firefly' ? '○' : '■'}
       </button>}
     {domain?.clueFrame === 'reflect' && mirrorTypes.map(mark => {
       const label = t('mirror.' + mark);
@@ -454,7 +468,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
     })}
     {fillInput && domain?.marks.includes('?') && <button type="button"
       className={'btn-office justify-center sm:w-8 ' + (arrows && !isArrowPuzzle(currentSchemaId) ? 'col-span-2 w-full' : 'w-10')}
-      disabled={isDisabled} onClick={() => updateNumberValue('?')}>{division === 'elbow' ? '○' : '?'}</button>}
+      disabled={isDisabled} onClick={() => updateNumberValue('?')}>{division === 'elbow' || count === 'loopsp' ? '○' : '?'}</button>}
     {!fillInput && !abc && (letters || white) && [['?', pairs ? 'ruleDb.unknownPole' : white ? 'ruleDb.unknownWhite' : 'ruleDb.unknownLetter'],
       ['0', white || letters === 'white' ? 'ruleDb.ink' : 'ruleDb.whiteDot']].map(([value, title]) =>
       <button key={value} type="button" className="btn-office w-10 justify-center sm:w-8"

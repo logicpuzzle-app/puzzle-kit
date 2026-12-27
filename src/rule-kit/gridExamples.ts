@@ -1,3 +1,4 @@
+import { wallExample } from '../constraints/helpers/wallPipes.js';
 import { sampleDirection } from '../constraints/helpers/roomDirections';
 import { terrainFill } from '../constraints/helpers/terrainClues';
 import { divisionById } from '../constraints/schemas/divisions';
@@ -36,6 +37,24 @@ const samples = new Map<string, Sample>([
   ['nurimaze', { h: 5, w: 5,
     cells: ['goal', null, null, null, 'start', null, null, null, null, 'triangle', null, null, null, null, null, null, 'circle', null, null, null, 'triangle', null, 'triangle', null, 'triangle'],
     borders: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0],
+  }],
+  ['castle', { h: 5, w: 5,
+    cells: [
+      null, 'outer-wall/right:2', null, null, null,
+      'outer-wall', 'wall/up:0', null, null, null,
+      'wall', 'outer-wall/up:0', null, 'inside', null,
+      'outer-wall', null, null, null, null,
+      null, 'outer-wall', 'outer-wall', 'outer-wall/up:0', null,
+    ],
+  }],
+  ['loopsp', { h: 5, w: 5,
+    cells: [
+      'pipe-rd', null, null, 'pipe-lr', null,
+      1, 'pipe-ur', null, null, 'pipe-lu',
+      null, 1, 'pipe-ud', null, null,
+      1, null, null, 'pipe-lu', null,
+      null, 'pipe-lr', null, null, 'pipe-lu',
+    ],
   }],
   ['firefly', { h: 5, w: 5,
     cells: [
@@ -722,6 +741,11 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
         ? guideSymbol[value as keyof typeof guideSymbol] : dotSymbol[value as keyof typeof dotSymbol];
       if (!symbolType || !state.addSymbol({ ...common, pointType: 'cell', rotation: 0, symbolType }))
         throw Error('Unavailable example mark');
+      continue;
+    }
+    if (provider === 'castle' || provider === 'loopsp') {
+      const clue = provider === 'castle' ? wallExample(value) : { value: value === 'circle' ? '?' : String(value) };
+      if (!state.addNumber({ ...common, position: 'center', ...clue })) throw Error('Unavailable loop clue');
       continue;
     }
     if (provider === 'hebiichigo' && value === 'wall') {
