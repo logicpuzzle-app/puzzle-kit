@@ -18,6 +18,7 @@ export interface InputProfile {
   fields?: string[];
   minimum?: Record<string, number | undefined>;
   rim?: boolean;
+  diamond?: boolean;
   corners?: boolean;
 }
 export type Mark = string | number | null;
@@ -66,6 +67,7 @@ export interface Vocabulary {
   emptyValue?: boolean;
   zeroIsNumber?: boolean;
   rimLines?: boolean;
+  diamondGrid?: boolean;
   lineClass?: unknown;
   answerMarks?: unknown;
   tools?: Partial<Record<AnswerLayer, Palette | ((board: BoardWithGenre) => Palette)>>;
@@ -116,10 +118,11 @@ const profiles = new Map<string, InputProfile>(signatures.map(({ layer, layers, 
   const names = layers ?? [layer];
   if (!names.every((name): name is AnswerLayer =>
     name === 'shade' || name === 'line' || name === 'value' || name === 'border') ||
-      (names.length !== 1 && !(names.length === 2 && names.includes('shade') && names.includes('line'))))
+      (names.length !== 1 && !(names.length === 2 && names.includes('shade') &&
+        (names.includes('line') || names.includes('border')))))
     throw Error('Unsupported shared answer layers');
   const { lineMode } = spec;
-  if (lineMode !== undefined && lineMode !== 'color' && lineMode !== 'directed')
+  if (lineMode !== undefined && (!names.includes('line') || (lineMode !== 'color' && lineMode !== 'directed')))
     throw Error('Unsupported line choices');
   const single = names.length === 1 ? { layer: names[0] } : {};
   return [spec.operator, { ...spec, ...single, layers: names, lineMode }];
@@ -190,6 +193,7 @@ export function boardData(spec: InputProfile, raw: unknown): InputBoard | undefi
   for (const [k, v] of Object.entries(board)) {
     if (k === 'h' || k === 'w') continue;
     if (!Object.hasOwn(sizes, k)) {
+      if (spec.genre === 'la-paz' && k === 'shape' && v !== 'liar') return;
       if (!spec.fields?.includes(k) || !(validField(k, v, h, w) ?? parameter(v))) return;
       continue;
     }
@@ -208,7 +212,8 @@ export function acceptedBoard(api: InputModule, spec: InputProfile, raw: unknown
   const descriptor = { id: spec.genre, tools: spec.tools, layers: spec.layers, variants: [] };
   const options = api.genreOptions(spec.genre, board);
   if (structuralKey(api.profile(board)) !== structuralKey(sharedEditor(spec.operator)!.profile) ||
-      !!options.rimLines !== !!spec.rim || !api.validPuzzle(board, descriptor))
+      !!options.rimLines !== !!spec.rim || !!options.diamondGrid !== !!spec.diamond ||
+      !api.validPuzzle(board, descriptor))
     throw Error('Invalid board for installed inputs');
   const { canPlace } = options;
   if (canPlace) for (const field of locations) {
@@ -271,7 +276,10 @@ export function inputPlan(shared: InputProfile, raw?: unknown): ProgramBoardPlan
     const { h, w, cells, ...inputFields } = data;
     sample = { h, w, cells, inputFields };
   }
-  if (layers.length === 2) return { ...plan, sample, answer: 'path', path: 'line', shade: true, edgeCrosses: true };
+  if (layers.length === 2) {
+    const path = layers.includes('border') ? 'border' : 'line';
+    return { ...plan, sample, answer: 'path', path, shade: true, edgeCrosses: true };
+  }
   const [layer] = layers;
   if (layer === 'line' || layer === 'border') return { ...plan, sample, answer: 'path', path: layer, edgeCrosses: true };
   if (layer === 'shade') return { ...plan, sample, answer: 'shade' };

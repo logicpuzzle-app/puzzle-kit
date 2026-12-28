@@ -33,7 +33,8 @@ export function checkedLayers(spec: InputProfile, api: InputModule, board: Board
       [layer, { fixed, max, allowed, phase, values: raw[layer] }]));
     if (layers.length === 2) {
       const { h, w } = board;
-      return algorithm<Answers>({ inputShadeLine: { h, w, ...data } });
+      const pair = { h, w, ...data };
+      return algorithm<Answers>(Object.hasOwn(data, 'border') ? { inputShadeBorder: pair } : { inputShadeLine: pair });
     }
     const { layer } = layers[0];
     const result = algorithm<Value[]>({ inputLayer: data[layer] });
