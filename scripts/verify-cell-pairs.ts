@@ -9,8 +9,8 @@ import { inputView, writeAnswers, writeClue, writeClues } from '../src/rule-kit/
 import { acceptedBoard, initialLayers } from '../src/rule-kit/shared/profile';
 import { clueTools, clueValue, mirrorLetters, numberRange } from '../src/rule-kit/shared/tools';
 import { createEmptyElements } from '../src/store/slices/elements/state';
-import { readAnswer, solution } from '../src/rule-kit/shared/answer';
-import { linkBoard, mirrorBoard, mixedEdges, shadedNumbers } from '../src/rules/shared/diagram';
+import { checkedLayers, readAnswer, solution } from '../src/rule-kit/shared/answer';
+import { diagonalVertices, linkBoard, mirrorBoard, mixedEdges, shadedNumbers } from '../src/rules/shared/diagram';
 
 export function verifyCellPairs(runtime: RuleRuntime) {
   function open(genre: string, file = JSON.stringify(opaque)) {
@@ -88,6 +88,122 @@ export function verifyCellPairs(runtime: RuleRuntime) {
     assert.deepEqual(cross(renamed, '眠 / | κ', 'a'), state);
     // The old top-left ID now belongs to the bottom-right cell.
     assert.deepEqual(cross(renamed.replaceAll('"a"', '"a|b"'), '眠 / | κ', 'a|b'), state);
+  });
+
+  it('uses live vertex pairs for two crossing diagonals even when a cell and frame have the same ID', () => {
+    function cross(file: string, first: string, last: string) {
+      const { session, store, view, check } = open('roost', file);
+      const v = view(), { cells, vertexClues, outside } = v.mapping.problem;
+      const { items } = v.mapping.answer('vertexLine');
+      assert.equal(items.length, 20);
+      const [a, b] = items.slice(12);
+      assert.deepEqual([a.kind, a.id, a.peer, b.id, b.peer], ['vertex', first, last, 'c', 'b|c']);
+      const empty = check();
+      for (const bad of [cells.items[cells.index.cell.get(first)!], vertexClues.items[vertexClues.index.vertex.get(first)!],
+        outside.items[outside.index.edge.get(first)!], { ...a }, view().mapping.answer('vertexLine').items[12]]) {
+        assert(!writeAnswers(store, v, new Map([[bad, 1]])));
+        assert.deepEqual(check(), empty);
+      }
+      assert(!writeAnswers(store, v, new Map([[a, 1], [b, 2]])));
+      assert(writeAnswers(store, v, new Map([[a, 1], [b, 0]])));
+      const lines = Object.values(store.getState().puzzle.answer.lines);
+      assert.equal(lines.length, 2);
+      assert(lines.every(l => l.fromType === 'vertex' && l.toType === 'vertex' && l.lineTarget === 'edge' && l.edgeId === undefined));
+      const stroke = lines.find(l => l.from === first && l.to === last)!;
+      assert.equal(stroke.ruleExcluded, undefined);
+      assert.equal(lines.find(l => l.from === 'c' && l.to === 'b|c')!.ruleExcluded, true);
+      const saved = JSON.parse(writeBoardFile(session, 'play', runtime));
+      const { session: copy } = readBoardFile(saved, runtime, false);
+      assert.deepEqual(programRequest(copy.program, copy.store.getState(), 'check'), check());
+      const { state } = check();
+      assert('vertexLine' in state);
+      for (const changes of [{ fromType: 'cell' }, { toType: 'cell' }, { lineTarget: 'cell' }, { edgeId: first },
+        { to: 'missing' }, { to: 'v/8' }, { to: first }, { from: 'b|c', to: 'c' }, { ruleColor: 'red' }]) {
+        const bad = structuredClone(saved);
+        Object.assign(bad.board.state.answer.lines[stroke.id], changes);
+        assert.throws(() => readBoardFile(bad, runtime, false));
+      }
+      store.getState().undo();
+      assert.deepEqual(check(), empty);
+      return state.vertexLine;
+    }
+    const original = JSON.stringify(opaque);
+    const renamed = original.replaceAll('"a|b"', '"角 / κ"');
+    const state = cross(original, 'a|b', 'a');
+    assert.deepEqual(state, [...Array(12).fill(null), 1, 0, ...Array(6).fill(null)]);
+    assert.deepEqual(cross(renamed, '角 / κ', 'a'), state);
+    assert.deepEqual(cross(renamed.replaceAll('"a"', '"a|b"'), '角 / κ', 'a|b'), state);
+  });
+
+  it('invalidates a stroke on an ambiguous, deleted or out-of-scope endpoint', () => {
+    const { view, store } = open('roost');
+    const v = view(), link = v.mapping.answer('vertexLine').items[12];
+    const draw = () => writeAnswers(store, v, new Map([[link, 1]]));
+    store.setState({ useTopology: false });
+    assert(!draw());
+    store.setState({ useTopology: true });
+    const vertices = store.getState().topology!.vertices;
+    const endpoint = vertices.get(link.peer!)!;
+    vertices.set('duplicate', { ...endpoint, id: 'duplicate' });
+    assert.throws(view);
+    assert(!draw());
+    vertices.delete('duplicate');
+    vertices.delete(link.peer!);
+    assert.throws(view);
+    assert(!draw());
+  });
+
+  it('locks only actual frame segments and rejects misplaced, dropped or false givens', () => {
+    const { view, store, check } = open('shape-grid');
+    const v = view(), { spec, api, board, mapping } = v;
+    const { items } = mapping.answer('vertexLine');
+    const fixed = [1, 1, null, null, 1, 1, 1, null, 1, 1, null, 1, ...Array(8).fill(null)];
+    assert.deepEqual(v.answer.layers[0].fixed, fixed);
+    for (const [i, value] of fixed.entries()) if (value === 1)
+      for (const n of [0, 1]) assert(!writeAnswers(store, v, new Map([[items[i], n]])));
+    for (const vertexLine of [fixed.with(0, 0), fixed.with(0, null), fixed.with(2, 1), fixed.with(12, 1)])
+      assert.throws(() => checkedLayers(spec, { ...api, initial: () => ({ vertexLine }) }, board, mapping));
+    assert(writeAnswers(store, v, new Map([[items[2], 1], [items[15], 0]])));
+    assert.deepEqual(check().state, { vertexLine: fixed.with(2, 1).with(15, 0) });
+    assert.equal(Object.keys(store.getState().puzzle.answer.lines).length, 2);
+  });
+
+  it('keeps both diagonal crosses off the center clue and preserves the trial colors', () => {
+    const { view, store } = open('barbed-wire');
+    store.getState().setActiveLayer('problem');
+    const before = view();
+    assert(writeClue(store, before, 'cells', before.mapping.problem.cells.items[0], 'A'));
+    const v = view(), { board, api } = v;
+    const vertexLine = Array(20).fill(null);
+    vertexLine[12] = vertexLine[13] = 0;
+    const levels = Array(20).fill(0);
+    levels[12] = 1;
+    levels[13] = 2;
+    const art = diagonalVertices(v, board, { vertexLine }, { levels: { vertexLine: levels } });
+    assert(!art.includes('class="edge-cross"'));
+    assert(art.includes('class="kit-vertex-cross trial"'));
+    assert(art.includes('class="kit-vertex-cross trial trial2"'));
+    const [x, y] = api.center(board, 0);
+    const offsets = [...art.matchAll(/<path d="M([\d.]+) ([\d.]+)l5\.2 5\.2m0/g)];
+    assert.equal(offsets.length, 4);
+    assert(offsets.every(([, a, b]) => Math.hypot(Number(a) + 2.6 - x, Number(b) + 2.6 - y) > 15));
+  });
+
+  it('keeps letters on the advertised clue field and combines a diagonal park with a station', () => {
+    const { view, store } = open('barbed-wire');
+    store.getState().setActiveLayer('problem');
+    for (const [tool, field] of [['letter', 'cells'], ['vertex-letter', 'vertexClues'],
+      ['edge-letter', 'edgeClues'], ['outside-letter', 'outside']] as const) {
+      const v = view(), at = v.mapping.problem[field].items[0];
+      const letter = clueValue(v, { tool, values: ['b'], direction: 'up', wall: 'wall' }, null);
+      assert.equal(letter, 'B');
+      assert(writeClue(store, v, field, at, letter));
+      assert.equal(view().board[field]![0], 'B');
+    }
+    const metro = open('subway').view();
+    const toggle = (old: string) => clueValue(metro, { tool: 'station', direction: 'up', wall: 'wall', values: [] }, old);
+    assert.equal(toggle('park-sw'), 'park-sw@station');
+    assert.equal(toggle('park-sw@station'), 'park-sw');
   });
 
   it('uses endpoint order on directed moves and rejects duplicate or absent arrow metadata', () => {

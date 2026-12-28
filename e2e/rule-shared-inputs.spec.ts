@@ -1399,3 +1399,66 @@ for (const [name, key, row, col] of cellMoves) {
     }
   });
 }
+
+const vertexMoves = [
+  ['Subwhirl', 'rule-0415'], ['Barbed Wire', 'barbed-wire'], ['Field Trespass', 'field-trespass'],
+  ['Roost', 'roost'], ['Shape Grid', 'shape-grid'], ['Subway', 'subway'], ['Tumbleweed', 'tumbleweed'],
+] as const;
+
+for (const [name, key] of vertexMoves) {
+  test(name + ' draws independent diagonal strokes and crosses on the current vertices', async ({ page, isMobile }) => {
+    const { play, svg, site, save, content } = await paired(page, key);
+    const vertex = (r: number, c: number) => svg.getByRole('button', { name: '頂点 ' + r + '行' + c + '列', exact: true });
+    const pick = (point: Locator) => isMobile ? point.tap() : point.click();
+    const history = (label: string) => page.getByRole('button', { name: label, exact: true }).first().click();
+    await play();
+    await expect(svg).toHaveAttribute('data-input-board', 'vertexLine');
+    await expect(svg).toHaveAttribute('data-move-input', 'true');
+    await page.locator('[data-answer-tool="1"]').click();
+    const origin = site(0), opposite = vertex(2, 2);
+    const empty = await content();
+    await pick(origin);
+    await expect(opposite).toHaveAttribute('data-move-end', 'true');
+    await expect(vertex(1, 3)).not.toHaveAttribute('data-move-end', 'true');
+    await expect(svg.locator('[data-move-end]')).toHaveCount(key === 'shape-grid' ? 1 : 3);
+    await pick(opposite);
+    const drawn = await content();
+    expect(drawn).not.toEqual(empty);
+    await history('元に戻す');
+    expect(await content()).toEqual(empty);
+    await history('やり直す');
+    expect(await content()).toEqual(drawn);
+    await page.locator('[data-answer-tool="0"]').click();
+    await vertex(1, 2).focus();
+    await page.keyboard.press('Enter');
+    await expect(vertex(2, 1)).toHaveAttribute('data-move-end', 'true');
+    await vertex(2, 1).focus();
+    await page.keyboard.press('Space');
+    const marked = await content();
+    expect(marked).not.toEqual(drawn);
+    expect(marked).toContain('class="kit-vertex-cross"');
+    const file = await save();
+    const lines = Object.values(file.answer.lines) as Array<{ from: string; to: string; ruleExcluded?: boolean }>;
+    expect(lines).toHaveLength(2);
+    expect(new Set(lines.flatMap(line => [line.from, line.to])).size).toBe(4);
+    expect(lines.filter(line => line.ruleExcluded)).toHaveLength(1);
+    for (const line of lines) {
+      expect(line).toMatchObject({ lineTarget: 'edge', fromType: 'vertex', toType: 'vertex' });
+      expect(line).not.toHaveProperty('edgeId');
+    }
+    await page.mouse.move(...await center(vertex(2, 1)));
+    await page.mouse.down();
+    await page.mouse.move(...await center(vertex(1, 2)), { steps: 5 });
+    await page.mouse.up();
+    expect(await content()).toEqual(drawn);
+    if (key === 'shape-grid') {
+      await page.reload();
+      await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+      await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+        name: 'diagonals.json', mimeType: 'application/json', buffer: file.buffer,
+      });
+      await expect(svg).toHaveAttribute('data-input-board', 'vertexLine');
+      expect(await content()).toEqual(marked);
+    }
+  });
+}
