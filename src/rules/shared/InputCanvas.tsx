@@ -73,6 +73,12 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
     if (visible.genre === 'kin-kon-kan')
       return diagram(mirrorBoard(api, visible, state, trial), box, false, visible);
     const dots = view.spec.clueDot && answer && showClues ? clueDots(api, visible, answer.values, trial?.levels.shade) : '';
+    // A barred edge or vertex is part of the puzzle. Only draw crosses
+    // placed by the player, not every blocked position on the lattice.
+    if (view.spec.topology === 'vertex') {
+      const marks = answer?.values ?? Object.fromEntries(layout.layers.map(({ layer }) => [layer, []]));
+      return diagram(api.boardContent(visible, marks, undefined, undefined, trial), box, false, visible);
+    }
     // A fixed zero in Bonsai only restricts the root tool. Render dots for
     // explicit "no root" entries, keeping the fixed values for validation.
     const drawing = visible.genre === 'bonsai' ? { ...state, shade: answer?.values.shade ?? [] } : state;

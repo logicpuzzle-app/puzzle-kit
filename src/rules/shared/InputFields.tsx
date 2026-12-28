@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { setInputFields, type InputView } from '../../rule-kit/shared/actions';
 import type { Parameter } from '../../rule-kit/shared/profile';
-import { pieceRows } from '../../rule-kit/shared/shapes';
+import { pieceRows, vertexOption } from '../../rule-kit/shared/shapes';
 import { chooseClue } from '../../rule-kit/shared/tools';
 import { Figures } from './Figures';
 import type { CommonInputs } from './context';
 
 const titles: Record<string, [string, string]> = {
+  sharedPinsOnly: ['2部屋以上に触れる点だけにピンを置く', 'Pins must touch at least two rooms'],
   visitAllCells: ['火のマスも含めてすべてのマスを通る', 'Visit all cells, including fire'],
   outsideShading: ['黒マスをすべて輪の外に置く', 'All shaded cells outside the loop'],
   grayClues: ['ヒントのマスを灰色で表示', 'Gray clue cells'],
@@ -173,6 +174,17 @@ function SingleField({ inputs, view, field }: Props) {
       </select>
     </label>;
   }
+  const vertexMode = vertexOption(view.spec.genre);
+  if (field === 'shape' && vertexMode) {
+    const label = vertexMode === 'allow-empty-loop' ?
+      (en ? 'Allow no lines if every region is valid' : '区画条件を満たせば線なしも可') :
+      (en ? 'Visit every vertex' : '全格子点を通る');
+    if (!problem || preview) return value === vertexMode ? <span data-input-field={field}>{label}</span> : null;
+    return <label data-input-field={field}>
+      <input type="checkbox" checked={value === vertexMode} onChange={e => apply(e.target.checked ? vertexMode : undefined)} />
+      {label}
+    </label>;
+  }
   if (field === 'shape' && (view.spec.genre === 'la-paz' || view.spec.genre === 'balloon-box')) {
     const balloons = view.spec.genre === 'balloon-box';
     const mode = balloons ? 'separate-string' : 'liar';
@@ -185,7 +197,7 @@ function SingleField({ inputs, view, field }: Props) {
       {label}
     </label>;
   }
-  if (field === 'outsideShading' || field === 'grayClues' || field === 'visitAllCells') {
+  if (field === 'sharedPinsOnly' || field === 'outsideShading' || field === 'grayClues' || field === 'visitAllCells') {
     if (!problem || preview) return value ? <span data-input-field={field}>{title}</span> : null;
     return <label data-input-field={field}>
       <input type="checkbox" checked={value === true} onChange={e => apply(e.target.checked || undefined)} />

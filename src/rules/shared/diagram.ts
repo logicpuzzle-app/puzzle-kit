@@ -1,4 +1,5 @@
 import type { InputView } from '../../rule-kit/shared/actions';
+import { branches } from '../../rule-kit/shared/marks';
 import { sites } from './sites';
 import type { Answers, BoardWithGenre, InputModule } from '../../rule-kit/shared/profile';
 
@@ -69,6 +70,19 @@ circle[r="12"][fill^="var(--pearl-"] + :is(text.wall-num,text.pearl-number) { fo
 // Keep longer labels inside one pitch and leave space for a second clue in
 // the corner. Use the same type size throughout a board for each mark.
 function clueInk(board?: BoardWithGenre) {
+  if (board?.genre === 'decoration-tree') {
+    const colors = branches.map(b => `.branch-${b.name} { stroke:${b.ink} }`).join('\n');
+    return `${colors}
+      .tree-label { font-size:10px; fill:#111; paint-order:stroke fill; stroke:#ffffff99; stroke-width:1.3 }
+      circle[fill="#393a35"] + .tree-label { font-size:12px; fill:white; stroke:none }
+      .trial-stroke .trail { stroke-dasharray:7 4 }`;
+  }
+  if (board?.genre === 'venn') return `.target-letter { font-size:11px }
+    text[font-size="12"] { font-size:12px; dominant-baseline:auto }`;
+  if (board?.genre === 'redemption') return '.mesh-arrow-num { font-size:15px }';
+  if (board?.genre === 'line-of-sight') return '.arrow-clue { font-size:16px }';
+  if (board?.genre === 'crosswall' || board?.genre === 'heyapin')
+    return '.given-num { font-size:20px; stroke:white; stroke-width:3; paint-order:stroke }';
   if (board?.genre === 'crossstitch') {
     const long = board.cells.some(v => typeof v === 'string' && /:\d{3}$/.test(v));
     return '.mesh-arrow-num { font-size:' + (long ? 13 : 16) + 'px }';

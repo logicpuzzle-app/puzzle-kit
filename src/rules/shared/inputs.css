@@ -15,7 +15,7 @@
   padding: 2px 4px;
 }
 .kit-answer-group[data-active=true] { background: #edf5fd; border-color: #93bcdc; }
-.kit-red-line, .kit-blue-line {
+.kit-red-line, .kit-blue-line, .kit-branch {
   display: inline-block;
   width: 18px;
   height: 4px;
