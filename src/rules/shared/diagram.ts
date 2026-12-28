@@ -191,25 +191,34 @@ function trialClass(level = 0) {
  * the actual projection: an empty clue sheet has different endpoints. */
 export function pointLines(view: InputView, visible: BoardWithGenre, marks?: Answers,
   trial?: { levels: Record<string, number[]> }) {
-  const { api, board, mapping: { domain } } = view;
-  if (!domain) throw Error('Missing point projection');
-  const line = marks?.line ?? [];
+  const { api, board, mapping: { domain, segments, problem } } = view;
+  if (!domain && !segments) throw Error('Missing point projection');
+  const vertex = !!segments;
+  const pairs = segments?.pairs ?? domain!.pairs;
+  const fixed = segments?.fixed ?? domain!.line;
+  const layer = vertex ? 'vertexLine' : 'line';
+  const line = marks?.[layer] ?? [];
   const hidden = board !== visible;
-  const positive = hidden ? [] : line.map(n => n === 0 ? null : n);
-  const base = api.boardContent(visible, { shade: marks?.shade ?? [], line: positive }, undefined, undefined, trial);
+  // A given frame is part of the problem. Preserve it without the answer
+  // layer, but never turn a fixed gap into a user-entered exclusion.
+  const positive = hidden ? [] : fixed.map((f, i) => (f ?? line[i]) || null);
+  const state: Answers = vertex ? { vertexLine: positive } : { shade: marks?.shade ?? [], line: positive };
+  const base = api.boardContent(visible, state, undefined, undefined, trial);
   // For dense exclusions, inspect all of one point's decisions by picking
   // it. Filling every possible segment with a cross hides the solution.
-  const full = line.every((n, i) => n !== null || domain.line[i] !== null) && line.some(n => n === 1);
-  const sparse = !full && line.filter(n => n === 0).length <= Math.max(8, domain.ends.length);
+  const full = line.every((n, i) => n !== null || fixed[i] !== null) && line.some(n => n === 1);
+  const limit = domain?.ends.length ?? problem.vertexClues.items.length;
+  const sparse = !full && line.filter(n => n === 0).length <= Math.max(8, limit);
   let overlay = '';
   let exclusions = '';
   let protectedLines = '';
-  line.forEach((n, i) => {
+  line.forEach((mark, i) => {
+    const n = hidden ? mark : fixed[i] === 1 ? 1 : mark;
     if (n == null || (!sparse && (!hidden || n === 0))) return;
-    const [a, b] = domain.pairs[i];
-    const [x, y] = api.center(board, a);
-    const [u, v] = api.center(board, b);
-    const color = trialClass(trial?.levels.line?.[i]);
+    const [a, b] = pairs[i];
+    const [x, y] = api.center(board, a, vertex);
+    const [u, v] = api.center(board, b, vertex);
+    const color = trialClass(trial?.levels[layer]?.[i]);
     if (n) {
       const coords = `x1="${x}" y1="${y}" x2="${u}" y2="${v}"`;
       if (hidden) overlay += `<g class="${color ? 'trial-stroke' + color : ''}"><line class="trail" ${coords}/></g>`;

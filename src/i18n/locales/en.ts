@@ -657,6 +657,7 @@ export const en = {
   'ruleDb.grayInk': 'Gray',
   'ruleDb.ink': 'Black',
   'ruleDb.whiteDot': 'White',
+  'ruleDb.sharedVertexSegments': 'Select two vertices or drag between them. Solid rings show connections, crossed rings show exclusions.',
   'ruleDb.sharedPointLines': 'Select a start to see endpoints. A solid ring means connected, a crossed ring means excluded.',
   'ruleDb.sharedVertexMoves': 'Tap two neighboring vertices or drag between them, including diagonally.',
   'ruleDb.sharedMoves': 'Tap two cells or drag between them. Repeat to clear.',
