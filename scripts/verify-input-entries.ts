@@ -27,6 +27,13 @@ function candidates(view: InputView, field: Location, expected: NonNullable<Mark
       }
       continue;
     }
+    if (tool === 'outside-mirror-pair') {
+      const [letter, count] = text.split(':');
+      const choice = { ...base, values: [letter, count === '?' ? '' : count] };
+      const value = clueValue(view, choice, null);
+      if (value != null) possible.set(value, choice);
+      continue;
+    }
     const fields = [base.values];
     if (base.values.length) {
       fields.push([text], ...digits.map(n => [n]), digits);
