@@ -121,6 +121,11 @@ export function clueValue(view: InputView, choice: Choice, previous: Mark, draft
   const named: Record<string, string> = {
     rows: String(board.h), cols: String(board.w), direction, num: fields[0], 'castle-color': wall,
   };
+  if (tool === 'vertex-letter' && spec.genre === 'kouchoku') {
+    if (fields.length !== 1 || !/^[a-zA-Z]$/.test(fields[0])) return;
+    named['point-letter'] = fields[0].toUpperCase();
+  }
+  if (tool === 'sum-arrow' && spec.genre === 'oddstitch' && !Object.hasOwn(directions(view), direction)) return;
   if (tool === 'outside-mirror-pair') {
     if (fields.length !== 2 || !mirrorLetters.includes(fields[0]) ||
         !/^\d{0,3}$/.test(fields[1]) || Number(fields[1]) > 288 || !options.editorValue) return;

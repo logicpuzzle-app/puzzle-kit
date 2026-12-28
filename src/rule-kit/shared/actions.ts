@@ -227,10 +227,11 @@ export function writeAnswers(store: Store, view: InputView, marks: ReadonlyMap<T
   let live: InputTargets;
   try {
     const ctx = inputContext(store.getState());
-    if (view.spec.topology === 'pairs') {
+    if (view.spec.topology === 'pairs' || view.spec.vertexSegments) {
       const current = inputProjection(ctx, view.spec, view.api);
       if (structuralKey(current.board) !== structuralKey(view.board) ||
-          structuralKey(current.mapping.rows) !== structuralKey(view.mapping.rows)) return false;
+          structuralKey(current.mapping.rows) !== structuralKey(view.mapping.rows) ||
+          view.spec.vertexSegments && structuralKey(current.mapping.points) !== structuralKey(view.mapping.points)) return false;
       live = current.mapping;
     } else live = inputTargets(ctx, view.spec);
   } catch {

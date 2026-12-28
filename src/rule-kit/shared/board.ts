@@ -3,7 +3,8 @@ import { checkedLayers, solution } from './answer';
 import { blankInput, problemMarks, readProblem, requireInput } from './marks';
 import { acceptedBoard, sampleData, type InputModule, type InputProfile } from './profile';
 import { pointDomain } from './pointDomain';
-import { bindPoints, inputTargets, type InputTargets } from './targets';
+import { vertexSegments } from './vertexSegments';
+import { bindPoints, bindSegments, inputTargets, type InputTargets } from './targets';
 import type { CellSample } from '../boardPlan';
 import type { PuzzleStore } from '../../store/slices/types';
 
@@ -13,6 +14,7 @@ export function inputContext(state: Pick<PuzzleStore, 'puzzle' | 'grid' | 'useTo
 }
 
 function resolveAnswers(mapping: InputTargets, spec: InputProfile, api: InputModule, board: ReturnType<typeof acceptedBoard>) {
+  if (spec.vertexSegments) return bindSegments(mapping, vertexSegments(board, api, api.genreOptions(spec.genre, board)));
   return spec.topology === 'pairs' ? bindPoints(mapping, pointDomain(board, api.genreOptions(spec.genre, board))) : mapping;
 }
 

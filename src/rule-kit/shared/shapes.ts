@@ -46,6 +46,7 @@ export function pieceRows(piece: unknown) {
 
 /** Optional rule switches exposed by the installed lattice loop programs. */
 export function vertexOption(genre: string) {
+  if (genre === 'taj-mahal') return 'allow-no-centers';
   if (genre === 'mejilink') return 'allow-empty-loop';
   if (genre === 'line-of-sight' || genre === 'sheep-wolf-slitherlink') return 'all-vertices';
 }
