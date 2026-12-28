@@ -192,6 +192,24 @@ export function compareModules(embedded, rebuilt) {
     count++;
     return expected;
   }
+  for (const [pattern, length] of [['octo', 55], ['knight', 34], ['jumprope', 56], ['twothree', 25]]) {
+    const layout = { pattern, w: 5, h: 4 };
+    const pairs = check({ inputMoves: layout });
+    assert.equal(pairs.length, length);
+    assert(pairs.every(([a, b]) => 0 <= a && a < b && b < 20));
+    const fixed = Array(length).fill(null);
+    const values = Array(length).fill(null);
+    const project = overrides => ({ inputMoveLayer: { layout, layer: { phase: 'check', fixed, values, max: 1, ...overrides } } });
+    assert.deepEqual(check(project({})), values);
+    assert.deepEqual(check(project({ phase: 'judge' })), Array(length).fill(0));
+    check(project({ phase: 'unique' }), false);
+    check(project({ fixed: fixed.slice(1), values: values.slice(1) }), false);
+    check(project({ fixed: fixed.with(0, 2) }), false);
+    check(project({ values: values.with(0, 2) }), false);
+    check(project({ phase: 'multiple', fixed: fixed.with(0, 0), values: values.with(0, 1) }), false);
+  }
+  for (const inputMoves of [{ h: 2, w: 2, pattern: 'unknown' }, { h: 0, w: 3, pattern: 'knight' },
+    { h: 50, w: 51, pattern: 'octo' }, { h: 2, w: 2, pattern: 'knight', cells: [] }]) check({ inputMoves }, false);
   for (const phase of ['check', 'judge', 'unique', 'multiple']) {
     const layer = { phase, max: 26, allowed: [0, 3, 26], fixed: [null] };
     check({ inputLayer: { ...layer, values: [2] } }, false);

@@ -3,6 +3,8 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+pub(crate) mod moves;
+
 #[derive(Serialize)]
 pub(super) struct Frame {
     pub sides: Vec<[usize; 3]>,
@@ -57,7 +59,11 @@ impl Layer {
     // Player marks must not replace givens. A provider returns a full
     // solution, but only editable marks belong on the Kit answer layer.
     pub fn project(self) -> Option<Vec<Option<u16>>> {
-        if self.fixed.len() != self.values.len() || self.values.len() > 2 * 50 * 51 {
+        self.project_bounded(2 * 50 * 51)
+    }
+
+    fn project_bounded(self, limit: usize) -> Option<Vec<Option<u16>>> {
+        if self.fixed.len() != self.values.len() || self.values.len() > limit {
             return None;
         }
         let subset = self.allowed.map(|values| {
