@@ -63,8 +63,23 @@ circle[r="12"][fill^="var(--pearl-"] + :is(text.wall-num,text.pearl-number) { fo
 .kit-explicit-dot.trial { fill:currentColor }
 `;
 
-export function diagram(content: string, box = '0 0 48 48', paired = false) {
-  const xml = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}"><style>${ink}${paired ? pairedInk : ''}</style>${content}</svg>`;
+// Keep longer labels inside one pitch and leave space for a second clue in
+// the corner. Use the same type size throughout a board for each mark.
+function clueInk(board?: BoardWithGenre) {
+  if (board?.genre === 'lix-loop') {
+    const fill = board.grayClues ? '' : ':root { --board-unused:#eff6ff }';
+    return fill + '.arrow-clue { font-size:15px }';
+  }
+  if (board?.genre !== 'heyajirimisaki') return '';
+  const long = (pattern: RegExp) => board.cells.some(c => typeof c === 'string' && pattern.test(c));
+  const circle = long(/circle:\d{3}/) ? 13 : 18;
+  const arrow = long(/(?:up|down|right|left):\d{3}/) ? 11 : 16;
+  return 'circle[r="15"] + text.given-num { font-size:' + circle + 'px }' +
+    '.arrow-clue { font-size:' + arrow + 'px }';
+}
+
+export function diagram(content: string, box = '0 0 48 48', paired = false, board?: BoardWithGenre) {
+  const xml = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}"><style>${ink}${paired ? pairedInk : ''}${clueInk(board)}</style>${content}</svg>`;
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
 }
 

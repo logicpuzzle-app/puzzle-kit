@@ -65,7 +65,10 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
       : answer?.values ?? {};
     const trial = !solution && showAnswers ? view.trial : undefined;
     const dots = view.spec.clueDot && answer && showClues ? clueDots(api, visible, answer.values, trial?.levels.shade) : '';
-    return diagram(api.boardContent(visible, state, undefined, undefined, trial) + dots, box, layout.layers.length === 2);
+    // A fixed zero in Bonsai only restricts the root tool. Render dots for
+    // explicit "no root" entries, keeping the fixed values for validation.
+    const drawing = visible.genre === 'bonsai' ? { ...state, shade: answer?.values.shade ?? [] } : state;
+    return diagram(api.boardContent(visible, drawing, undefined, undefined, trial) + dots, box, layout.layers.length === 2, visible);
   }, [api, board, box, view, layout, showClues, showAnswers, solution, partial]);
 
   function zoom(value: number) {
