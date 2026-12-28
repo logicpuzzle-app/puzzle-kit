@@ -546,6 +546,36 @@ The following profiles use the `shade` layer.
 
 **Check progress** includes the givens. **Submit answer** can accept a solution consisting entirely of given black cells. Saving and reopening such a board leaves the player's answer layer empty.
 
+### Using the shared input palette
+
+In **Open in Puzzle Kit**, choose **Edit** for an empty board. To play
+an example, select its number and choose **Play example**. The palette
+under the board shows the tools for the active layer. The position label
+tells you where to place each clue.
+
+| Position | Examples | Try this |
+| --- | --- | --- |
+| Cell | Compass, Heterocut | Leave an arm empty for an unknown, type 0 for zero, or place several directions on the same cell. |
+| Edge and vertex | Tentaisho | Choose a cell, edge or vertex symbol before placing the star. |
+| Room boundary | Pentominous | Draw a run of dividers in a single gesture. Change the piece size to expose the matching letter tools. |
+| Outside | Easy as ABC, X-Sums | Set the alphabet before entering letters. For a ray, choose its direction and a frame position, including an allowed corner. |
+| Frame edge | Icebarn | Place entrances and exits in the editor. Lines crossing the frame belong to the answer. |
+
+Click or tap to place a mark. Drag to apply one choice to several positions.
+**Undo** reverses that gesture in one step. Right-click or select **Erase**
+to remove marks. With the board focused, use the arrow keys to move, Space
+or Enter to apply the current choice, and Delete or Backspace to erase.
+Above 100% zoom, select **Pan board** to drag the viewport. Press it again
+to resume drawing.
+
+Some rules have additional settings. Apply a list by pressing **Apply**.
+For a piece bank, enter one piece per line. Use `#` for a filled square,
+`.` for a gap and `/` for a new row within that piece. If a change would
+make an existing clue invalid, the previous board stays intact. A new
+given can lock an answer position. Undoing that edit restores the previous
+answer there. **Check progress** leaves unmarked positions open. **Submit
+answer** fills the remaining positions according to the layer's convention.
+
 ### Opening a variant example
 
 Select a branch in the variant tree, choose its example number, then use **Open in Kit**. The player and editor share that example's board. **Check progress**, **Submit answer** and **Solve** use its extra condition even after clue edits. Switching to another example, another branch or the standard puzzle keeps the boards separate while the catalog stays open. Use **Save with rules** to keep the branch and its condition. Ordinary board files omit the variant selection.
@@ -710,6 +740,43 @@ The command reads local files without starting a server or reading browser draft
 - `numbered` counts selectable base examples with file verification available. The `engineWithoutDigest` and `tapaWithoutDigest` counts show which series remain selectable without browser digest support. Single previews and presets are excluded.
 - `branches` counts installed Engine branch examples separately from active links to individual examples. A record can replace its default tree.
 - `tapaBranches` counts links to whole Tapa series. Its `series` and `examples` totals count each linked series once, including when several nodes point to it. The base puzzle can be in the menu without appearing as a branch. Run the browser and solver checks separately to exercise the actual files.
+
+### Checking the shared input palette
+
+Run these checks with Node 24 and trusted local packs. The browser checks
+use a static build with both Engine and Tapa installed.
+
+```sh
+npm run rules:sync -- /path/to/puzzle-engine
+npm run check:inputs
+npm run build
+npm run test:rules:offline -- e2e/rule-shared-inputs.spec.ts
+```
+
+The sync step creates a local `/rule-engine/kit/inputs.js`. It supplies
+the mark vocabulary, allowed values, geometry and drawing functions for
+the installed rules. Its revision must match the manifest. Imported JSON
+cannot provide a script path. The package includes the compatibility
+table in `rule-kit/shared/profiles.json`. The optional module, examples
+and Engine worker stay in the installation.
+
+A matching operator, tool set, output layer, editor profile and readable
+sample are required. A missing or incompatible module keeps the original
+workspace available. Kit owns pointer and keyboard input, undo, reload
+and answer checking through the existing worker. The mark types and
+optional board fields survive a round trip. Slots are local to one projection. A saved clue refers to a typed entity on the
+saved board, and an unresolved or ambiguous reference rejects the import.
+
+`check:inputs` compares the same Engine catalog with and without the
+optional vocabulary. It verifies that existing boards remain available
+and that only programs missing input tools move into Kit. It checks the
+declared tools, answer choices, drawings, hit positions and history on
+each supported program. It also replays every
+printed clue in the digest-checked example files with the same value-building
+functions used by the palette. The replay counts repeated marks, distinct
+patterns and patterns requiring multiple actions separately. Run the
+numbered check below to compare the solver requests and results with the
+native executable. See the [tested configurations and results](qa/rule-inputs-20261228/README.md).
 
 ### Checking numbered Engine examples
 

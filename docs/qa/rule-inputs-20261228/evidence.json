@@ -1,0 +1,110 @@
+{
+  "date": "2026-12-28",
+  "environment": "offline local builds",
+  "issue": 714,
+  "builds": {
+    "before": "fd2485ff",
+    "after": "a20ca09e",
+    "catalogCheck": "1fc1800e"
+  },
+  "sha256": {
+    "beforeEngineManifest": "d4c090d09c0d74a0e688e39c21557ae6d7e65c98f000d0dc63169a10855e9878",
+    "engineManifest": "92a56b29c1481087ba07c6979e03a38b7b2137494cde301cddb2e92a28713db3",
+    "inputRevision": "9c956f49cd60e9c1a059980ae42b366ab5e9968c2dffbc3f00983b708493c64a",
+    "kitWasm": "ca22c82cfc5a46287fd5d2de08e8770c7d6625b4099699c61411479a69645b1f",
+    "beforeImage": "ea59a2c66ba360d992a3de3f534178bc601d611b8e97a60bd50fc31f610184cb",
+    "afterImage": "d82b2e9b2d954a8c395dac39064711c7a91448e29b9cc7fb61b0a045eacc7b2a"
+  },
+  "coverage": {
+    "total": 535,
+    "before": 224,
+    "after": 382,
+    "newBoards": 158,
+    "remaining": 153,
+    "improvedWithoutBoard": 31
+  },
+  "groups": {
+    "line": {
+      "programs": 71,
+      "clueTools": 334,
+      "baseExamples": 3294,
+      "clues": 98591,
+      "inputPatterns": 2670,
+      "combinations": 317,
+      "correctInputsPerBrowser": 2155
+    },
+    "border": {
+      "programs": 32,
+      "clueTools": 122,
+      "baseExamples": 1402,
+      "clues": 43974,
+      "inputPatterns": 405,
+      "combinations": 41,
+      "correctInputsPerBrowser": 1182
+    },
+    "value": {
+      "programs": 29,
+      "clueTools": 122,
+      "baseExamples": 1398,
+      "clues": 57672,
+      "inputPatterns": 770,
+      "combinations": 0,
+      "correctInputsPerBrowser": 548
+    },
+    "shade": {
+      "programs": 26,
+      "clueTools": 161,
+      "baseExamples": 1251,
+      "clues": 35730,
+      "inputPatterns": 473,
+      "combinations": 23,
+      "correctInputsPerBrowser": 513
+    }
+  },
+  "total": {
+    "programs": 158,
+    "clueTools": 739,
+    "baseExamples": 7345,
+    "clues": 235967,
+    "inputPatterns": 4318,
+    "combinations": 381,
+    "correctInputsPerBrowser": 4398
+  },
+  "tests": {
+    "rust": 237,
+    "unitWithLocalProvider": 2491,
+    "inputCatalogs": 1,
+    "inputPrograms": 158,
+    "answerChoices": 425,
+    "focusedBrowserChecks": 48,
+    "comparisonImage": {
+      "width": 390,
+      "height": 910,
+      "board": "8x8",
+      "inputs": 5
+    },
+    "example": 1,
+    "browsers": [
+      {
+        "name": "Chromium",
+        "width": 1360,
+        "height": 960,
+        "touch": false
+      },
+      {
+        "name": "WebKit",
+        "width": 390,
+        "height": 844,
+        "touch": true
+      }
+    ],
+    "perBrowser": {
+      "opened": 158,
+      "possible": 158,
+      "incorrect": 158,
+      "correct": 158,
+      "reopenedCorrect": 158,
+      "solutionMatches": 158
+    }
+  }
+}
