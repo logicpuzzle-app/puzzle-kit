@@ -485,6 +485,7 @@ function AnswerTools({ session }: Props) {
     t(issue ? 'ruleDb.violation.' + issue.reason : message ? 'ruleDb.' + message :
       session.plan.shared ? (session.plan.shared.topology === 'octovertex' ? 'ruleDb.sharedVertexMoves' :
         session.plan.shared.vertexSegments ? 'ruleDb.sharedVertexSegments' :
+        session.plan.shared.topology === 'hexo' && inputs?.layer === 'line' ? 'ruleDb.sharedHexLines' :
         session.plan.shared.topology === 'pairs' && inputs?.layer === 'line' ? 'ruleDb.sharedPointLines' :
         isMovePattern(session.plan.shared.topology) ? 'ruleDb.sharedMoves' :
         session.plan.answer === 'path' ? 'ruleDb.sharedEdges' :

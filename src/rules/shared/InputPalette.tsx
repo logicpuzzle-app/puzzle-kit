@@ -1,5 +1,6 @@
 import { Eraser } from 'lucide-react';
 import { useMemo } from 'react';
+import { moveColor } from '../../rule-kit/shared/moveEntries';
 import { branches } from '../../rule-kit/shared/marks';
 import type { InputView } from '../../rule-kit/shared/actions';
 import { answerChoices, chooseClue, clueTools, directions, lixTypes, locationOf, mirrorLetters, numberRange, valueLabels } from '../../rule-kit/shared/tools';
@@ -51,7 +52,8 @@ function Clues({ inputs, view }: Props) {
     {arrow && <label>{en ? 'Direction' : '向き'}
       <select className="input-office" value={direction} onChange={e => setChoice({ ...choice, direction: e.target.value })}>
         {Object.entries(directions(view)).map(([k, dir]) =>
-          <option key={k} value={k}>{dir.glyph} {en ? k : dir.name}</option>)}
+          <option key={k} value={k}>{dir.glyph} {!en ? dir.name : spec.genre === 'rgb-loop' && k === 'up'
+            ? 'up-left' : spec.genre === 'rgb-loop' && k === 'down' ? 'down-right' : k}</option>)}
       </select>
     </label>}
     {tool === 'outside-mirror-pair' ? <>
@@ -96,6 +98,8 @@ function Answers({ inputs, view, layout }: Props & { layout: InputView['answer']
   const min = Math.min(...options.map(([n]) => n));
   const { layer } = layout;
   const selected = layer === inputs.layer;
+  const swatch = (number: number) => layout.targets.pairs ? moveColor(layout.lineMode, number) :
+    layout.lineMode === 'color' && number ? number === 1 ? 'red' : 'blue' : undefined;
   const pairedCells = view.spec.layers.includes('shade') && view.spec.layers.includes('value');
   const segments = view.spec.vertexSegments || view.spec.topology === 'pairs' && layer === 'line';
   const count = segments && view.source.showAnswerLayer
@@ -106,8 +110,7 @@ function Answers({ inputs, view, layout }: Props & { layout: InputView['answer']
         aria-pressed={selected && !erase && answer === number} onClick={() => setAnswer(number, layer)}>
         {layout.lineMode === 'branches' && number > 0 &&
           <span aria-hidden="true" className="kit-branch" style={{ background: branches[number - 1].ink }} />}
-        {layout.lineMode === 'color' && number !== 0 && <span aria-hidden="true"
-          className={number === 1 ? 'kit-red-line' : view.spec.genre === 'mountain-climber' ? 'kit-green-line' : 'kit-blue-line'} />}
+        {swatch(number) && <span aria-hidden="true" className={'kit-' + swatch(number) + '-line'} />}
         {pairedCells && !number && <span aria-hidden="true">{layer === 'shade' ? '● ' : '× '}</span>}{name}
         {!number && count > 0 && <small data-excluded-count={count}
           aria-label={english ? count + ' excluded connections' : count + '組を除外'}> {count}</small>}

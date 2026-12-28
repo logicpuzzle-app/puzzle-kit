@@ -44,10 +44,12 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
   }>();
   const focusTable = field ? view.mapping.problem[field] : !selected.targets.pairs ? selected.targets :
     selected.targets.pairKind === 'vertex' ? view.mapping.problem.vertexClues : view.mapping.problem.cells;
-  const focusIndex = focused && focused.field === field && focused.layer === inputs.layer && focused.grid === grid &&
+  const focusedSlot = focused && focused.field === field && focused.layer === inputs.layer && focused.grid === grid &&
     focused.topology === topology && focused.useTopology === useTopology
     ? focusTable.index[focused.target.kind].get(focused.target.id)
     : undefined;
+  const focusIndex = focusedSlot !== undefined && items.some(site => site.slot === focusedSlot)
+    ? focusedSlot : items[0]?.slot;
   const [pan, setPan] = useState(false);
   const moving = scale > 100 && (pan || preview);
   const origin = useRef<{ pointer: number; x: number; y: number } | null>(null);
@@ -62,6 +64,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
   const [x, y, w, h] = box.split(' ').map(Number);
   const art = useMemo(() => {
     const visible = showClues ? board : api.fresh(board.genre, board.h, board.w);
+    if (!showClues && board.brickLayout !== undefined) visible.brickLayout = board.brickLayout;
     const answer = solution ? readAnswer(layout, solution, partial ? 'check' : 'judge')
       : showAnswers ? view.answer : null;
     const state = showClues
@@ -84,7 +87,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
       return diagram(diagonalVertices(view, visible, state, trial), box, false, visible);
     // A barred edge or vertex is part of the puzzle. Only draw crosses
     // placed by the player, not every blocked position on the lattice.
-    if (view.spec.topology === 'vertex' || selected.targets.pairKind === 'cell') {
+    if (view.spec.topology === 'vertex' || selected.targets.pairKind === 'cell' || view.mapping.hex) {
       const marks = answer?.values ?? Object.fromEntries(layout.layers.map(({ layer }) => [layer, []]));
       return diagram(api.boardContent(visible, marks, undefined, undefined, trial), box, false, visible);
     }
@@ -202,12 +205,12 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
             onError={() => inputs.reject(true)} />
           {!preview && items.map(site => {
             const { point, slot, locked, label, radius } = site;
-            const r = radius - 2;
+            const r = site.hex ? 16 : radius - 2;
             return <rect key={JSON.stringify([field ?? selected.layer, site.target.kind, site.target.id])} data-input-slot={slot} role="button" aria-label={label}
               aria-pressed={moves.enabled ? moves.start === site : undefined}
               aria-description={moves.descriptions.get(site)}
               data-move-end={moves.descriptions.has(site) || undefined}
-              aria-disabled={locked || !drawable} tabIndex={slot === (focusIndex ?? 0) ? 0 : -1}
+              aria-disabled={locked || !drawable} tabIndex={slot === focusIndex ? 0 : -1}
               transform={site.diamond ? `rotate(-45 ${point[0]} ${point[1]})` : undefined}
               x={point[0] - r} y={point[1] - r} width={2 * r} height={2 * r} rx={site.ends ? r : 3}
               onFocus={() => setFocused({ target: site.target, field, layer: selected.layer, grid, topology, useTopology })}
@@ -215,7 +218,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
           })}
           {moves.start && <g className="kit-move-preview" pointerEvents="none">
             {moves.choices.map(site => {
-              if (view.spec.topology !== 'pairs' && !view.spec.vertexSegments)
+              if (view.spec.topology !== 'pairs' && !view.spec.vertexSegments && !view.mapping.hex)
                 return <circle key={site.slot} cx={site.point[0]} cy={site.point[1]} r="15" />;
               const value = moves.marked.get(site);
               return <g key={site.slot} transform={`translate(${site.point.join(' ')})`} data-move-value={value}>

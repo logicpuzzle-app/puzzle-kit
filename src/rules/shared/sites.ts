@@ -15,6 +15,7 @@ export interface Site {
   label: string;
   ends?: [Point, Point];
   diamond?: { x: number; y: number }[];
+  hex?: { x: number; y: number }[];
 }
 
 const mid = ([x, y]: Point, [u, v]: Point): Point => [(x + u) / 2, (y + v) / 2];
@@ -43,7 +44,11 @@ export function sites(view: InputView, field: Location | undefined, english: boo
     return api.center(board, slot, kind === 'vertex');
   };
   const options = api.genreOptions(board.genre, board);
-  return targets.items.map((target, slot) => {
+  // The pack keeps padding in its rectangular arrays. Only real cells
+  // participate in focus, gestures and hit testing. Keep their storage slots.
+  return targets.items.map((target, slot): Site | undefined => {
+    const center = mapping.hex?.centers[slot];
+    if (center === null) return;
     let ends: Site['ends'];
     let point: Point;
     let radius = 24;
@@ -61,7 +66,7 @@ export function sites(view: InputView, field: Location | undefined, english: boo
       ends = [api.center(board, target.end), api.center(board, cells.items.length + side)];
       point = mid(...ends);
       radius = 15;
-    } else point = api.center(board, slot, target.kind === 'vertex');
+    } else point = center ?? api.center(board, slot, target.kind === 'vertex');
     // Every diagonal link in Nikuzuke joins cells around an interior vertex.
     const locked = endpoints ? !active.has(target.id) : field === 'vertexClues' && board.genre === 'nikuzuke'
       ? !options.canPlace?.(board, field, slot, 'cross') : !field && layout.fixed[slot] !== null;
@@ -87,8 +92,9 @@ export function sites(view: InputView, field: Location | undefined, english: boo
     const text = previous == null ? '' : names?.get(Number(previous)) ?? String(previous);
     const clue = field && !english && text ? options.labels?.[text] ?? text : text;
     const label = [name, place, clue, locked && (english ? 'Fixed' : '固定')].filter(Boolean).join(' ');
-    return { target, slot, point, radius, ends, locked, label, diamond };
-  });
+    const hex = mapping.hex?.outline?.map(([dx, dy]) => ({ x: point[0] + dx, y: point[1] + dy }));
+    return { target, slot, point, radius, ends, locked, label, diamond, hex };
+  }).filter((site): site is Site => !!site);
 }
 
 // A pointer may produce many samples on one immutable projection. Only
@@ -112,7 +118,8 @@ export function hit(items: Site[], [x, y]: Point) {
   const { radius, ends } = items[0];
   const slot = pick('points', x, y, ends ? radius : radius * Math.SQRT2, sample(items));
   const site = slot === null ? undefined : items[slot];
-  if (site?.diamond) return inPolygon({ x, y }, site.diamond) ? site : undefined;
+  const outline = site?.diamond ?? site?.hex;
+  if (outline) return inPolygon({ x, y }, outline) ? site : undefined;
   if (!site || Math.abs(site.point[0] - x) > radius || Math.abs(site.point[1] - y) > radius) return;
   return site;
 }
@@ -120,10 +127,12 @@ export function hit(items: Site[], [x, y]: Point) {
 const keys = new Map([['ArrowUp', 'Up'], ['ArrowRight', 'Right'], ['ArrowDown', 'Down'], ['ArrowLeft', 'Left']]);
 export function neighbor(items: Site[], current: Site, key: string) {
   const direction = keys.get(key);
-  if (!direction || items[current.slot] !== current) return;
-  // In a tilted grid, moving along a screen axis would skip every other cell.
-  const points = items.map(({ target, point, diamond }) =>
-    diamond && target.position ? [target.position.col, target.position.row] : point);
-  const index = algorithm<number>({ inputCursor: { at: current.slot, direction, points } });
+  const at = items.indexOf(current);
+  if (!direction || at < 0) return;
+  // In a tilted or hexagonal grid the closest point on the same screen
+  // axis can be two rows away. Navigate the displayed row and column labels.
+  const points = items.map(({ target, point, diamond, hex }) =>
+    (diamond || hex) && target.position ? [target.position.col, target.position.row] : point);
+  const index = algorithm<number>({ inputCursor: { at, direction, points } });
   return index === null ? undefined : items[index];
 }

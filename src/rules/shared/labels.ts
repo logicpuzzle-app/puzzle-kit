@@ -27,6 +27,14 @@ const words: Record<string, string> = {
 // The same stamp may represent a wall, a tile boundary, or a required
 // contact. Keep the meaning printed by the installed editor in each view.
 const clueNames: Record<string, string> = {
+  接する黒れんがの数: 'Adjacent shaded bricks',
+  右向き: 'East →', 右下向き: 'Southeast ↘', 左下向き: 'Southwest ↙', 左向き: 'West ←', 左上向き: 'Northwest ↖', 右上向き: 'Northeast ↗',
+  '白い歯車（時計回り）': 'White gear (clockwise)', '黒い歯車（反時計回り）': 'Black gear (counterclockwise)',
+  軸の丸: 'Shaft circle', '×（矢印を置けない）': 'No arrow ×', '出発 S': 'Start S',
+  '黄・ゆるい曲がり': 'Yellow (gentle turn)', '橙・急な曲がり': 'Orange (sharp turn)',
+  '六角形（ブーバ）': 'Hexagon (Bouba)', '三角形（キキ）': 'Triangle (Kiki)', 'ひし形（どちらかの輪）': 'Diamond (either loop)',
+  木の根元: 'Tree base', 星: 'Star', '赤の飾り（曲がる）': 'Red ornament (turn)', '青の飾り（直進）': 'Blue ornament (straight)',
+  '白（3色）': 'White (all three colors)',
   格子点の曲がり回数: 'Turn count', '通過禁止の×': 'Blocked ×', '格子点の通過禁止の×': 'Blocked vertex ×',
   '辺の通過禁止の×': 'Blocked edge ×', '外枠の通過禁止の×': 'Blocked frame ×', '輪の外の×': 'Outside the loop ×',
   格子点のねぐらの候補の木: 'Roost tree', 格子点の虫: 'Bug', 猫: 'Cat',

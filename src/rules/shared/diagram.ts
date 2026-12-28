@@ -18,6 +18,8 @@ text { font: bold 16px system-ui, sans-serif; text-anchor:middle; dominant-basel
 .frame,.mesh-ring { stroke:var(--board-ink); stroke-width:2.5 }
 .trail,.user-border { stroke:var(--blue); stroke-linecap:round; stroke-width:5 }
 .rb-red { stroke:#ba2836 }
+.loop-green { stroke:#187447 }
+.rgb-label { font-size:10px; fill:#111; paint-order:stroke fill; stroke:#ffffff99; stroke-width:1.3 }
 .rb-blue { stroke:#1155aa; stroke-dasharray:9 7 }
 .given-border,.user-border { stroke-width:4; stroke-linecap:square }
 .given-border { stroke:var(--board-ink) }

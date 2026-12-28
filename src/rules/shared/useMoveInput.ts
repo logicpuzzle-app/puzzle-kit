@@ -40,7 +40,7 @@ export function useMoveInput(inputs: CommonInputs, view: InputView, items: Site[
     cancel();
     if (!valid(first) || first.site === end) return;
     const index = slot(first.site, end);
-    if (index === undefined || fixed[index] !== null || items[end.slot] !== end) return reject(true);
+    if (index === undefined || fixed[index] !== null || !items.includes(end)) return reject(true);
     const target = targets.items[index];
     const backwards = target.peer === first.site.target.id;
     const n = layout.lineMode === 'directed' && answer > 0 && backwards ? 3 - answer : answer;
@@ -90,7 +90,7 @@ export function useMoveInput(inputs: CommonInputs, view: InputView, items: Site[
       if (at === undefined || fixed[at] !== null) continue;
       choices.push(site);
       const n = values[at];
-      if ((view.spec.topology === 'pairs' || view.spec.vertexSegments) && n != null) marked.set(site, n);
+      if ((view.spec.topology === 'pairs' || view.spec.vertexSegments || view.mapping.hex) && n != null) marked.set(site, n);
       const reverse = layout.lineMode === 'directed' && targets.items[at].peer === start.site.target.id;
       const mark = n == null ? undefined : names.get(reverse && n ? 3 - n : n);
       const text = inputs.english ? 'Available endpoint' : '終点候補';
