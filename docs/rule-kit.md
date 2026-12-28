@@ -590,6 +590,19 @@ depends on the rule. Skating uses directions instead of colors. In
 Cross Border Parity Loop, enter the light and dark cells separately.
 Use **Save with rules** to reopen the clues and both parts of the answer.
 
+### Combining cell marks and borders
+
+In Patchwork, La Paz, Trizone, Gravel and Tetritory, use **Borders** to draw
+between vertices. A cross rules out a border. Erasing the cross leaves the
+edge undecided. Switch to **Cells** to mark a cell without changing its
+borders. In Tetritory, choose **Base** or **No base**. A blocked corner
+fixes both adjacent borders.
+
+In La Paz, select **Clue cells may be shaded** to allow shading on a clue.
+A shaded number is ignored. Clearing this option locks the clue cells again.
+In Gravel, the board is tilted. Arrow keys move along its logical rows and
+columns. Click inside a diamond to edit it, including near its tips.
+
 ### Opening a variant example
 
 Select a branch in the variant tree, choose its example number, then use **Open in Kit**. The player and editor share that example's board. **Check progress**, **Submit answer** and **Solve** use its extra condition even after clue edits. Switching to another example, another branch or the standard puzzle keeps the boards separate while the catalog stays open. Use **Save with rules** to keep the branch and its condition. Ordinary board files omit the variant selection.
@@ -795,8 +808,9 @@ functions used by the palette. The replay counts repeated marks, distinct
 patterns and patterns requiring multiple actions separately. Run the
 numbered check below to compare the solver requests and results with the
 native executable. See the checks for [158 input profiles](qa/rule-inputs-20261228/README.md),
-[48 additional rule mappings](qa/rule-mapping-20261228/README.md)
-and [15 rules with cell marks and lines](qa/shade-line-20261228/README.md).
+[48 additional rule mappings](qa/rule-mapping-20261228/README.md),
+[15 rules with cell marks and lines](qa/shade-line-20261228/README.md)
+and [five rules with cell marks and borders](qa/shade-border-20261228/README.md).
 
 In Curve Data, draw a connected figure using the horizontal and vertical
 segments in the figure editor. A referenced figure cannot be deleted.
