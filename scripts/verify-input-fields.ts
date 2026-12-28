@@ -23,7 +23,14 @@ export function verifyFields(store: ProgramSession['store'], view: () => InputVi
     assert.deepEqual(request(), edited);
     state.undo();
   };
-  if (view().spec.genre === 'starry-knights') {
+  if (fields.includes('brickLayout')) {
+    for (const brickLayout of [-1, 4, 1.5, '3', true]) assert(!change({ brickLayout }));
+    for (const brickLayout of [0, 1, 2, 3]) {
+      assert(change({ brickLayout }));
+      assert.equal(view().board.brickLayout, brickLayout);
+      restore();
+    }
+  } else if (view().spec.genre === 'starry-knights') {
     for (const pieceCount of [0, 145, 2.5, '2']) {
       assert(!change({ pieceCount }));
       assert.deepEqual(request(), initial);

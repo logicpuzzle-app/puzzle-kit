@@ -62,7 +62,7 @@ function actions(view: InputView, field: Location, expected: NonNullable<Mark>) 
   if (field !== 'cells' || !view.api.genreOptions(view.spec.genre, view.board).combineClue) return;
   const states = new Map(Array.from(buttons, ([v, button]) => [v, [button]]));
   // A Myopia clue can carry both groups of four directional arrows.
-  const limit = view.spec.genre === 'myopia' ? 8 : 4;
+  const limit = view.spec.genre === 'myopia' ? 8 : view.spec.genre === 'pointing-at-the-crowd' ? 6 : 4;
   for (const [prior, path] of states) {
     if (path.length >= limit) continue;
     for (const button of buttons.values()) {
