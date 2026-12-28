@@ -125,7 +125,8 @@ export function clueValue(view: InputView, choice: Choice, previous: Mark, draft
     if (fields.length !== 1 || !/^[a-zA-Z]$/.test(fields[0])) return;
     named['point-letter'] = fields[0].toUpperCase();
   }
-  if (tool === 'sum-arrow' && spec.genre === 'oddstitch' && !Object.hasOwn(directions(view), direction)) return;
+  if ((tool === 'sum-arrow' && spec.genre === 'oddstitch' || tool === 'arrow-number' && spec.genre === 'rgb-loop') &&
+      !Object.hasOwn(directions(view), direction)) return;
   if (tool === 'outside-mirror-pair') {
     if (fields.length !== 2 || !mirrorLetters.includes(fields[0]) ||
         !/^\d{0,3}$/.test(fields[1]) || Number(fields[1]) > 288 || !options.editorValue) return;
@@ -186,6 +187,7 @@ const terms: Record<string, string> = {
   丸なし: 'No circle', 偽物: 'Fake', 本物: 'Real', 星: 'Star', 星なし: 'No star',
   合流点: 'Junction', 合流点なし: 'No junction', 明のマス: 'Light cell', 暗のマス: 'Dark cell', 通らない: 'Unused',
   根元: 'Root', 根元なし: 'No root', ピースのマス: 'Piece cell',
+  ブーバの線: 'Bouba line', キキの線: 'Kiki line', 緑の線: 'Green line',
   赤の線: 'Red line', 青の線: 'Blue line', 基地: 'Base', 基地なし: 'No base',
   電球なし: 'No bulb', 赤の電球: 'Red bulb', 緑の電球: 'Green bulb', 青の電球: 'Blue bulb',
   木を倒す: 'Fell tree', 倒さない辺: 'No tree', '順方向 ↘': 'Forward ↘', '逆方向 ↖': 'Reverse ↖',
