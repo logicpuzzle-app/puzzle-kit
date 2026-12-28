@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { afterAll, it } from 'vitest';
 import { loadManifest } from './pack-input';
+import { readRuleRuntime } from '../src/rule-kit/runtime';
+import { puzzleKitHost } from '../src/rule-kit/host';
+import { attachRuntime, filters } from '../src/rules/database';
+import { coverageOf } from '../src/rules/ruleCoverage';
 import signatures from '../src/rule-kit/shared/profiles.json' with { type: 'json' };
 import { replayClues } from './verify-input-entries';
 import { createProgramSession } from '../src/rule-kit/session';
@@ -10,10 +14,47 @@ import { hit, sites } from '../src/rules/shared/sites';
 import { diagram } from '../src/rules/shared/diagram';
 import { programRequest } from '../src/rule-kit/programCheck';
 
-const { dir, runtime } = loadManifest('engine');
+const { dir, data, runtime } = loadManifest('engine');
 const programs = runtime.programs.filter(program => program.board?.shared);
 assert.deepEqual(new Set(programs.map(program => program.doc.id)), new Set(signatures.map(p => p.genre)));
 let clues = 0, answers = 0, marks = 0, patterns = 0, combined = 0;
+
+// Use identical installed records in both menus. A deployment can serve
+// the new manifest before the optional module is available in the cache.
+it('limits new boards to workspaces missing only input tools and preserves every fallback', () => {
+  const rows = (pack: typeof runtime) => attachRuntime({ source: 'engine', rows: [] }, pack).rows;
+  const before = rows(readRuleRuntime(data, puzzleKitHost, 'engine'));
+  const after = new Map(rows(runtime).map(row => [row.key, row]));
+  assert.equal(after.size, before.length);
+  let installed = 0, original = 0, improved = 0;
+  const changed = new Set<string>();
+  for (const row of before) {
+    const current = after.get(row.key);
+    assert(current && row.program && current.program, row.key);
+    assert.deepEqual(current.program.constraints, row.program.constraints);
+    assert.deepEqual(current.program.examples, row.program.examples);
+    const was = filters.builtin(row), now = filters.builtin(current);
+    const old = coverageOf(row).map(item => item.kind);
+    const gaps = coverageOf(current).map(item => item.kind);
+    original += Number(was);
+    installed += Number(now);
+    assert(!was || now, row.key);
+    if (current.board?.shared) {
+      assert(!was && now, row.key);
+      assert.deepEqual(old, ['inputs'], row.key);
+      assert.deepEqual(gaps, [], row.key);
+      changed.add(current.board.shared.genre);
+    } else {
+      assert.equal(was, now, row.key);
+      assert.deepEqual(gaps.filter(k => k !== 'inputs'), old.filter(k => k !== 'inputs'), row.key);
+      assert(!gaps.includes('inputs') || old.includes('inputs'), row.key);
+      if (old.includes('inputs') && !gaps.includes('inputs')) improved++;
+    }
+  }
+  assert.deepEqual(changed, new Set(signatures.map(p => p.genre)));
+  assert.equal(installed - original, changed.size);
+  console.log('Engine workspaces', { total: before.length, original, installed, improved });
+});
 
 function drawing(src: string, box?: string) {
   const root = new DOMParser().parseFromString(decodeURIComponent(diagram(src, box).split(',')[1]), 'image/svg+xml');
