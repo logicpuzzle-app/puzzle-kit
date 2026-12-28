@@ -44,13 +44,17 @@ export function stroke(target: Target, layer: 'problem' | 'answer'): LineElement
     layer, color: layer === 'problem' ? '#222222' : '#1155aa' };
 }
 
+export function sideCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 6;
+}
+
 export function problemMark(target: Target, field: Location, value: ClueMark['value']): LineElement | SymbolElement {
   if (target.side) {
     requireInput(target.kind === 'cell' && typeof target.peer === 'string' &&
-      (field === 'borders' && value === 1 || field === 'edgeClues' && value === 'dozen'));
+      (field === 'borders' && value === 1 || field === 'edgeClues' && (value === 'dozen' || sideCount(value))));
     const wall = field === 'borders';
     return { id: generateId('l'), from: target.id, to: target.peer, fromType: 'cell', toType: 'cell',
-      lineTarget: 'cell', ruleSide: wall ? 'region' : 'dozen', style: 'solid', thickness: 'normal',
+      lineTarget: 'cell', ruleSide: wall ? 'region' : sideCount(value) ? value : 'dozen', style: 'solid', thickness: 'normal',
       layer: 'problem', color: wall ? '#222222' : '#aaa69c' };
   }
   return field === 'borders' ? stroke(target, 'problem') : clue(target, field, value);
@@ -60,7 +64,7 @@ function readSide(mapping: InputTargets, line: LineElement) {
   const { from, to, ruleSide } = line;
   requireInput(typeof from === 'string' && typeof to === 'string' && line.fromType === 'cell' &&
     line.toType === 'cell' && line.lineTarget === 'cell' && line.edgeId === undefined &&
-    (ruleSide === 'region' || ruleSide === 'dozen') && line.ruleColor === undefined &&
+    (ruleSide === 'region' || ruleSide === 'dozen' || sideCount(ruleSide)) && line.ruleColor === undefined &&
     line.boundaryClue === undefined && line.ruleExcluded === undefined && !line.isFree &&
     line.style === 'solid' && !line.directed && !line.arrowDirection);
   const field = ruleSide === 'region' ? 'borders' : 'edgeClues';
@@ -177,7 +181,7 @@ export function readProblem(mapping: InputTargets, spec: InputProfile, api: Inpu
   }
   const refs = Object.fromEntries(locations.map(k => [k, new Map()])) as Record<Location, Map<number, SymbolElement | LineElement>>;
   for (const [key, symbol] of Object.entries(problem.symbols)) {
-    requireInput(symbol.id === key && symbol.layer === 'problem' && symbol.symbolType === 'rule-clue' && symbol.ruleClue);
+    requireInput(symbol.ruleChord === undefined && symbol.id === key && symbol.layer === 'problem' && symbol.symbolType === 'rule-clue' && symbol.ruleClue);
     const { field, value } = symbol.ruleClue;
     requireInput(typeof field === 'string' && Object.hasOwn(refs, field) && (field as string) !== 'borders' &&
       Object.keys(symbol.ruleClue).length === 2 && (typeof value === 'string' || typeof value === 'number'));
@@ -195,8 +199,11 @@ export function readProblem(mapping: InputTargets, spec: InputProfile, api: Inpu
       requireInput(data.borders && data.borders[slot] === 0);
       data.borders[slot] = 1;
     } else {
-      requireInput(spec.genre === 'honey-dozen' && data.edgeClues && data.edgeClues[slot] === null);
-      data.edgeClues[slot] = 'dozen';
+      requireInput(data.edgeClues && data.edgeClues[slot] === null);
+      const value = line.ruleSide;
+      requireInput((spec.genre === 'honey-dozen' && value === 'dozen') ||
+        (spec.genre === 'turtle-shell-loop' && sideCount(value)));
+      data.edgeClues[slot] = value;
     }
     refs[field].set(slot, line);
   }

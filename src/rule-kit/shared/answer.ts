@@ -13,7 +13,7 @@ import { pointBoard } from './pointDomain';
 import { isMovePattern } from './moves';
 import { moveEntry, readMove } from './moveEntries';
 import { branches, lineSlot, requireInput, stroke } from './marks';
-import type { InputTargets, Target } from './targets';
+import { targetSlot, type InputTargets, type Target } from './targets';
 
 export type Entry = LineElement | NumberElement | SurfaceElement | SymbolElement;
 type Value = number | null;
@@ -35,10 +35,10 @@ export function checkedLayers(spec: InputProfile, api: InputModule, board: Board
       codes && !spec.topology ? [0, ...codes] : codes;
     const accepts = (n: number) => Number.isInteger(n) && n >= 0 && n <= max && (!allowed || allowed.includes(n));
     const categorical = layer === 'value' || (layer === 'shade' && max > 1);
-    const kind = table.pairKind ?? (layer === 'vertexMark' ? 'vertex' :
+    const kind = table.parts ? 'cell' : table.pairKind ?? (layer === 'vertexMark' ? 'vertex' :
       layer === 'line' || layer === 'border' || layer === 'vertexLine' ? 'edge' : 'cell');
     const lineMode = layer === 'line' || layer === 'vertexLine' ? spec.lineMode : undefined;
-    const fields: (keyof PuzzleElements)[] = table.pairs ? ['lines'] : categorical ? ['numbers'] : layer === 'shade' ? ['surfaces'] :
+    const fields: (keyof PuzzleElements)[] = table.parts ? ['symbols'] : table.pairs ? ['lines'] : categorical ? ['numbers'] : layer === 'shade' ? ['surfaces'] :
       layer === 'vertexMark' ? ['symbols'] : ['symbols', 'lines'];
     return { layer, kind, fields, fixed, max, allowed, choices, accepts, categorical, lineMode, sharedEdges, targets: table };
   });
@@ -71,6 +71,10 @@ export function checkedLayers(spec: InputProfile, api: InputModule, board: Board
 
 export function answerEntry({ layer, categorical, lineMode, sharedEdges }: CheckedLayer, target: Target, value: number): Entry {
   const color = '#1155aa', cellId = target.id;
+  if (layer === 'vertexLine' && typeof target.part === 'string') {
+    return { id: generateId('y'), cellId, layer: 'answer', pointType: 'cell', ruleChord: target.part,
+      symbolType: value ? 'rule-chord' : 'cross', size: 'medium', rotation: 0, color };
+  }
   if (target.peer !== undefined) return moveEntry(target, value, lineMode);
   if (categorical) return { id: generateId('n'), layer: 'answer', cellId,
     position: 'center', value: String(value), size: 'large', color };
@@ -111,7 +115,15 @@ function readLayer(layout: CheckedLayer, answer: PuzzleElements) {
     values[slot] = value;
     entries.set(slot, entry);
   }
-  if (layout.targets.pairs) {
+  if (layout.targets.parts) {
+    for (const [key, mark] of Object.entries(answer.symbols)) {
+      requireInput(mark.pointType === 'cell' && mark.rotation === 0 && typeof mark.ruleChord === 'string' &&
+        mark.ruleClue === undefined && mark.objectKey === undefined &&
+        (mark.symbolType === 'rule-chord' || mark.symbolType === 'cross'));
+      const slot = targetSlot(layout.targets, { kind: 'cell', id: mark.cellId, part: mark.ruleChord });
+      put(slot, key, mark, mark.symbolType === 'rule-chord' ? 1 : 0);
+    }
+  } else if (layout.targets.pairs) {
     for (const [key, line] of Object.entries(answer.lines)) {
       const { slot, value } = readMove(layout.targets, line, layout.lineMode);
       put(slot, key, line, value);
@@ -129,7 +141,7 @@ function readLayer(layout: CheckedLayer, answer: PuzzleElements) {
     }
   } else if (layer === 'vertexMark') {
     for (const [key, mark] of Object.entries(answer.symbols)) {
-      requireInput(mark.pointType === 'vertex' && mark.rotation === 0 && !mark.ruleClue &&
+      requireInput(mark.ruleChord === undefined && mark.pointType === 'vertex' && mark.rotation === 0 && !mark.ruleClue &&
         mark.objectKey === undefined && !mark.directions && !mark.directionAngles &&
         (mark.symbolType === 'rule-vertex' || mark.symbolType === 'cross'));
       put(index.vertex.get(mark.cellId), key, mark, mark.symbolType === 'cross' ? 0 : 1);
@@ -148,6 +160,7 @@ function readLayer(layout: CheckedLayer, answer: PuzzleElements) {
       put(at, key, line, code);
     }
     for (const [key, mark] of Object.entries(answer.symbols)) {
+      requireInput(mark.ruleChord === undefined);
       // A cross lacks endpoints. On a board with both kinds of edge
       // answer it must explicitly identify the mark it rules out.
       if (layout.sharedEdges) {

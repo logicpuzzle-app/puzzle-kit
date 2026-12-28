@@ -144,11 +144,12 @@ const profiles = new Map<string, InputProfile>(signatures.map(({ layer, layers, 
     throw Error('Unsupported shared answer layers');
   const { lineMode, topology } = spec;
   if (hexInput(topology)) {
+    const turtle = spec.genre === 'turtle-shell-loop';
     const shade = ['tawamurenga', 'pointing-at-the-crowd', 'slicy'].includes(spec.genre);
     const mode = spec.genre === 'rgb-loop' ? 'rgb' : spec.genre === 'bouba-kiki-loop' ? 'bouba' : undefined;
     if (spec.rim || spec.corners || spec.diamond || lineMode !== mode ||
         (topology === 'hex-staggered') !== (spec.genre === 'tawamurenga') ||
-        names.join(',') !== (mode === 'rgb' ? 'shade,line' : shade ? 'shade' : spec.genre === 'honey-dozen' ? 'value' : 'line'))
+        names.join(',') !== (turtle ? 'vertexLine' : mode === 'rgb' ? 'shade,line' : shade ? 'shade' : spec.genre === 'honey-dozen' ? 'value' : 'line'))
       throw Error('Unsupported hexagonal layers');
   }
   if (spec.vertexSegments && (topology !== 'vertex' || names.join(',') !== 'vertexLine' || lineMode || spec.diamond))
@@ -160,7 +161,7 @@ const profiles = new Map<string, InputProfile>(signatures.map(({ layer, layers, 
   if (isMovePattern(topology) && (names.length !== 1 || names[0] !== (topology === 'octovertex' ? 'vertexLine' : 'line') ||
       spec.rim || spec.corners || spec.diamond || (topology === 'octovertex' && lineMode)))
     throw Error('Unsupported move layers');
-  if (vertex !== (topology === 'vertex' || topology === 'octovertex') || vertex && (names.length !== 1 || spec.rim || spec.corners) ||
+  if (vertex !== (topology === 'vertex' || topology === 'octovertex' || spec.genre === 'turtle-shell-loop') || vertex && (names.length !== 1 || spec.rim || spec.corners) ||
       topology !== undefined && !hexInput(topology) && !isMovePattern(topology) && topology !== 'pairs' && topology !== 'vertex' && topology !== 'square-diagonal' && topology !== 'square-with-diagonal-links')
     throw Error('Unsupported shared input topology');
   if (lineMode !== undefined && lineMode !== 'branches' && !(hexInput(topology) && (lineMode === 'rgb' || lineMode === 'bouba')) && lineMode !== 'color' && lineMode !== 'directed')
@@ -277,6 +278,9 @@ export function acceptedBoard(api: InputModule, spec: InputProfile, raw: unknown
       (spec.genre === 'kin-kon-kan' && typeof options.editorValue !== 'function') ||
       !api.validPuzzle(board, descriptor))
     throw Error('Invalid board for installed inputs');
+  if (spec.genre === 'turtle-shell-loop' && board.edgeClues?.some(n =>
+    n !== null && (typeof n !== 'number' || !Number.isInteger(n) || n < 0 || n > 6)))
+    throw Error('Invalid count on a hexagon side');
   // Vertex runs, arbitrary endpoints and custom meshes use a different
   // projection. Equal layer lengths alone do not establish compatibility.
   if (spec.topology === 'octovertex' && (options.lineJunctions !== true ||
@@ -302,6 +306,7 @@ export function acceptedBoard(api: InputModule, spec: InputProfile, raw: unknown
 // Require the installed drawing and codes to agree with the profile.
 function compatiblePalette(spec: InputProfile, layer: AnswerLayer, options: Vocabulary, choices?: Palette) {
   if (hexInput(spec.topology)) {
+    if (layer === 'vertexLine') return spec.genre === 'turtle-shell-loop' && !choices;
     if (layer === 'value') return spec.genre === 'honey-dozen' && !choices;
     if (layer === 'shade') return !choices;
     if (layer !== 'line' || !!spec.lineMode !== (typeof options.lineClass === 'function')) return false;
@@ -372,7 +377,7 @@ export function initialLayers(api: InputModule, spec: InputProfile, board: Board
   const strict = spec.layers.length > 1 || !!spec.topology;
   if (Object.keys(initial).length !== spec.layers.length) throw Error('Unexpected answer layers');
   return spec.layers.map(layer => {
-    const expected = strokes?.fixed ?? (layer === 'value' ? hex?.value :
+    const expected = strokes?.fixed ?? (layer === 'vertexLine' ? hex?.vertexLine : layer === 'value' ? hex?.value :
       layer === 'line' ? hex?.line ?? points?.line : hex?.shade ?? points?.shade);
     const count = expected ? expected.length : isMovePattern(spec.topology) ? moves(spec.topology, h, w).length :
       layer === 'vertexMark' ? (h + 1) * (w + 1) :

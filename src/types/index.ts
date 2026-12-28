@@ -353,7 +353,7 @@ export interface LineElement {
   /** A player excluded the connection between two points without a grid edge. */
   ruleExcluded?: true;
   /** A problem mark on the shared side of two hexagonal cells. */
-  ruleSide?: 'region' | 'dozen';
+  ruleSide?: 'region' | 'dozen' | number;
 
   // For freehand lines (not snapped to grid)
   isFree?: boolean;
@@ -403,6 +403,8 @@ export type SymbolSize = 'largest' | 'large' | 'medium' | 'small' | number;
 export interface SymbolElement {
   /** A typed value from a locally installed input vocabulary. */
   ruleClue?: import('../rule-kit/shared/profile.js').ClueMark;
+  /** The named pair of corners of the referenced cell, in the hexagonal input profile. */
+  ruleChord?: string;
   id: string;
   /** Scoped placement reference; legacy untyped targets must resolve uniquely. */
   cellId: string;

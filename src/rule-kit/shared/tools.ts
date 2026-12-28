@@ -1,3 +1,4 @@
+import { algorithm } from '../../algorithms/runtime.js';
 import type { InputView } from './actions';
 import { locationOf, type BoardWithGenre, type Mark } from './profile';
 export { locationOf } from './profile';
@@ -152,6 +153,11 @@ export function clueValue(view: InputView, choice: Choice, previous: Mark, draft
   if (raw == null || typeof raw === 'number' && !Number.isSafeInteger(raw)) return;
   // An endpoint can move a second mark. Previewing a value must never
   // mutate the source board. Only a gesture-local draft receives edits.
+  if (spec.genre === 'turtle-shell-loop' && locationOf(tool) === 'cells') {
+    const next = algorithm<{ clue: string | null }>({ inputHexToggle: [previous, raw] });
+    if (!next || next.clue !== options.combineClue?.(previous, raw, structuredClone(board))) return;
+    return next.clue;
+  }
   const merged = locationOf(tool) === 'cells' && options.combineClue
     ? options.combineClue(previous, raw, draft && draft !== view.board ? draft : structuredClone(board)) : raw;
   return merged === previous ? null : merged;

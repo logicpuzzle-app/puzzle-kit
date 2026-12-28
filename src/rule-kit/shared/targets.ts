@@ -6,7 +6,7 @@ import { litsReferenceMode, type LitsContext } from '../../constraints/helpers/l
 import { vertexRows } from '../../constraints/helpers/vertexRows';
 import { createEmptyElements } from '../../store/slices/elements/state';
 import { lineLayout, type LineSlot } from '../lineSlots';
-import { hexInput, hexSides, type HexLayout, type HexSide } from './hexLayout.js';
+import { hexInput, hexSides, type HexLayout, type HexSide, type HexMesh } from './hexLayout.js';
 import type { SegmentDomain } from './vertexSegments.js';
 import type { PointDomain } from './pointDomain.js';
 import type { InputProfile, Location } from './profile';
@@ -22,6 +22,8 @@ export type Target = {
   peer?: string;
   /** A shared side in the drawn hexagon grid, distinct from its center-to-center link. */
   side?: HexSide['ends'];
+  /** A named mark or a local corner within the referenced cell. */
+  part?: string | number;
   /** Logical coordinates in this board's active cell or vertex matrix. */
   position?: { row: number; col: number };
   placement?: LineSlot['placement'];
@@ -35,10 +37,19 @@ function endpoints(kind: 'vertex' | 'cell', nodes: TargetTable, pairs: [number, 
   })), kind);
 }
 
-function targets(items: Target[], pairKind?: 'cell' | 'vertex') {
+function targets(items: Target[], pairKind?: 'cell' | 'vertex', subcells = false) {
+  const parts = subcells ? new Map<string, Map<string | number, number>>() : undefined;
   const pairs = pairKind ? new PairMap<number>() : undefined;
   const index = { cell: new Map<string, number>(), edge: new Map<string, number>(), vertex: new Map<string, number>() };
-  items.forEach(({ kind, id, peer }, i) => {
+  items.forEach(({ kind, id, peer, part }, i) => {
+    if (parts) {
+      const row = parts.get(id) ?? new Map<string | number, number>();
+      if (kind !== 'cell' || typeof id !== 'string' || part === undefined || row.has(part) || peer !== undefined)
+        throw Error('Ambiguous cell component');
+      row.set(part, i);
+      parts.set(id, row);
+      return;
+    }
     if (pairs) {
       if (kind !== pairKind || typeof id !== 'string' || typeof peer !== 'string' || id === peer || pairs.has(pair(id, peer)))
         throw Error('Ambiguous move endpoints');
@@ -48,7 +59,7 @@ function targets(items: Target[], pairKind?: 'cell' | 'vertex') {
     if (typeof id !== 'string' || index[kind].has(id)) throw Error('Ambiguous input target');
     index[kind].set(id, i);
   });
-  return { items, index, pairs, pairKind };
+  return { items, index, pairs, pairKind, parts };
 }
 
 function gridTargets(kind: 'cell' | 'vertex', rows: string[][]) {
@@ -107,7 +118,7 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
   // Keep writable pins and strokes distinct from the clue and room
   // targets, even where the point or physical edge is the same.
   const pins = spec.layers.includes('vertexMark') ? gridTargets('vertex', points) : undefined;
-  const paths = !spec.layers.includes('vertexLine') || spec.vertexSegments ? undefined : isMovePattern(pattern)
+  const paths = !spec.layers.includes('vertexLine') || spec.vertexSegments || hexInput(pattern) ? undefined : isMovePattern(pattern)
     ? links('vertex', vertexClues) : targets(segments('vertexLine'));
   // Shape Grid supplies every frame segment as a given. Translate the
   // already checked Rust frame through this board's current vertex IDs.
@@ -131,20 +142,56 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
 export type TargetTable = ReturnType<typeof targets>;
 
 export function targetSlot(table: TargetTable, target: Target) {
+  if (table.parts || target.part !== undefined) return target.kind === 'cell' && target.peer === undefined &&
+    target.part !== undefined ? table.parts?.get(target.id)?.get(target.part) : undefined;
   return table.pairs
     ? target.kind !== table.pairKind || target.peer === undefined ? undefined : table.pairs.get(pair(target.id, target.peer))
     : target.peer === undefined ? table.index[target.kind].get(target.id) : undefined;
 }
-export type InputTargets = ReturnType<typeof inputTargets> & { domain?: PointDomain; segments?: SegmentDomain; hex?: HexLayout };
+export type InputTargets = ReturnType<typeof inputTargets> & { domain?: PointDomain; segments?: SegmentDomain; hex?: HexLayout;
+  mesh?: { nodes: TargetTable; links: Map<number, Map<number, number>>; points: HexMesh['points'] } };
 
 export function bindSegments(mapping: InputTargets, segments: SegmentDomain): InputTargets {
   const strokes = endpoints('vertex', mapping.problem.vertexClues, segments.pairs);
   return { ...mapping, segments, answer: layer => layer === 'vertexLine' ? strokes : mapping.answer(layer) };
 }
 
+/** Hexagon corners are drawing sites, not vertices of the storage grid.
+ * Each site refers to a real incident cell and a local corner. An answer
+ * refers to its own cell and the two corners named by the diagonal tool. */
+function bindMesh(mapping: InputTargets, hex: HexLayout, mesh: HexMesh): InputTargets {
+  const cells = mapping.problem.cells.items;
+  const points: (Target | undefined)[] = Array(mesh.points.length).fill(undefined);
+  const links = new Map<number, Map<number, number>>();
+  function connect(from: number, to: number, slot: number) {
+    const row = links.get(from) ?? new Map<number, number>();
+    if (row.has(to) || from === to) throw Error('Ambiguous hexagon diagonal');
+    row.set(to, slot);
+    links.set(from, row);
+  }
+  const strokes = targets(mesh.segments.map(({ owner, tool, vertices, corners }, slot): Target => {
+    const cell = cells[owner];
+    if (!cell?.position || !hex.centers[owner]) throw Error('Unknown diagonal owner');
+    vertices.forEach((vertex, i) => {
+      if (!mesh.points[vertex]) throw Error('Unknown hexagon corner');
+      points[vertex] ??= { ...cell, part: corners[i] };
+    });
+    connect(vertices[0], vertices[1], slot);
+    connect(vertices[1], vertices[0], slot);
+    return { ...cell, part: tool };
+  }), undefined, true);
+  const nodes = targets(points.map(site => {
+    if (!site) throw Error('Unresolved hexagon corner');
+    return site;
+  }), undefined, true);
+  return { ...mapping, hex, mesh: { nodes, links, points: mesh.points },
+    answer: layer => layer === 'vertexLine' ? strokes : mapping.answer(layer) };
+}
+
 /** Hexagonal sides have no one-to-one correspondence with the storage grid's edges.
  * Bind each connection to both actual cell IDs, as for a long move. */
 export function bindHex(mapping: InputTargets, hex: HexLayout): InputTargets {
+  if (hex.mesh) return bindMesh(mapping, hex, hex.mesh);
   if (!hex.line) return { ...mapping, hex };
   const line = endpoints('cell', mapping.problem.cells, hex.pairs);
   return { ...mapping, hex, answer: layer => layer === 'line' ? line : mapping.answer(layer) };
