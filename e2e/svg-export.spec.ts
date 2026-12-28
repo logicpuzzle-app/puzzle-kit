@@ -146,7 +146,7 @@ test('digit width and outline can be overridden, saved, and reset', async ({ pag
   );
 });
 
-test('one button changes the arrow preview, saved drawing and layout', async ({ page }) => {
+test('standalone arrows default to short and restore older saved styles', async ({ page }) => {
   const source = [
     'square,2,2,38,0,1,1', '[0,0,0,0]', '{}',
     JSON.stringify({ number: { 14: ['↘', 1, '1'] } }), '', '[14,1,5,1]',
@@ -160,16 +160,20 @@ test('one button changes the arrow preview, saved drawing and layout', async ({ 
   const shaft = page.locator('#problem-arrow-arrows-arrow0 path').first();
   const initial = await shaft.getAttribute('d');
   await expect(page.locator('#problem-grid path').first()).toHaveAttribute('stroke-linecap', 'round');
-  await button('細く短い矢印に切り替え').click();
-  await expect(shaft).not.toHaveAttribute('d', initial!);
+  await expect(page.getByRole('button', { name: /矢印に切り替え/ })).toHaveCount(0);
   await expect(shaft).toHaveAttribute('stroke-linecap', 'round');
   const [svg] = await Promise.all([page.waitForEvent('download'), button('SVG').click()]);
   expect(readFileSync(await svg.path(), 'utf8')).toContain(await shaft.getAttribute('d'));
   const [layout] = await Promise.all([page.waitForEvent('download'), button('設定を保存').click()]);
-  await button('太く長い矢印に切り替え').click();
-  await expect(shaft).toHaveAttribute('d', initial!);
-  await page.getByLabel('設定JSON').setInputFiles(await layout.path());
-  await expect(shaft).toHaveAttribute('stroke-linecap', 'round');
+  const saved = JSON.parse(readFileSync(await layout.path(), 'utf8'));
+  expect(saved.settings.arrowStyle).toBe('short');
+  saved.settings.arrowStyle = 'long';
+  await page.getByLabel('設定JSON').setInputFiles({
+    name: 'previous.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(saved)),
+  });
+  await expect(shaft).not.toHaveAttribute('d', initial!);
   await button('初期化').click();
   await expect(shaft).toHaveAttribute('d', initial!);
 });

@@ -473,13 +473,13 @@ describe('Penpa+ print geometry', () => {
     expect(problem.items.filter((i) => i.role === 'frame').at(-1)).toMatchObject({ join: 'miter' });
   });
 
-  it('switches standalone and numbered arrows together while preserving direction and text', () => {
+  it('defaults all arrows to short and respects saved styles without changing direction or text', () => {
     const glyph = importBoard(url({ number: { 14: ['↘', 1, '1'] } }));
     const symbol = importBoard(url({ symbol: { 14: [6, 'arrow_S', 1] } }));
     const style = suggestedSettings(glyph);
-    expect(style.arrowStyle).toBe('long');
+    expect(style.arrowStyle).toBe('short');
     const solution = importBoard(url({}, { number: { 14: ['↘', 1, '1'] } }));
-    expect(suggestedSettings(solution)).toMatchObject({ preset: 'symbol', arrowStyle: 'long', cell: 8 });
+    expect(suggestedSettings(solution)).toMatchObject({ preset: 'symbol', arrowStyle: 'short', cell: 8 });
     expect(draw(glyph, style, false)).toEqual(draw(symbol, style, false));
     const mixed = importBoard(url({ number: { 14: ['↘', 1, '1'], 15: ['2_0', 1, '2'] } }));
     expect(suggestedSettings(mixed).arrowStyle).toBe('short');
