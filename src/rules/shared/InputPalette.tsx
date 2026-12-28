@@ -1,7 +1,7 @@
 import { Eraser } from 'lucide-react';
 import { useMemo } from 'react';
 import type { InputView } from '../../rule-kit/shared/actions';
-import { answerChoices, chooseClue, clueTools, directions, locationOf, numberRange, valueLabels } from '../../rule-kit/shared/tools';
+import { answerChoices, chooseClue, clueTools, directions, lixTypes, locationOf, numberRange, valueLabels } from '../../rule-kit/shared/tools';
 import { useInputs, type CommonInputs } from './context';
 import { diagram } from './diagram';
 import { toolName } from './labels';
@@ -20,7 +20,7 @@ function Clues({ inputs, view }: Props) {
   const numeric = api.numberInput(tool);
   const range = numberRange(view, tool);
   const series = numeric?.format === 'series' || tool === 'lengths';
-  const arrow = numeric?.format === 'direction' || tool === 'arrow-unknown';
+  const arrow = numeric?.format === 'direction' || tool === 'arrow-unknown' || tool === 'lix-clue';
   const colors = ['wall', 'inside', 'outer-wall'];
   const labels = valueLabels(view, tool, en);
   const field = locationOf(tool);
@@ -54,16 +54,20 @@ function Clues({ inputs, view }: Props) {
       </select>
     </label>}
     {labels.map((label, i) => <label key={i}>{label}
-      <input className="input-office" type={range ? 'number' : 'text'}
-        min={range?.[0]} max={range?.[1]} value={values[i]} aria-label={label} maxLength={series ? 120 : 6}
-        placeholder={series && !numeric?.slots ? '1, 2' : '?'}
-        inputMode={range || tool === 'fraction' || tool === 'compass' || tool.startsWith('uto-') ? 'numeric' : 'text'}
-        style={{ width: (series && !numeric?.slots ? 128 : range ? 76 : 48) }}
-        onFocus={e => e.currentTarget.select()} onChange={e => {
-          const copy = values.slice();
-          copy[i] = e.target.value;
-          setChoice({ ...choice, values: copy });
-        }} />
+      {tool === 'lix-clue'
+        ? <select className="input-office" value={values[i]} onChange={e => setChoice({ ...choice, values: [e.target.value] })}>
+          {lixTypes.map(type => <option key={type} value={type}>{type}</option>)}
+        </select>
+        : <input className="input-office" type={range ? 'number' : 'text'}
+          min={range?.[0]} max={range?.[1]} value={values[i]} aria-label={label} maxLength={series ? 120 : 6}
+          placeholder={series && !numeric?.slots ? '1, 2' : '?'}
+          inputMode={range || tool === 'fraction' || tool === 'compass' || tool.startsWith('uto-') ? 'numeric' : 'text'}
+          style={{ width: (series && !numeric?.slots ? 128 : range ? 76 : 48) }}
+          onFocus={e => e.currentTarget.select()} onChange={e => {
+            const copy = values.slice();
+            copy[i] = e.target.value;
+            setChoice({ ...choice, values: copy });
+          }} />}
     </label>)}
     {range && <small>{range.join('–')}</small>}
     {series && !numeric?.slots && <small>{en ? 'Comma-separated' : 'カンマ区切り'} {numeric?.symbols?.join(' ')}</small>}
