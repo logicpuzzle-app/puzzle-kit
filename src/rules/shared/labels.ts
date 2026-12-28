@@ -1,6 +1,6 @@
 import { sampleData, type BoardWithGenre, type InputModule } from '../../rule-kit/shared/profile';
 import type { InstalledProgram } from '../../rule-kit/runtime';
-import { answerEnglish } from '../../rule-kit/shared/tools';
+import { answerEnglish, locationOf } from '../../rule-kit/shared/tools';
 
 const fruits: Record<string, string> = {
   apple: 'りんご', banana: 'バナナ', blackberry: 'ブラックベリー', cherry: 'さくらんぼ',
@@ -106,17 +106,16 @@ function englishName(key: string) {
 function vertexLabel(id: string, key: string, en: boolean) {
   if (id === 'subwhirl' && key === 'vertex-question') return en ? 'Unknown turns' : '格子点の曲がり回数（？）';
   if (id !== 'barbed-wire') return;
-  const parts = key.split('-');
-  const prefix = parts.length === 1 ? 'cell' : parts[0];
+  const field = locationOf(key);
   const place: Record<string, string> = en
-    ? { cell: 'Cell', vertex: 'Vertex', edge: 'Edge', outside: 'Frame' }
-    : { cell: 'マスの', vertex: '格子点の', edge: '辺の', outside: '外枠の' };
+    ? { cells: 'Cell', vertexClues: 'Vertex', edgeClues: 'Edge', outside: 'Frame' }
+    : { cells: 'マスの', vertexClues: '格子点の', edgeClues: '辺の', outside: '外枠の' };
   const mark: Record<string, string> = en
     ? { number: 'area', letter: 'letter', question: '?', white: 'white circle', black: 'black circle', cross: 'blocked ×' }
     : { number: '面積', letter: '文字', question: '？', white: '白丸', black: '黒丸', cross: '通過禁止の×' };
-  const name = parts.at(-1)!;
-  if (Object.hasOwn(place, prefix) && Object.hasOwn(mark, name))
-    return place[prefix] + (en ? ' ' : '') + mark[name];
+  const name = key.replace(/^(vertex|edge|outside)-/, '');
+  if (Object.hasOwn(place, field) && Object.hasOwn(mark, name))
+    return place[field] + (en ? ' ' : '') + mark[name];
 }
 
 export function toolName(api: InputModule, board: BoardWithGenre, key: string, en: boolean) {
