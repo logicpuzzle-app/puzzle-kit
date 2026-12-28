@@ -192,6 +192,30 @@ export function compareModules(embedded, rebuilt) {
     count++;
     return expected;
   }
+  for (const [genre, cells, ends] of [
+    ['dot-square', ['dot', null, 'dot', 'dot'], [0, 2, 3]],
+    ['dot-triangle', [null, null, null, null], []],
+    ['tricky-tour', ['dot', 'dot', 'dot', null], [0, 1, 2]],
+    ['try-angles', [null, 'dot', null, null], [1]],
+    ['non-crossing', [8, null, 'dot', 1], [0, 2, 3]],
+    ['house', ['house', null, 'house', null], [0, 2]],
+    ['zukei', ['dot', 'dot', 'dot', 'dot'], [0, 1, 2, 3]],
+    ['zig-zag', ['finish', 'start', 'dot', null], [0, 1, 2]],
+    ['tectonic-squares', ['unused', null, 'dot', null], [0, 1, 2, 3]],
+    ['dream-sequence', [3, null, 'dot', 'dot'], [0, 2, 3]],
+  ]) {
+    const board = { genre, cells, h: 2, w: 2 };
+    const d = check({ inputPointPairs: board });
+    assert.deepEqual(d.ends, ends);
+    assert.deepEqual(d.pairs, ends.flatMap((a, i) => ends.slice(i + 1).map(b => [a, b])));
+    const layer = fixed => ({ phase: 'check', values: fixed.map(() => null), fixed, max: 1 });
+    const entry = { board, line: layer(d.line), shade: d.shade && layer(d.shade) };
+    const { line, shade } = check({ inputPointLayers: entry });
+    assert.deepEqual(line, d.line);
+    assert.deepEqual(shade, d.shade);
+    check({ inputPointLayers: { ...entry, line: { ...entry.line, values: [...line, null] } } }, false);
+    check({ inputPointPairs: { ...board, w: 3 } }, false);
+  }
   for (const [pattern, length] of [['octo', 55], ['knight', 34], ['jumprope', 56], ['twothree', 25], ['octovertex', 89]]) {
     const layout = { pattern, w: 5, h: 4 };
     const pairs = check({ inputMoves: layout });
