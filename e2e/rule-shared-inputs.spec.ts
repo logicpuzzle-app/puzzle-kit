@@ -1388,6 +1388,7 @@ for (const [name, key, row, col] of cellMoves) {
         expect(first.ruleColor).toBe('red');
         expect(both.some(l => l.ruleColor === 'green')).toBe(true);
         expect(await content()).toContain('trail loop-green');
+        expect(await content()).toContain('.loop-green { stroke:#187447; stroke-dasharray:9 7 }');
       }
     } else {
       await pick(start);
