@@ -43,8 +43,9 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
   const [focused, setFocused] = useState<{
     target: Site['target']; grid: typeof grid; topology: typeof topology; useTopology: boolean; field: typeof field; layer: typeof inputs.layer;
   }>();
-  const focusTable = field ? view.mapping.problem[field] : !selected.targets.pairs ? selected.targets :
-    selected.targets.pairKind === 'vertex' ? view.mapping.problem.vertexClues : view.mapping.problem.cells;
+  const focusTable = field ? view.mapping.problem[field] : view.mapping.mesh?.nodes ??
+    (!selected.targets.pairs ? selected.targets :
+    selected.targets.pairKind === 'vertex' ? view.mapping.problem.vertexClues : view.mapping.problem.cells);
   const focusedSlot = focused && focused.field === field && focused.layer === inputs.layer && focused.grid === grid &&
     focused.topology === topology && focused.useTopology === useTopology
     ? targetSlot(focusTable, focused.target)
@@ -207,7 +208,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
           {!preview && items.map(site => {
             const { point, slot, locked, label, radius } = site;
             const r = site.hex ? 16 : radius - 2;
-            return <rect key={JSON.stringify([field ?? selected.layer, site.target.kind, site.target.id, site.target.peer])} data-input-slot={slot} role="button" aria-label={label}
+            return <rect key={JSON.stringify([field ?? selected.layer, site.target.kind, site.target.id, site.target.peer, site.target.part])} data-input-slot={slot} role="button" aria-label={label}
               aria-pressed={moves.enabled ? moves.start === site : undefined}
               aria-description={moves.descriptions.get(site)}
               data-move-end={moves.descriptions.has(site) || undefined}

@@ -22,6 +22,23 @@ const mid = ([x, y]: Point, [u, v]: Point): Point => [(x + u) / 2, (y + v) / 2];
 
 export function sites(view: InputView, field: Location | undefined, english: boolean, layout = view.answer.layers[0]): Site[] {
   const { api, board, mapping } = view;
+  if (!field && mapping.mesh && mapping.hex?.mesh) {
+    const { nodes, points } = mapping.mesh;
+    const editable = new Set<number>();
+    mapping.hex.mesh.segments.forEach(({ vertices }, i) => {
+      if (layout.fixed[i] === null) for (const j of vertices) editable.add(j);
+    });
+    const corners = english ? ['top', 'upper right', 'lower right', 'bottom', 'lower left', 'upper left'] :
+      ['上', '右上', '右下', '下', '左下', '左上'];
+    return nodes.items.map((target, slot): Site => {
+      const { position, part } = target;
+      if (!position || typeof part !== 'number' || !corners[part]) throw Error('Missing hexagon corner');
+      const { row, col } = position;
+      const label = english ? `Vertex at row ${row + 1}, column ${col + 1}, ${corners[part]}` :
+        `${row + 1}行${col + 1}列の六角形の${corners[part]}の頂点`;
+      return { slot, point: points[slot], target, locked: !editable.has(slot), label, radius: 13 };
+    });
+  }
   const names = !field && (view.answer.layers.length > 1 || view.spec.topology && layout.choices) ? new Map(answerChoices(view, english, layout)) : undefined;
   const { cells, vertexClues, outside } = mapping.problem;
   // A pair has no unique midpoint. The canvas exposes its endpoints
