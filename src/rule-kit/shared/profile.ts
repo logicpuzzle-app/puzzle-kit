@@ -2,6 +2,7 @@ import { rectangularBounds, sizeIssue } from '../../constraints/helpers/boardBou
 import { structuralKey, type Constraint } from '../sets.js';
 import type { CellSample, ProgramBoardPlan } from '../boardPlan.js';
 import { validField, type Drawing, type Figure } from './shapes.js';
+import { isMovePattern, moves, type MovePattern } from './moves.js';
 import signatures from './profiles.json' with { type: 'json' };
 
 export interface InputProfile {
@@ -14,7 +15,7 @@ export interface InputProfile {
   lineMode?: 'color' | 'directed' | 'branches';
   shadeChoices?: number;
   /** Vertex lines include the frame. Diagonals are marks, not extra board edges. */
-  topology?: 'square-diagonal' | 'square-with-diagonal-links' | 'vertex';
+  topology?: 'square-diagonal' | 'square-with-diagonal-links' | 'vertex' | MovePattern;
   /** The provider omits explicit negative marks on cells with clues. */
   clueDot?: boolean;
   fields?: string[];
@@ -131,8 +132,10 @@ const profiles = new Map<string, InputProfile>(signatures.map(({ layer, layers, 
     throw Error('Unsupported shared answer layers');
   const { lineMode, topology } = spec;
   const vertex = names.includes('vertexLine') || names.includes('vertexMark');
+  if (isMovePattern(topology) && (names.length !== 1 || names[0] !== 'line' || spec.rim || spec.corners || spec.diamond))
+    throw Error('Unsupported move layers');
   if (vertex !== (topology === 'vertex') || vertex && (names.length !== 1 || spec.rim || spec.corners) ||
-      topology !== undefined && topology !== 'vertex' && topology !== 'square-diagonal' && topology !== 'square-with-diagonal-links')
+      topology !== undefined && !isMovePattern(topology) && topology !== 'vertex' && topology !== 'square-diagonal' && topology !== 'square-with-diagonal-links')
     throw Error('Unsupported shared input topology');
   if (lineMode !== undefined && lineMode !== 'branches' && lineMode !== 'color' && lineMode !== 'directed')
     throw Error('Unknown line choices');
@@ -260,6 +263,15 @@ export function acceptedBoard(api: InputModule, spec: InputProfile, raw: unknown
 // A two-valued line may encode a color or the direction along its edge.
 // Require the installed drawing and codes to agree with the profile.
 function compatiblePalette(spec: InputProfile, layer: AnswerLayer, options: Vocabulary, choices?: Palette) {
+  if (isMovePattern(spec.topology)) {
+    if (layer !== 'line' || (spec.lineMode === 'color') !== (typeof options.lineClass === 'function') ||
+        (spec.lineMode === 'directed' || spec.genre === 'starry-knights') !== (typeof options.answerMarks === 'function'))
+      return false;
+    if (!spec.lineMode) return !choices;
+    const expected = ['1', '2', '0'];
+    return choices?.length === expected.length &&
+      choices.every(([code, label], i) => code === expected[i] && typeof label === 'string' && !!label.trim());
+  }
   if (layer === 'line' && ((spec.lineMode === 'color') !== (typeof options.lineClass === 'function') ||
       (spec.lineMode === 'directed') !== (typeof options.answerMarks === 'function'))) return false;
   if (layer === 'value') {
@@ -306,7 +318,8 @@ export function initialLayers(api: InputModule, spec: InputProfile, board: Board
   const strict = spec.layers.length > 1 || !!spec.topology;
   if (Object.keys(initial).length !== spec.layers.length) throw Error('Unexpected answer layers');
   return spec.layers.map(layer => {
-    const count = layer === 'vertexMark' ? (h + 1) * (w + 1) :
+    const count = isMovePattern(spec.topology) ? moves(spec.topology, h, w).length :
+      layer === 'vertexMark' ? (h + 1) * (w + 1) :
       layer === 'vertexLine' ? (h + 1) * w + h * (w + 1) :
       layer === 'line' || layer === 'border'
       ? (h - 1) * w + h * (w - 1) + (spec.rim ? 2 * (h + w) : 0) : h * w;

@@ -349,7 +349,9 @@ export interface LineElement {
   // - 'backward': arrow points to->from
   arrowDirection?: 'forward' | 'backward';
   /** Semantic line choice, independent of the stroke's display color and endpoint order. */
-  ruleColor?: 'red' | 'blue' | 'yellow' | 'magenta' | 'cyan';
+  ruleColor?: 'red' | 'blue' | 'yellow' | 'magenta' | 'cyan' | 'green';
+  /** A player excluded the connection between two points without a grid edge. */
+  ruleExcluded?: true;
 
   // For freehand lines (not snapped to grid)
   isFree?: boolean;

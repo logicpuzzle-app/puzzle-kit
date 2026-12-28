@@ -1,4 +1,6 @@
 import { algorithm } from '../../algorithms/runtime';
+import { PairMap } from '../../utils/endpointPairs.js';
+import { isMovePattern, moves } from './moves.js';
 import { lattice, borders, pair } from '../../constraints/helpers/lattice';
 import { litsReferenceMode, type LitsContext } from '../../constraints/helpers/litsBorders';
 import { vertexRows } from '../../constraints/helpers/vertexRows';
@@ -13,6 +15,8 @@ interface Frame {
 export type Target = {
   kind: 'cell' | 'vertex' | 'edge';
   id: string;
+  /** A two-point move uses two actual IDs of the same kind. */
+  peer?: string;
   /** Logical coordinates in this board's active cell or vertex matrix. */
   position?: { row: number; col: number };
   placement?: LineSlot['placement'];
@@ -20,13 +24,20 @@ export type Target = {
   end?: number;
 };
 
-function targets(items: Target[]) {
+function targets(items: Target[], connections = false) {
+  const pairs = connections ? new PairMap<number>() : undefined;
   const index = { cell: new Map<string, number>(), edge: new Map<string, number>(), vertex: new Map<string, number>() };
-  items.forEach(({ kind, id }, i) => {
+  items.forEach(({ kind, id, peer }, i) => {
+    if (pairs) {
+      if (typeof id !== 'string' || typeof peer !== 'string' || id === peer || pairs.has(pair(id, peer)))
+        throw Error('Ambiguous move endpoints');
+      pairs.set(pair(id, peer), i);
+      return;
+    }
     if (typeof id !== 'string' || index[kind].has(id)) throw Error('Ambiguous input target');
     index[kind].set(id, i);
   });
-  return { items, index };
+  return { items, index, pairs };
 }
 
 function gridTargets(kind: 'cell' | 'vertex', rows: string[][]) {
@@ -62,7 +73,11 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
   });
   const corners = spec.corners ? frame.corners.map(i => vertexClues.items[i]) : [];
   const outside = targets([...sides, ...corners]);
-  const line = spec.layers.includes('line') ? targets([...segments('line'), ...(spec.rim ? sides : [])]) : undefined;
+  const line = isMovePattern(spec.topology)
+    ? targets(moves(spec.topology, h, w).map(([a, b]) => ({
+      kind: 'cell', id: cells.items[a].id, peer: cells.items[b].id,
+    })), true)
+    : spec.layers.includes('line') ? targets([...segments('line'), ...(spec.rim ? sides : [])]) : undefined;
   // Two answers can share a physical cell and ID. Their gesture targets
   // must still be distinct within (and between) live projections.
   const pairedCells = spec.layers.includes('shade') && spec.layers.includes('value');
@@ -85,4 +100,10 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
 }
 
 export type TargetTable = ReturnType<typeof targets>;
+
+export function targetSlot(table: TargetTable, target: Target) {
+  return table.pairs
+    ? target.peer === undefined ? undefined : table.pairs.get(pair(target.id, target.peer))
+    : target.peer === undefined ? table.index[target.kind].get(target.id) : undefined;
+}
 export type InputTargets = ReturnType<typeof inputTargets>;

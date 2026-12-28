@@ -12,7 +12,7 @@ import { inputContext, inputProjection } from './board';
 import { blankInput, clue, growthArrow, requireInput, settingsFor, stroke } from './marks';
 import type { Fields, InputModule, InputSettings, InputProfile, Location, Mark } from './profile';
 import type { Drawing } from './shapes';
-import { inputTargets, type InputTargets, type Target } from './targets';
+import { inputTargets, targetSlot, type InputTargets, type Target } from './targets';
 
 function remove(entry: Entry) {
   if ('symbolType' in entry) return createRemoveSymbolAction(entry.id, entry);
@@ -231,14 +231,14 @@ export function writeAnswers(store: Store, view: InputView, marks: ReadonlyMap<T
   for (const [target, value] of marks) {
     const matches = view.answer.layers.filter(({ kind, targets }) => {
       if (kind !== target.kind) return false;
-      const slot = targets.index[kind].get(target.id);
+      const slot = targetSlot(targets, target);
       return slot !== undefined && targets.items[slot] === target;
     });
     if (matches.length !== 1) return false;
     const [layer] = matches;
-    const slot = layer.targets.index[target.kind].get(target.id);
+    const slot = targetSlot(layer.targets, target);
     const table = live.answer(layer.layer);
-    const at = table.index[target.kind].get(target.id);
+    const at = targetSlot(table, target);
     if (slot === undefined || at !== slot || structuralKey(table.items[at]) !== structuralKey(target) ||
         layer.fixed[slot] !== null ||
         (value !== null && !layer.accepts(value))) return false;

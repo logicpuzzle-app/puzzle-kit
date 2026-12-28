@@ -7,6 +7,8 @@ import { onlyMarks } from '../boardInput';
 import { pathActions } from '../answerLayers';
 import { InvalidSolution } from '../programResult';
 import { initialLayers, type Answers, type BoardWithGenre, type InputModule, type InputProfile } from './profile';
+import { isMovePattern } from './moves';
+import { moveEntry, readMove } from './moveEntries';
 import { branches, lineSlot, requireInput, stroke } from './marks';
 import type { InputTargets, Target } from './targets';
 
@@ -27,10 +29,10 @@ export function checkedLayers(spec: InputProfile, api: InputModule, board: Board
     const allowed = codes && !spec.topology ? [0, ...codes] : codes;
     const accepts = (n: number) => Number.isInteger(n) && n >= 0 && n <= max && (!allowed || allowed.includes(n));
     const categorical = layer === 'value' || (layer === 'shade' && max > 1);
-    const kind = layer === 'vertexMark' ? 'vertex' :
+    const kind = table.pairs ? 'cell' : layer === 'vertexMark' ? 'vertex' :
       layer === 'line' || layer === 'border' || layer === 'vertexLine' ? 'edge' : 'cell';
     const lineMode = layer === 'line' || layer === 'vertexLine' ? spec.lineMode : undefined;
-    const fields: (keyof PuzzleElements)[] = categorical ? ['numbers'] : layer === 'shade' ? ['surfaces'] :
+    const fields: (keyof PuzzleElements)[] = table.pairs ? ['lines'] : categorical ? ['numbers'] : layer === 'shade' ? ['surfaces'] :
       layer === 'vertexMark' ? ['symbols'] : ['symbols', 'lines'];
     return { layer, kind, fields, fixed, max, allowed, choices, accepts, categorical, lineMode, sharedEdges, targets: table };
   });
@@ -45,7 +47,9 @@ export function checkedLayers(spec: InputProfile, api: InputModule, board: Board
       return algorithm<Answers>(Object.hasOwn(data, 'border') ? { inputShadeBorder: pair } : { inputShadeLine: pair });
     }
     const { layer } = layers[0];
-    const result = algorithm<Value[]>({ inputLayer: data[layer] });
+    const result = algorithm<Value[]>(isMovePattern(spec.topology) ? {
+      inputMoveLayer: { layout: { h: board.h, w: board.w, pattern: spec.topology }, layer: data[layer] },
+    } : { inputLayer: data[layer] });
     return result && { [layer]: result };
   }
   return { layers, project };
@@ -53,6 +57,7 @@ export function checkedLayers(spec: InputProfile, api: InputModule, board: Board
 
 export function answerEntry({ layer, categorical, lineMode, sharedEdges }: CheckedLayer, target: Target, value: number): Entry {
   const color = '#1155aa', cellId = target.id;
+  if (target.peer !== undefined) return moveEntry(target, value, lineMode);
   if (categorical) return { id: generateId('n'), layer: 'answer', cellId,
     position: 'center', value: String(value), size: 'large', color };
   if (layer === 'shade') return { id: generateId('s'), layer: 'answer', cellId,
@@ -92,7 +97,12 @@ function readLayer(layout: CheckedLayer, answer: PuzzleElements) {
     values[slot] = value;
     entries.set(slot, entry);
   }
-  if (layout.categorical) {
+  if (layout.targets.pairs) {
+    for (const [key, line] of Object.entries(answer.lines)) {
+      const { slot, value } = readMove(layout.targets, line, layout.lineMode);
+      put(slot, key, line, value);
+    }
+  } else if (layout.categorical) {
     for (const [key, n] of Object.entries(answer.numbers)) {
       requireInput(n.position === 'center' && !n.direction && n.angle == null && !n.candidates &&
         typeof n.value === 'string' && /^(0|[1-9][0-9]{0,4})$/.test(n.value));
