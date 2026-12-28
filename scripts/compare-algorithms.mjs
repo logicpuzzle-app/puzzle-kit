@@ -203,6 +203,17 @@ export function compareModules(embedded, rebuilt) {
     check({ inputShadeLine: { ...paired, w: 2 } }, false);
     check({ inputShadeLine: { ...paired, line: { ...line, values: [2] } } }, false);
     check({ inputShadeLine: { ...paired, shade: { ...shade, fixed: [3, null] } } }, false);
+    const walls = { h: 2, w: 1, shade: { ...shade, max: 1, values: [1, 0] }, border: line };
+    assert.deepEqual(check({ inputShadeBorder: walls }), { shade: [1, 0], border: [1] });
+    check({ inputShadeBorder: paired }, false);
+    check({ inputShadeLine: walls }, false);
+    check({ inputShadeBorder: { ...walls, line } }, false);
+    check({ inputShadeBorder: { ...walls, shade } }, false);
+    check({ inputShadeBorder: { ...walls, border: { ...line, max: 2 } } }, false);
+    check({ inputShadeBorder: { ...walls, w: 2 } }, false);
+    const gap = { ...walls, border: { ...line, values: [null] } };
+    if (phase === 'unique') check({ inputShadeBorder: gap }, false);
+    else assert.deepEqual(check({ inputShadeBorder: gap }).border, [phase === 'judge' ? 0 : null]);
     if (phase !== 'unique') {
       const partial = { ...paired, line: { ...line, values: [null] } };
       assert.deepEqual(check({ inputShadeLine: partial }).line, [phase === 'judge' ? 0 : null]);

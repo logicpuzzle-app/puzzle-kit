@@ -120,27 +120,66 @@ pub(super) struct Projected {
     line: Vec<Option<u16>>,
 }
 
-impl ShadeLine {
-    pub fn project(self) -> Option<Projected> {
-        let Self { h, w, shade, line } = self;
-        if !(1..=50).contains(&h)
-            || !(1..=50).contains(&w)
-            || shade.phase != line.phase
-            || shade.values.len() != h * w
-            || line.values.len() != h * (w - 1) + w * (h - 1)
+/// A border connects vertices of the same internal edge where a cell path
+/// would join cell centers. Keep their wire types distinct even on 1×N boards.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ShadeBorder {
+    h: usize,
+    w: usize,
+    shade: Layer,
+    border: Layer,
+}
+
+#[derive(Serialize)]
+pub(super) struct ProjectedBorders {
+    shade: Vec<Option<u16>>,
+    border: Vec<Option<u16>>,
+}
+
+fn project_cells_and_edges(
+    h: usize,
+    w: usize,
+    cells: Layer,
+    edges: Layer,
+    max_code: u16,
+) -> Option<[Vec<Option<u16>>; 2]> {
+    if !(1..=50).contains(&h)
+        || !(1..=50).contains(&w)
+        || cells.phase != edges.phase
+        || cells.values.len() != h * w
+        || edges.values.len() != h * (w - 1) + w * (h - 1)
+    {
+        return None;
+    }
+    for layer in [&cells, &edges] {
+        if !(1..=max_code).contains(&layer.max)
+            || layer.fixed.iter().flatten().any(|n| *n > layer.max)
         {
             return None;
         }
-        for layer in [&shade, &line] {
-            if !(1..=2).contains(&layer.max) || layer.fixed.iter().flatten().any(|n| *n > layer.max)
-            {
-                return None;
-            }
-        }
-        Some(Projected {
-            shade: shade.project()?,
-            line: line.project()?,
-        })
+    }
+    Some([cells.project()?, edges.project()?])
+}
+
+impl ShadeLine {
+    pub fn project(self) -> Option<Projected> {
+        let Self { h, w, shade, line } = self;
+        let [shade, line] = project_cells_and_edges(h, w, shade, line, 2)?;
+        Some(Projected { shade, line })
+    }
+}
+
+impl ShadeBorder {
+    pub fn project(self) -> Option<ProjectedBorders> {
+        let Self {
+            h,
+            w,
+            shade,
+            border,
+        } = self;
+        let [shade, border] = project_cells_and_edges(h, w, shade, border, 1)?;
+        Some(ProjectedBorders { shade, border })
     }
 }
 
@@ -254,6 +293,88 @@ mod tests {
         bad.line.fixed.clear();
         assert!(bad.project().is_none());
     }
+    fn shade_border() -> ShadeBorder {
+        ShadeBorder {
+            h: 2,
+            w: 3,
+            shade: Layer {
+                phase: Phase::Check,
+                max: 1,
+                allowed: Some(vec![1, 0]),
+                fixed: vec![None, Some(0), None, Some(1), None, None],
+                values: vec![Some(0), None, None, None, Some(1), None],
+            },
+            border: Layer {
+                phase: Phase::Check,
+                max: 1,
+                allowed: None,
+                fixed: vec![Some(0), None, None, None, None, Some(1), None],
+                values: vec![None, Some(0), None, Some(1), None, None, None],
+            },
+        }
+    }
+
+    #[test]
+    fn shade_border_keeps_fixed_edges_and_white_cells_out_of_the_editable_answer() {
+        let partial = shade_border().project().unwrap();
+        assert_eq!(
+            partial.shade,
+            [Some(0), Some(0), None, Some(1), Some(1), None]
+        );
+        assert_eq!(
+            partial.border,
+            [Some(0), Some(0), None, Some(1), None, Some(1), None]
+        );
+        let mut p = shade_border();
+        p.shade.phase = Phase::Judge;
+        p.border.phase = Phase::Judge;
+        let submitted = p.project().unwrap();
+        assert_eq!(submitted.shade, [0, 0, 0, 1, 1, 0].map(Some));
+        assert_eq!(submitted.border, [0, 0, 0, 1, 0, 1, 0].map(Some));
+        let mut solved = shade_border();
+        solved.shade.phase = Phase::Unique;
+        solved.border.phase = Phase::Unique;
+        solved.shade.values = submitted.shade;
+        solved.border.values = submitted.border;
+        let out = solved.project().unwrap();
+        assert_eq!(out.shade, [Some(0), None, Some(0), None, Some(1), Some(0)]);
+        assert_eq!(
+            out.border,
+            [None, Some(0), Some(0), Some(1), Some(0), None, Some(0)]
+        );
+    }
+
+    #[test]
+    fn shade_border_rejects_either_bad_layer_before_applying_any_marks() {
+        let mut bad = shade_border();
+        bad.border.phase = Phase::Judge;
+        assert!(bad.project().is_none());
+        let mut bad = shade_border();
+        bad.border.max = 2;
+        assert!(bad.project().is_none());
+        let mut bad = shade_border();
+        bad.shade.max = 2;
+        assert!(bad.project().is_none());
+        let mut bad = shade_border();
+        bad.border.values[0] = Some(0);
+        assert!(bad.project().is_none());
+        let mut bad = shade_border();
+        bad.shade.values[1] = Some(0);
+        assert!(bad.project().is_none());
+        let mut bad = shade_border();
+        bad.border.values.pop();
+        bad.border.fixed.pop();
+        assert!(bad.project().is_none());
+        let mut bad = shade_border();
+        bad.border.fixed[4] = Some(2);
+        assert!(bad.project().is_none());
+        let mut bad = shade_border();
+        bad.shade.phase = Phase::Multiple;
+        bad.border.phase = Phase::Multiple;
+        bad.border.values[5] = Some(0);
+        assert!(bad.project().is_none());
+    }
+
     #[test]
     fn perimeter_order_and_limits() {
         let layout = frame([2, 3]).unwrap();
