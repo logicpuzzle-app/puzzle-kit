@@ -75,7 +75,11 @@ function clueInk(board?: BoardWithGenre) {
   }
   if (board?.genre === 'kin-kon-kan') return '.mesh-arrow-num { font-size:16px }';
   if (board?.genre === 'wagiri') return '.mesh-arrow-num { font-size:15px; stroke-width:4 }';
-  if (board?.genre === 'nikuzuke') return '.given-link { stroke:#6e7480; stroke-width:6 }';
+  if (board?.genre === 'nikuzuke') {
+    const digits = board.cells.reduce<number>((n, v) => typeof v === 'number' ? Math.max(n, String(v).length) : n, 1);
+    return `.given-link { stroke:#6e7480; stroke-width:6 }
+      .given-num { font-size:${digits > 3 ? 12 : digits > 2 ? 15 : 21}px; stroke:white; stroke-width:3; paint-order:stroke }`;
+  }
   if (board?.genre === 'falling-letters' || board?.genre === 'japanese-sums' || board?.genre === 'doppelblock') {
     // A contradictory attempt (a digit on a shaded cell) must remain legible.
     const max = board.genre === 'falling-letters' ? board.cells.length : board.w;
@@ -122,6 +126,24 @@ function clueInk(board?: BoardWithGenre) {
 export function diagram(content: string, box = '0 0 48 48', paired = false, board?: BoardWithGenre) {
   const xml = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}"><style>${ink}${paired ? pairedInk : ''}${clueInk(board)}</style>${content}</svg>`;
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+}
+
+/** Diagonal links are painted last by the pack. Reserve the center of
+ * each clue, including question marks, without changing its linked cells.
+ * Fixed zeroes on printed links are constraints, not player crosses. */
+export function linkBoard(api: InputModule, board: BoardWithGenre, marks?: Answers,
+  trial?: { levels: Record<string, number[]> }) {
+  const content = api.boardContent(board, { border: marks?.border ?? [] }, undefined, undefined, trial);
+  if (!board.vertexClues?.some(Boolean)) return content;
+  let space = '';
+  board.cells.forEach((value, slot) => {
+    if (value === null) return;
+    const [x, y] = api.center(board, slot);
+    space += `<circle cx="${x}" cy="${y}" r="15" fill="black"/>`;
+  });
+  if (!space) return content;
+  return '<defs><mask id="link-space"><rect width="100%" height="100%" fill="white"/>' +
+    space + '</mask></defs><style>path.given-link { mask:url(#link-space) }</style>' + content;
 }
 
 /** A beam label and count share a 30-unit strip. Split longer labels
