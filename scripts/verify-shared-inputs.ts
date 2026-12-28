@@ -46,7 +46,7 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
   ]);
   const hexPrograms = new Set([
     'tawamurenga', 'pointing-at-the-crowd', 'honey-circuit', 'arrow-loop', 'hex-loop', 'hex-turn',
-    'bouba-kiki-loop', 'ornamented-tree', 'rgb-loop', 'tring-tring', 'honey-dozen', 'slicy',
+    'bouba-kiki-loop', 'ornamented-tree', 'rgb-loop', 'tring-tring', 'honey-dozen', 'slicy', 'turtle-shell-loop',
   ]);
   const segmentsAtVertices = new Set([
     'kouchoku', 'oddstitch', 'unparalleled', 'taj-mahal', 'unrectangles', 'untangram',
@@ -88,7 +88,8 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
         const both = genre === 'rgb-loop';
         const ready = genre === 'honey-circuit' || genre === 'tring-tring' || genre === 'slicy';
         assert.deepEqual(old, ready ? ['layout'] : both ? ['layout', 'inputs', 'layers'] : ['layout', 'inputs'], row.key);
-        assert.deepEqual(layers, both ? ['shade', 'line'] : [shade ? 'shade' : value ? 'value' : 'line']);
+        assert.deepEqual(layers, both ? ['shade', 'line'] :
+          [shade ? 'shade' : value ? 'value' : genre === 'turtle-shell-loop' ? 'vertexLine' : 'line']);
         assert.equal(current.board.shared.topology, brick ? 'hex-staggered' : 'hexo');
         assert.equal(current.board.answer, shade ? 'shade' : value ? 'number' : 'path');
       } else if (segmentsAtVertices.has(genre)) {
@@ -312,12 +313,20 @@ for (const program of programs) it(program.doc.id!, () => {
       const items = sites(v, undefined, false, part(v));
       const { targets, fixed } = part(v);
       const slot = fixed.indexOf(null);
-      const site = targets.pairs
+      const site = targets.pairs || v.mapping.mesh
         ? slot < 0 ? undefined : { slot, target: targets.items[slot] }
         : items.find(t => !t.locked);
       if (!site) { failed.push('answer=' + n); continue; }
       if ('point' in site) assert.equal(hit(items, site.point), site);
-      else {
+      else if (v.mapping.mesh) {
+        const [a, b] = v.mapping.hex!.mesh!.segments[site.slot].vertices;
+        assert.equal(v.mapping.mesh.links.get(a)?.get(b), site.slot);
+        assert.equal(v.mapping.mesh.links.get(b)?.get(a), site.slot);
+        for (const endpoint of [items[a], items[b]]) {
+          assert(!endpoint.locked);
+          assert.equal(hit(items, endpoint.point), endpoint);
+        }
+      } else {
         for (const id of [site.target.id, site.target.peer]) {
           const endpoint = items.find(t => t.target.kind === targets.pairKind && t.target.id === id);
           assert(endpoint && !endpoint.locked);
