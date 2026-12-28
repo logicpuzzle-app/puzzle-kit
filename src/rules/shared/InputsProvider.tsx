@@ -37,7 +37,10 @@ function Inputs({ session, children }: { session: ProgramSession; children: Reac
   const [eraser, setEraser] = useState<boolean>();
   const [invalid, setInvalid] = useState<typeof source>();
   const available = view && clueTools(view);
-  const choice = draft && available?.includes(draft.tool) ? draft : (view ? chooseClue(view, available![0]) :
+  const growth = draft?.tool === 'growth' && shared?.fields?.includes('growthArrows');
+  const palette = view?.layout.choices;
+  const selected = palette?.length && !palette.some(([n]) => Number(n) === answer) ? Number(palette[0][0]) : answer;
+  const choice = draft && (available?.includes(draft.tool) || growth) ? draft : (view ? chooseClue(view, available![0]) :
     { tool: '', values: [], direction: '', wall: '' });
   return <InputsContext.Provider value={{
     session, view, english: i18n.language.startsWith('en'), problem, preview, choice,
@@ -46,7 +49,7 @@ function Inputs({ session, children }: { session: ProgramSession; children: Reac
       setInvalid(undefined);
       setEraser(undefined);
     },
-    answer, setAnswer(n) { setAnswer(n); setEraser(undefined); setInvalid(undefined); },
+    answer: selected, setAnswer(n) { setAnswer(n); setEraser(undefined); setInvalid(undefined); },
     erase: eraser === problem,
     setErase(active) { setEraser(active ? problem : undefined); setInvalid(undefined); },
     invalid: invalid === source,

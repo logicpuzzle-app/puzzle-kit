@@ -93,10 +93,10 @@ export function InputPalette() {
   if (!inputs) return null;
   const { view, problem, english: en, erase, preview, setErase, invalid } = inputs;
   if (!view) return <span role="alert">{en ? 'Cannot read this board.' : '盤面を読み取れません。'}</span>;
-  const values = view.source.puzzle.problem.ruleParameters!.inputs!.values;
+  const settings = view.source.puzzle.problem.ruleParameters!.inputs!;
   return <div className="kit-palette" data-tools={problem ? 'problem' : 'answer'}
     onKeyDown={e => { if (!e.ctrlKey && !e.metaKey) e.stopPropagation(); }}>
-    {view.spec.fields?.map(field => <InputFields key={JSON.stringify([field, values[field]])}
+    {view.spec.fields?.map(field => <InputFields key={JSON.stringify([field, settings.values[field], field === 'alphabet' && settings.values.wordBank])}
       field={field} inputs={inputs} view={view} />)}
     {!preview && <>
       {problem ? <Clues inputs={inputs} view={view} /> : <Answers inputs={inputs} view={view} />}

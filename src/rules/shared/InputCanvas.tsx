@@ -1,7 +1,7 @@
 import { Hand, Minus, Plus } from 'lucide-react';
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { InputView } from '../../rule-kit/shared/actions';
+import { writeGrowth, type InputView } from '../../rule-kit/shared/actions';
 import { readAnswer } from '../../rule-kit/shared/answer';
 import { locationOf } from '../../rule-kit/shared/tools';
 import type { CanvasProps } from '../../components/canvas/CanvasOverride';
@@ -33,6 +33,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
   const showClues = useBoard(s => s.showProblemLayer);
   const { api, board, layout } = view;
   const field = problem ? locationOf(choice.tool) : undefined;
+  const growth = field === 'cells' && choice.tool === 'growth';
   const items = useMemo(() => sites(view, field, english), [view, field, english]);
   const [scale, setScale] = useState(100);
   const { grid, topology, useTopology } = view.source;
@@ -47,8 +48,11 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
   const moving = scale > 100 && (pan || preview);
   const origin = useRef<{ pointer: number; x: number; y: number } | null>(null);
   const [trail, setTrail] = useState<Site[]>([]);
-  const active = useRef<{ pointer: number; stroke: ReturnType<typeof startStroke> } | null>(null);
+  const [path, setPath] = useState<{ items: Site[]; choice: typeof choice; steps: Site[] }>();
+  const active = useRef<{ pointer: number; stroke: ReturnType<typeof startStroke>; choice: typeof choice } | null>(null);
   const drawable = !moving && !preview && (problem ? showClues : showAnswers);
+  const steps = growth && drawable && !erase && path?.items === items && path.choice === choice ? path.steps : undefined;
+  const trace = steps ?? trail;
   const box = api.viewBox(board);
   const [x, y, w, h] = box.split(' ').map(Number);
   const art = useMemo(() => {
@@ -67,6 +71,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
     setScale(value);
   }
   function cancel() {
+    setPath(undefined);
     origin.current = null;
     active.current = null;
     setTrail([]);
@@ -85,8 +90,9 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
     if (!point) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
+    setPath(undefined);
     const stroke = startStroke(inputs, view, items, field, erase || e.button === 2);
-    active.current = { pointer: e.pointerId, stroke };
+    active.current = { pointer: e.pointerId, stroke, choice };
     stroke.move(point);
     setTrail(stroke.preview.slice());
   }
@@ -99,7 +105,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
     }
     const current = active.current;
     if (!current || current.pointer !== e.pointerId) return;
-    if (current.stroke.items !== items || !drawable) return cancel();
+    if (current.stroke.items !== items || (problem && current.choice !== choice) || !drawable) return cancel();
     const point = position(e);
     if (!point) return cancel();
     const { stroke } = current;
@@ -112,10 +118,19 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
   }
   function key(e: KeyboardEvent<SVGRectElement>, site: Site) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (steps && e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      return cancel();
+    }
     const next = neighbor(items, site, e.key);
     if (next) {
       e.preventDefault();
       e.stopPropagation();
+      if (steps && next !== site) {
+        const back = next === steps.at(-2);
+        setPath({ items, choice, steps: back ? steps.slice(0, -1) : [...steps, next] });
+      }
       svgRef.current?.querySelector<SVGRectElement>(`[data-input-slot="${next.slot}"]`)?.focus();
       return;
     }
@@ -124,6 +139,18 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
     e.preventDefault();
     e.stopPropagation();
     if (!drawable || e.repeat || focusIndex !== site.slot) return;
+    if (growth && !remove && !erase) {
+      if (!steps) {
+        setPath({ items, choice, steps: [site] });
+        inputs.reject(false);
+      } else {
+        setPath(undefined);
+        if (steps.length > 1 && steps.at(-1) === site)
+          inputs.reject(!writeGrowth(useBoard, view, steps.map(s => s.target)));
+      }
+      return;
+    }
+    setPath(undefined);
     const stroke = startStroke(inputs, view, items, field, erase || remove);
     stroke.mark(site);
     stroke.finish();
@@ -150,7 +177,9 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
               onKeyDown={e => key(e, site)} fill="transparent" />;
           })}
           <g className="kit-input-trail" pointerEvents="none">
-            {trail.map(site => site.ends
+            {growth && trace.length > 1 &&
+              <polyline fill="none" points={trace.map(s => s.point.join(',')).join(' ')} />}
+            {[...new Set(trace)].map(site => site.ends
               ? <line key={site.slot} x1={site.ends[0][0]} y1={site.ends[0][1]}
                 x2={site.ends[1][0]} y2={site.ends[1][1]} />
               : <circle key={site.slot} cx={site.point[0]} cy={site.point[1]} r={site.radius * .52} />)}

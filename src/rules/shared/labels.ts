@@ -10,6 +10,7 @@ const fruits: Record<string, string> = {
 };
 
 const words: Record<string, string> = {
+  'split-counts': 'Down and across', 'outside-runs': 'Outside run lengths', 'neighbor-count': 'Adjacent arrows',
   region: 'Region border', unused: 'Blocked cell', question: '?', 'arrow-unknown': 'Arrow with ?',
   'number-zero': 'Number (0 allowed)', 'edge-number-zero': 'Edge number (0 allowed)',
   'vertex-number-zero': 'Vertex number (0 allowed)', 'outside-number-zero': 'Outside number (0 allowed)',
@@ -20,6 +21,20 @@ const words: Record<string, string> = {
   'outside-in': 'Entrance', 'outside-out': 'Exit', 'edge-wall': 'Wall', 'edge-rope': 'Rope',
   'sum-dots': 'Sum and dots', 'arrow-u': '↑', 'arrow-r': '→', 'arrow-d': '↓', 'arrow-l': '←',
   ne: '↗', se: '↘', sw: '↙', nw: '↖', 'total:?': 'Unknown total', 'dry-total:?': 'Unknown dry total',
+};
+
+// The same stamp may represent a wall, a tile boundary, or a required
+// contact. Keep the meaning printed by the installed editor in each view.
+const clueNames: Record<string, string> = {
+  '白丸 ○': 'Hollow circle ○', '黒丸 ●': 'Filled circle ●',
+  '線が越えられない壁': 'Wall', '接する辺': 'Required contact', '見本番号': 'Figure number',
+  '四角のあるマス': 'Given square', '四角を置けないマス': 'No square',
+  '部屋の面積': 'Room area', '畳の長さ': 'Mat length', '野菜の文字': 'Vegetable letter',
+  '広さを指定しない区画': 'Unknown area', '区画の空きマス数': 'Empty cells in plot',
+  '周囲の連続マス数': 'Run lengths', '曲がり角の数': 'Bends', '行・列の部屋数': 'Room count',
+  '交差点の白丸': 'Junction', '三本が集まる黒丸': 'Three-way junction',
+  '四本が集まる白丸': 'Four-way junction', '最も手前の直線のマス数': 'First straight length',
+  '支える三角': 'Support triangle', '数字のない丸': 'Unnumbered circle',
 };
 
 function englishName(key: string) {
@@ -34,8 +49,8 @@ function englishName(key: string) {
 }
 
 export function toolName(api: InputModule, board: BoardWithGenre, key: string, en: boolean) {
-  if (en) return englishName(key);
   const name = api.clueLabel({ id: board.genre }, key, board);
+  if (en) return Object.hasOwn(clueNames, name) ? clueNames[name] : englishName(key);
   return Object.hasOwn(fruits, name) ? fruits[name] : name;
 }
 

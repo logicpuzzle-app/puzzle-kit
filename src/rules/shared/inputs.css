@@ -64,3 +64,62 @@ svg[data-moving=true]:active, svg[data-moving=true]:active [role=button] { curso
   .kit-stamps img { width: 27px; height: 27px; }
   .kit-active-tool { display: inline; }
 }
+
+.kit-figures, .kit-gallery, .kit-gallery > span, .kit-figure-sizes, .kit-figure-actions,
+.kit-figure-sizes label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+.kit-figures { justify-content: center; }
+.kit-gallery { max-height: 90px; overflow-y: auto; color: #225b90; }
+.kit-palette [data-input-field] { overflow-wrap: anywhere; }
+.kit-figure-dialog {
+  margin: auto;
+  width: min(95vw, 460px);
+  padding: 14px;
+  color: #192f43;
+  border: 1px solid #a9bccb;
+  border-radius: 6px;
+  max-height: 94dvh;
+  text-align: center;
+  font-size: 14px;
+}
+.kit-figure-dialog::backdrop { background: #142a4059; }
+.kit-figure-dialog h2 { font-weight: 600; font-size: 16px; margin-bottom: 8px; }
+.kit-figure-dialog p { min-height: 1.6em; margin-bottom: 8px; }
+.kit-figure-dialog button, .kit-figure-dialog select { min-height: 34px; }
+.kit-figure-dialog .kit-figure-actions { display: flex; justify-content: flex-end; }
+.kit-figure-actions button:last-child { background: #176bb0; color: white; }
+.kit-figure-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: 48dvh;
+  padding: 8px;
+  margin: 10px 0;
+  background: #f1f6fa;
+}
+.kit-sketch { display: grid; grid-auto-rows: 26px; width: max-content; margin: auto; place-items: center; }
+.kit-sketch > span { background: #173b58; border-radius: 50%; width: 7px; height: 7px; z-index: 1; }
+.kit-sketch button {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0;
+  cursor: pointer;
+}
+.kit-sketch button > span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 2px;
+  transform: translate(-50%, -50%);
+  background: #a1b8ca;
+}
+.kit-sketch button[data-down=true] > span { transform: translate(-50%, -50%) rotate(90deg); }
+.kit-sketch button[aria-pressed=true] > span { background: #176bb0; height: 6px; }
+.kit-sketch button:hover, .kit-sketch button:focus-visible { background: #d6e6f7; outline: 1px solid #176bb0; }

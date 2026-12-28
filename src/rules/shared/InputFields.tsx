@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { setInputFields, type InputView } from '../../rule-kit/shared/actions';
 import type { Parameter } from '../../rule-kit/shared/profile';
+import { chooseClue } from '../../rule-kit/shared/tools';
+import { Figures } from './Figures';
 import type { CommonInputs } from './context';
 
 const titles: Record<string, [string, string]> = {
+  linkMode: ['結び方', 'Links'], pieceCount: ['ピースの数', 'Pieces'],
   shapeBank: ['ピース', 'Pieces'], areaRange: ['最小・最大', 'Min, max'],
   pieceCounts: ['駒の数（♔ ♕ ♖ ♗ ♘）', 'Counts (♔ ♕ ♖ ♗ ♘)'],
   areas: ['面積', 'Areas'], numbers: ['使う数字', 'Numbers'],
@@ -14,6 +17,8 @@ const titles: Record<string, [string, string]> = {
 function parse(field: string, draft: string) {
   const text = draft.trim().normalize('NFKC');
   if (field === 'alphabet') return text.toUpperCase();
+  if (field === 'areas' && !text) return [];
+  if (field === 'pieceSize' || field === 'pieceCount') return /^\d+$/u.test(text) ? Number(text) : undefined;
   const parts = text.split(/[、,\s]+/u);
   if (field === 'shapeBank') return parts;
   if (parts.some(n => !/^\d+$/u.test(n))) return;
@@ -34,20 +39,83 @@ function PieceList({ pieces }: { pieces: string[] }) {
 
 type Props = { inputs: CommonInputs; view: InputView; field: string };
 
-export function InputFields({ inputs, view, field }: Props) {
+export function InputFields(props: Props) {
+  const { inputs, view, field } = props;
+  const { english: en, choice, problem, preview, erase } = inputs;
+  if (field === 'figures') return <Figures inputs={inputs} view={view} />;
+  if (field === 'growthArrows') {
+    const title = en ? 'Growth arrow' : '成長の矢印';
+    if (!problem || preview) return null;
+    const active = !erase && choice.tool === 'growth';
+    return <>
+      <button className="btn-office" type="button" data-input-field={field} aria-pressed={active}
+        onClick={() => inputs.setChoice(chooseClue(view, 'growth'))}>{title}</button>
+      {active && <small>{en ? 'Drag from start to tip, or press Enter, move with arrows and press Enter again.'
+        : '始点から終点までドラッグ。キー操作はEnter、矢印キー、Enterの順。'}</small>}
+    </>;
+  }
+  if (view.spec.fields?.includes('wordBank')) {
+    if (field === 'wordBank') return null;
+    if (field === 'alphabet') return <WordList {...props} />;
+  }
+  return <SingleField {...props} />;
+}
+
+function WordList({ inputs, view }: Props) {
+  const { english: en, problem, preview, session } = inputs;
+  const original = view.source.puzzle.problem.ruleParameters!.inputs!.values;
+  const saved = String(original.alphabet ?? view.api.fresh(view.spec.genre, view.board.h, view.board.w).alphabet);
+  const list = Array.isArray(original.wordBank) ? original.wordBank.join(', ') : '';
+  const [letters, setLetters] = useState(saved);
+  const [words, setWords] = useState(list);
+  const alphabet = titles.alphabet[en ? 1 : 0], bank = en ? 'Words' : '単語';
+  if (!problem || preview) return <>
+    <span data-input-field="alphabet">{alphabet} {saved}</span>
+    {list && <span data-input-field="wordBank">{bank} {list}</span>}
+  </>;
+  return <form className="kit-fields" onSubmit={e => {
+    e.preventDefault();
+    const values = { alphabet: letters.trim().normalize('NFKC').toUpperCase(),
+      wordBank: words.normalize('NFKC').toUpperCase().split(/[、,\s]+/u).filter(Boolean) };
+    if (values.alphabet === saved && values.wordBank.join(', ') === list) {
+      setLetters(saved);
+      setWords(list);
+      inputs.reject(false);
+    } else if (setInputFields(session.store, view, values)) {
+      inputs.setChoice({ ...chooseClue(view, 'letter'), values: [values.alphabet[0]] });
+    } else inputs.reject(true);
+  }}>
+    <label data-input-field="alphabet">{alphabet}
+      <input className="input-office" maxLength={26} value={letters} onChange={e => setLetters(e.target.value)} />
+    </label>
+    <label data-input-field="wordBank">{bank}
+      <textarea className="input-office" rows={2} value={words} placeholder="CAT, ACT"
+        onChange={e => setWords(e.target.value)} />
+    </label>
+    <button type="submit" className="btn-office" disabled={words === list && letters === saved}>
+      {en ? 'Apply' : '適用'}</button>
+  </form>;
+}
+
+function SingleField({ inputs, view, field }: Props) {
   const { english: en, session, preview, problem } = inputs;
   const original = view.source.puzzle.problem.ruleParameters!.inputs!.values;
   const value = original[field];
-  const title = titles[field][en ? 1 : 0];
+  const numeric = field === 'pieceCount' || (field === 'pieceSize' && view.spec.fields?.includes('pieceCount'));
+  const title = view.spec.genre === 'the-convoy' && numeric
+    ? (field === 'pieceCount' ? (en ? 'Ships' : '船の数') : (en ? 'Cells per ship' : '船のマス数'))
+    : titles[field][en ? 1 : 0];
   const pieces = field === 'shapeBank';
-  const saved = Array.isArray(value) ? value.join(pieces ? '\n' : ', ') : String(value ?? '');
+  const suggested = (field === 'pieceSize' || numeric) && value === undefined
+    ? view.api.fresh(view.spec.genre, view.board.h, view.board.w)[field] : undefined;
+  const saved = Array.isArray(value) ? value.join(pieces ? '\n' : ', ') : String(value ?? suggested ?? '');
   const [draft, edit] = useState(saved);
-  const options: Record<string, string> | undefined = field === 'pieceSize' ? { '4': '4', '5': '5' } :
+  const options: Record<string, string> | undefined = field === 'pieceSize' && !numeric ? { '4': '4', '5': '5' } :
+    field === 'linkMode' ? { '': en ? 'Normal' : '通常', magnetic: en ? 'Magnetic' : '磁石（同数禁止）',
+      crossing: en ? 'Crossings allowed' : '交差あり' } :
     field === 'shape' ? { new: en ? 'Can turn' : '曲がれる', classic: en ? 'Straight only' : '直線のみ' } :
     field === 'visitIceFields' ? { false: en ? 'Regular cells' : '通常マス', true: en ? 'Ice' : '氷原' } : undefined;
-  const suggested = field === 'pieceSize' && value === undefined
-    ? view.api.fresh(view.spec.genre, view.board.h, view.board.w).pieceSize ?? 5 : undefined;
-  const selected = String(value ?? suggested ?? (field === 'shape' ? 'new' : false));
+  const selected = String(value ?? suggested ?? (field === 'shape' ? 'new' : field === 'linkMode' ? '' : false));
   const auto = field === 'numbers' ? (en ? 'Automatic' : '自動') : undefined;
 
   function apply(next?: Parameter) {
@@ -66,7 +134,7 @@ export function InputFields({ inputs, view, field }: Props) {
   }
   if (options) return <label data-input-field={field}>{title}
     <select className="input-office" value={selected} onChange={({ target: { value: v } }) =>
-      apply(field === 'pieceSize' ? Number(v) : field === 'shape' ? v : v === 'true' ? true : undefined)}>
+      apply(field === 'pieceSize' ? Number(v) : field === 'visitIceFields' ? v === 'true' ? true : undefined : v || undefined)}>
       {Object.entries(options).map(([v, name]) => <option key={v} value={v}>{name}</option>)}
     </select></label>;
   return <form className="kit-fields" data-input-field={field} onSubmit={e => {
@@ -79,6 +147,8 @@ export function InputFields({ inputs, view, field }: Props) {
     <label>{title}{pieces
       ? <textarea className="input-office" rows={2} value={draft} placeholder={'###\n##/.#'}
         onChange={e => edit(e.target.value)} />
+      : numeric ? <input className="input-office w-20" type="number" inputMode="numeric" min={1} max={144}
+        required value={draft} onChange={e => edit(e.target.value)} />
       : <input className="input-office" placeholder={auto} value={draft} onChange={e => edit(e.target.value)} />}
     </label>
     <button type="submit" className="btn-office" disabled={draft === saved}>{en ? 'Apply' : '適用'}</button>
