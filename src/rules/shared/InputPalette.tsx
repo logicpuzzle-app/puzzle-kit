@@ -1,7 +1,7 @@
 import { Eraser } from 'lucide-react';
 import { useMemo } from 'react';
 import type { InputView } from '../../rule-kit/shared/actions';
-import { answerChoices, chooseClue, clueTools, directions, lixTypes, locationOf, numberRange, valueLabels } from '../../rule-kit/shared/tools';
+import { answerChoices, chooseClue, clueTools, directions, lixTypes, locationOf, mirrorLetters, numberRange, valueLabels } from '../../rule-kit/shared/tools';
 import { useInputs, type CommonInputs } from './context';
 import { diagram } from './diagram';
 import { toolName } from './labels';
@@ -53,7 +53,20 @@ function Clues({ inputs, view }: Props) {
           <option key={k} value={k}>{dir.glyph} {en ? k : dir.name}</option>)}
       </select>
     </label>}
-    {labels.map((label, i) => <label key={i}>{label}
+    {tool === 'outside-mirror-pair' ? <>
+      <label>{labels[0]}
+        <select className="input-office" value={values[0]} aria-label={labels[0]}
+          onChange={e => setChoice({ ...choice, values: [e.target.value, values[1]] })}>
+          {mirrorLetters.map(code => <option key={code} value={code}>{code.replace(/^2/, '②')}</option>)}
+        </select>
+      </label>
+      <label>{labels[1]}
+        <input className="input-office w-20" type="number" min={0} max={288} placeholder="?"
+          inputMode="numeric" aria-label={labels[1]} value={values[1]} onFocus={e => e.currentTarget.select()}
+          onChange={e => setChoice({ ...choice, values: [values[0], e.target.value] })} />
+      </label>
+      <small>{en ? '0–288 or leave blank for ?' : '0–288、空欄で？'}</small>
+    </> : labels.map((label, i) => <label key={i}>{label}
       {tool === 'lix-clue'
         ? <select className="input-office" value={values[i]} onChange={e => setChoice({ ...choice, values: [e.target.value] })}>
           {lixTypes.map(type => <option key={type} value={type}>{type}</option>)}

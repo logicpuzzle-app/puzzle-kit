@@ -21,7 +21,7 @@ const mid = ([x, y]: Point, [u, v]: Point): Point => [(x + u) / 2, (y + v) / 2];
 
 export function sites(view: InputView, field: Location | undefined, english: boolean, layout = view.answer.layers[0]): Site[] {
   const { api, board, mapping } = view;
-  const names = !field && view.answer.layers.length > 1 ? new Map(answerChoices(view, english, layout)) : undefined;
+  const names = !field && (view.answer.layers.length > 1 || view.spec.topology && layout.choices) ? new Map(answerChoices(view, english, layout)) : undefined;
   const { cells, vertexClues, outside } = mapping.problem;
   const targets = field ? mapping.problem[field] : layout.targets;
   const spaces = api.outsideSpaces(board);
@@ -51,7 +51,9 @@ export function sites(view: InputView, field: Location | undefined, english: boo
       point = mid(...ends);
       radius = 15;
     } else point = api.center(board, slot, target.kind === 'vertex');
-    const locked = !field && layout.fixed[slot] !== null;
+    // Every diagonal link in Nikuzuke joins cells around an interior vertex.
+    const locked = field === 'vertexClues' && board.genre === 'nikuzuke'
+      ? !options.canPlace?.(board, field, slot, 'cross') : !field && layout.fixed[slot] !== null;
     const previous = field ? board[field]?.[slot] : layout.fixed[slot] ?? layout.values[slot];
     const kind = field === 'outside' ? 'outside' : target.kind;
     const name = english ? kind : { outside: '盤外', edge: '辺', vertex: '頂点', cell: 'マス' }[kind];

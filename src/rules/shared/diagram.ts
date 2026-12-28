@@ -69,6 +69,13 @@ circle[r="12"][fill^="var(--pearl-"] + :is(text.wall-num,text.pearl-number) { fo
 // Keep longer labels inside one pitch and leave space for a second clue in
 // the corner. Use the same type size throughout a board for each mark.
 function clueInk(board?: BoardWithGenre) {
+  if (board?.genre === 'crossstitch') {
+    const long = board.cells.some(v => typeof v === 'string' && /:\d{3}$/.test(v));
+    return '.mesh-arrow-num { font-size:' + (long ? 13 : 16) + 'px }';
+  }
+  if (board?.genre === 'kin-kon-kan') return '.mesh-arrow-num { font-size:16px }';
+  if (board?.genre === 'wagiri') return '.mesh-arrow-num { font-size:15px; stroke-width:4 }';
+  if (board?.genre === 'nikuzuke') return '.given-link { stroke:#6e7480; stroke-width:6 }';
   if (board?.genre === 'falling-letters' || board?.genre === 'japanese-sums' || board?.genre === 'doppelblock') {
     // A contradictory attempt (a digit on a shaded cell) must remain legible.
     const max = board.genre === 'falling-letters' ? board.cells.length : board.w;
@@ -115,6 +122,27 @@ function clueInk(board?: BoardWithGenre) {
 export function diagram(content: string, box = '0 0 48 48', paired = false, board?: BoardWithGenre) {
   const xml = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}"><style>${ink}${paired ? pairedInk : ''}${clueInk(board)}</style>${content}</svg>`;
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+}
+
+/** A beam label and count share a 30-unit strip. Split longer labels
+ * at their field boundary, using the installed frame centers. */
+export function mirrorBoard(api: InputModule, board: BoardWithGenre, state: Answers,
+  trial?: { levels: Record<string, number[]> }) {
+  const spaces = api.outsideSpaces(board);
+  let pairs = '';
+  const outside = board.outside?.map((value, slot) => {
+    if (typeof value !== 'string' || value.length <= 3) return value;
+    const parts = /^(2?)([a-zA-Z]):(\?|\d{1,3})$/.exec(value);
+    if (!parts) throw Error('Invalid mirror label');
+    const [, second, letter, count] = parts;
+    const [x, y] = spaces[slot].center;
+    const fill = second ? 'var(--mark-blue)' : 'var(--board-ink)';
+    pairs += `<g fill="${fill}"><rect x="${x - 4}" y="${y - 4}" width="8" height="8" fill="white"/>` +
+      `<text x="${x}" y="${y - 7}" style="font-size:13px">${second ? '②' : ''}${letter}</text>` +
+      `<text x="${x}" y="${y + 7}" style="font-size:13px">${count}</text></g>`;
+    return null;
+  });
+  return api.boardContent(outside ? { ...board, outside } : board, state, undefined, undefined, trial) + pairs;
 }
 
 function trialClass(level = 0) {

@@ -162,6 +162,7 @@ export function answerChoices(view: InputView, english: boolean, layout = view.a
 }
 
 const terms: Record<string, string> = {
+  '＼の鏡': '＼ mirror', '／の鏡': '／ mirror', 鏡なし: 'No mirror', 交差: 'Crossing', 斜線なし: 'No slash',
   '芯なし': 'No tip', '上向きの芯': 'Tip up', '右向きの芯': 'Tip right', '下向きの芯': 'Tip down', '左向きの芯': 'Tip left',
   '上と右・下と左': 'Up–right / down–left', '上と左・下と右': 'Up–left / down–right', '二重の曲がりなし': 'No double turn',
   '白丸 ○': 'Hollow circle ○', '黒丸 ●': 'Filled circle ●', 風船: 'Balloon', 鉄球: 'Iron ball',

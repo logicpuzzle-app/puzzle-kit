@@ -6,7 +6,7 @@ import { readAnswer } from '../../rule-kit/shared/answer';
 import { locationOf } from '../../rule-kit/shared/tools';
 import type { CanvasProps } from '../../components/canvas/CanvasOverride';
 import { useInputs, type CommonInputs } from './context';
-import { clueDots, diagram, mixedEdges, shadedNumbers } from './diagram';
+import { clueDots, diagram, mirrorBoard, mixedEdges, shadedNumbers } from './diagram';
 import { neighbor, sites, type Point, type Site } from './sites';
 import { startStroke } from './stroke';
 
@@ -68,6 +68,8 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
       return diagram(shadedNumbers(api, visible, state, answer?.values, trial), box, true, visible);
     if (visible.genre === 'balloon-box' || visible.genre === 'pencils' || visible.genre === 'fire-walk')
       return diagram(mixedEdges(view, visible, state, answer?.values, trial), box, true, visible);
+    if (visible.genre === 'kin-kon-kan')
+      return diagram(mirrorBoard(api, visible, state, trial), box, false, visible);
     const dots = view.spec.clueDot && answer && showClues ? clueDots(api, visible, answer.values, trial?.levels.shade) : '';
     // A fixed zero in Bonsai only restricts the root tool. Render dots for
     // explicit "no root" entries, keeping the fixed values for validation.
