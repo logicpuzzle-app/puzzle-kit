@@ -106,8 +106,10 @@ function SingleField({ inputs, view, field }: Props) {
     ? (field === 'pieceCount' ? (en ? 'Ships' : '船の数') : (en ? 'Cells per ship' : '船のマス数'))
     : titles[field][en ? 1 : 0];
   const pieces = field === 'shapeBank';
+  // Five Cells and Pentominous omit the default size. Respect explicit defaults such as Tet Color's four.
   const suggested = (field === 'pieceSize' || numeric) && value === undefined
-    ? view.api.fresh(view.spec.genre, view.board.h, view.board.w)[field] : undefined;
+    ? view.api.fresh(view.spec.genre, view.board.h, view.board.w)[field] ?? (field === 'pieceSize' ? 5 : undefined)
+    : undefined;
   const saved = Array.isArray(value) ? value.join(pieces ? '\n' : ', ') : String(value ?? suggested ?? '');
   const [draft, edit] = useState(saved);
   const options: Record<string, string> | undefined = field === 'pieceSize' && !numeric ? { '4': '4', '5': '5' } :

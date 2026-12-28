@@ -342,6 +342,26 @@ test('edit the word list and alphabet together and keep only valid answers', asy
   expect((await save()).settings.values).toEqual({ alphabet: 'BZ', wordBank: [] });
 });
 
+for (const [key, initial, other] of [
+  ['rule-0051', '5', '4'], ['pentominous', '5', '4'], ['tet-color', '4', '5'],
+]) {
+  test('show the effective piece size in both modes and restore it on undo for ' + key, async ({ page }) => {
+    const { bar, save, undo } = await open(page, key);
+    const field = page.locator('[data-input-field=pieceSize]');
+    const select = field.locator('select');
+    const before = (await save()).settings.values;
+    await expect(select).toHaveValue(initial);
+    await bar.getByRole('button', { name: '解答', exact: true }).click();
+    await expect(field).toHaveText('ピースのマス数 ' + initial);
+    await bar.getByRole('button', { name: '作問', exact: true }).click();
+    await select.selectOption(other);
+    expect((await save()).settings.values.pieceSize).toBe(Number(other));
+    await undo();
+    await expect(select).toHaveValue(initial);
+    expect((await save()).settings.values).toEqual(before);
+  });
+}
+
 test('apply and undo ship counts, sizes and normal or crossing links', async ({ page }) => {
   const { save, undo } = await open(page, 'the-convoy');
   const update = async (field: string, value: string) => {
