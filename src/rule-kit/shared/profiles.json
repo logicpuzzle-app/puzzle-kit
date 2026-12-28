@@ -19,6 +19,7 @@
   {"genre":"border-block","operator":"boundary_rooms::Division::BorderBlock","layer":"border","tools":["bound-number","question","vertex-dot"]},
   {"genre":"bouba-kiki-loop","operator":"bouba_kiki_loop::BoubaKikiLoop","layer":"line","topology":"hexo","tools":["hexagon","triangle","diamond","unused"],"lineMode":"bouba"},
   {"genre":"building-walk","operator":"room_tours::Kind::Building","layer":"line","tools":["start","finish","number","lift","lift-up","lift-down"]},
+  {"genre":"bunnyhop","operator":"split_grid::Bunnyhop","layer":"cellArc","topology":"cell-arcs","tools":["wall"]},
   {"genre":"castle-wall","operator":"castle_wall::CastleWall","layer":"line","tools":["wall","inside","outer-wall","diagonal-count","arrow-unknown"]},
   {"genre":"catch-22","operator":"catch_22::Catch22","layer":"value","tools":["white","black","unused"]},
   {"genre":"chess-avoidance","operator":"chess_avoidance::ChessAvoidance","layer":"shade","tools":["unused"],"fields":["pieceCounts"]},

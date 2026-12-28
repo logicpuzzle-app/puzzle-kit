@@ -183,6 +183,7 @@ export function answerChoices(view: InputView, english: boolean, layout = view.a
 }
 
 const terms: Record<string, string> = {
+  上辺の弧: 'Top arc', 右辺の弧: 'Right arc', 下辺の弧: 'Bottom arc', 左辺の弧: 'Left arc',
   登山道: 'Trail', 等高線: 'Contour',
   ピン: 'Pin', ひし形: 'Diamond', 黄の枝: 'Yellow branch', マゼンタの枝: 'Magenta branch', シアンの枝: 'Cyan branch',
   '＼の鏡': '＼ mirror', '／の鏡': '／ mirror', 鏡なし: 'No mirror', 交差: 'Crossing', 斜線なし: 'No slash',
