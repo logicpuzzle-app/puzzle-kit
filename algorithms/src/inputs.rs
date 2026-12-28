@@ -7,6 +7,7 @@ pub(crate) mod hex;
 pub(crate) mod moves;
 pub(crate) mod points;
 pub(crate) mod segments;
+pub(crate) mod triangles;
 
 #[derive(Serialize)]
 pub(super) struct Frame {
