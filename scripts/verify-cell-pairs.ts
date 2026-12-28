@@ -41,6 +41,177 @@ export function verifyCellPairs(runtime: RuleRuntime) {
     return table.items[at];
   }
 
+  it('retains the exact vertex segments when a new mark changes their slots', () => {
+    function exercise(file: string, first: string, last: string) {
+      const { session, store, view, check } = open('kouchoku', file);
+      function stamp(id: string, value: 'dot' | 'A' | null) {
+        store.getState().setActiveLayer('problem');
+        const v = view(), points = v.mapping.problem.vertexClues;
+        const at = points.index.vertex.get(id);
+        assert(at !== undefined && writeClue(store, v, 'vertexClues', points.items[at], value));
+        store.getState().setActiveLayer('answer');
+      }
+      assert.equal(view().mapping.answer('vertexLine').items.length, 0);
+      stamp('c', 'A');
+      stamp('b|c', 'dot');
+      stamp(last, 'dot');
+      const v = view();
+      const [a, b, c] = v.mapping.answer('vertexLine').items;
+      assert.deepEqual([a, b, c].map(t => [t.kind, t.id, t.peer]), [
+        ['vertex', 'c', 'b|c'], ['vertex', 'c', last], ['vertex', 'b|c', last],
+      ]);
+      assert(writeAnswers(store, v, new Map([[a, 0], [b, 1], [c, 1]])));
+      stamp(first, 'A');
+      assert.deepEqual(check().state, { vertexLine: [null, null, null, 0, 1, 1] });
+      const next = view(), link = next.mapping.answer('vertexLine').items[2];
+      const { cells, outside, vertexClues } = next.mapping.problem;
+      assert.deepEqual([link.id, link.peer], [first, last]);
+      const prior = check();
+      for (const wrong of [cells.items[cells.index.cell.get(first)!], outside.items[outside.index.edge.get(first)!],
+        vertexClues.items[vertexClues.index.vertex.get(first)!], { ...link }, a, view().mapping.answer('vertexLine').items[2]]) {
+        assert(!writeAnswers(store, next, new Map([[link, 1], [wrong, 0]])));
+        assert.deepEqual(check(), prior);
+      }
+      assert(!writeAnswers(store, v, new Map([[a, 1]])));
+      assert(writeAnswers(store, next, new Map([[link, 1]])));
+      const updated = check();
+      assert.deepEqual(updated.state, { vertexLine: [null, null, 1, 0, 1, 1] });
+      const lines = Object.values(store.getState().puzzle.answer.lines);
+      assert(lines.every(l => l.fromType === 'vertex' && l.toType === 'vertex' && l.lineTarget === 'edge' && !l.edgeId));
+      const added = lines.find(l => l.from === first && l.to === last)!;
+      const saved = JSON.parse(writeBoardFile(session, 'play', runtime));
+      const { session: copy } = readBoardFile(saved, runtime, false);
+      assert.deepEqual(programRequest(copy.program, copy.store.getState(), 'check'), updated);
+      for (const change of [{ fromType: 'cell' }, { toType: 'cell' }, { to: first }, { to: 'vertex-1-1' },
+        { to: 'A' }, { from: 'c' }, { edgeId: first }, { lineTarget: 'cell' }, { ruleColor: 'red' }]) {
+        const bad = structuredClone(saved);
+        Object.assign(bad.board.state.answer.lines[added.id], change);
+        assert.throws(() => readBoardFile(bad, runtime, false));
+      }
+      stamp('c', null);
+      assert.deepEqual(check().state, { vertexLine: [null, 1, 1] });
+      store.getState().undo();
+      assert.deepEqual(check(), updated);
+      store.getState().redo();
+      stamp(last, null);
+      assert.deepEqual(check().state, { vertexLine: [null] });
+      return updated;
+    }
+    const source = JSON.stringify(opaque);
+    const renamed = source.replaceAll('"a|b"', '" 線 / κ "');
+    const base = exercise(source, 'a|b', 'a');
+    assert.deepEqual(exercise(renamed, ' 線 / κ ', 'a'), base);
+    assert.deepEqual(exercise(renamed.replaceAll('"a"', '"a|b"'), ' 線 / κ ', 'a|b'), base);
+  });
+
+  it('invalidates a long segment on a stale mode, in-place clue edit, missing or duplicate vertex', () => {
+    const { store, view } = open('unparalleled');
+    store.getState().setActiveLayer('problem');
+    const edit = view(), points = edit.mapping.problem.vertexClues;
+    assert(writeClues(store, edit, 'vertexClues', new Map([0, 2, 4].map(i => [points.items[i], 'dot']))));
+    store.getState().setActiveLayer('answer');
+    const v = view(), [left, right] = v.mapping.answer('vertexLine').items;
+    const draw = () => writeAnswers(store, v, new Map([[left, 1], [right, 0]]));
+    store.setState({ useTopology: false });
+    assert(!draw());
+    store.setState({ useTopology: true });
+    const vertices = store.getState().topology!.vertices;
+    const endpoint = vertices.get(right.peer!)!;
+    vertices.set('duplicate', { ...endpoint, id: 'duplicate' });
+    assert.throws(view);
+    assert(!draw());
+    vertices.delete('duplicate');
+    vertices.delete(endpoint.id);
+    assert.throws(view);
+    assert(!draw());
+    vertices.set(endpoint.id, endpoint);
+    assert.deepEqual(view().board, v.board);
+    const marks = store.getState().puzzle.problem.symbols;
+    const mark = Object.values(marks).find(m => m.cellId === left.id)!;
+    delete marks[mark.id];
+    assert(!draw());
+    assert.deepEqual(store.getState().puzzle.answer, createEmptyElements());
+  });
+
+  it('keeps a square centered on the correct kind of point and rejects misordered vertex segments', () => {
+    const { store, view, check } = open('taj-mahal');
+    store.getState().setActiveLayer('problem');
+    const edit = view();
+    assert(writeClue(store, edit, 'cells', edit.mapping.problem.cells.items[0], 0));
+    const v = view(), { board, api, spec, mapping } = v;
+    const { pairs } = mapping.segments!;
+    assert.deepEqual(pairs, [[0, 1], [0, 3], [1, 4], [3, 4]]);
+    const art = pointLines(v, api.fresh(board.genre, board.h, board.w), { vertexLine: [1, 0, null, null] },
+      { levels: { vertexLine: [1, 2, 0, 0] } });
+    assert(art.includes('class="trail"') && art.includes('class="kit-point-cross trial trial2"'));
+    const options = api.genreOptions(spec.genre, board);
+    for (const bad of [{ vertexPairs: () => pairs.slice().reverse() }, { vertexRun: undefined },
+      { vertexMesh: () => ({ pairs }) }, { lineJunctions: false }, { lineClass: () => 1 }])
+      assert.throws(() => initialLayers({ ...api, genreOptions: () => ({ ...options, ...bad }) }, spec, board));
+    // A second center on a corner of this square invalidates its edges.
+    store.getState().setActiveLayer('answer');
+    const answer = view();
+    assert(writeAnswers(store, answer, new Map([[answer.mapping.answer('vertexLine').items[0], 1]])));
+    const prior = check();
+    store.getState().setActiveLayer('problem');
+    const next = view();
+    assert(writeClue(store, next, 'vertexClues', next.mapping.problem.vertexClues.items[0], 'circle'));
+    assert.equal(view().mapping.segments!.pairs.length, 0);
+    assert.deepEqual(check().state, { vertexLine: [] });
+    assert(!Object.keys(store.getState().puzzle.answer.lines).length);
+    store.getState().undo();
+    assert.deepEqual(check(), prior);
+  });
+
+  it('protects segment frames and gaps when cells become holes and rejects moved mesh points', () => {
+    for (const genre of ['unrectangles', 'untangram']) {
+      const { store, view, check } = open(genre);
+      const v = view(), { board, spec, api, mapping } = v;
+      const { pairs, fixed } = mapping.segments!;
+      const { items } = mapping.answer('vertexLine');
+      assert.equal(fixed.filter(n => n === 1).length, 8);
+      const edge = pairs.findIndex(([a, b]) => a === 1 && b === 4);
+      const frame = pairs.findIndex(([a, b]) => a === 0 && b === 1);
+      const cut = pairs.findIndex(([a, b]) => a === 0 && b === 5);
+      assert(edge >= 0 && frame >= 0 && cut >= 0 && !pairs.some(([a, b]) => a === 0 && b === 8));
+      for (const n of [0, 1, null]) assert(!writeAnswers(store, v, new Map([[items[frame], n]])));
+      for (const vertexLine of [fixed.with(frame, 0), fixed.with(frame, null), fixed.with(cut, 1)])
+        assert.throws(() => initialLayers({ ...api, initial: () => ({ vertexLine }) }, spec, board));
+      assert(writeAnswers(store, v, new Map([[items[edge], 0], [items[cut], 1]])));
+      const prior = check();
+      assert.deepEqual(prior.state, { vertexLine: fixed.with(edge, 0).with(cut, 1) });
+      if (genre === 'untangram') {
+        const options = api.genreOptions(genre, board);
+        const positions = mapping.points.flat().map((_, i) => api.center(board, i, true));
+        for (const extra of [{ points: positions.slice().reverse() }, { pairs: pairs.slice().reverse() }, { endpointsOnly: false }])
+          assert.throws(() => initialLayers({ ...api, genreOptions: () => ({ ...options,
+            vertexMesh: () => ({ pairs, points: positions, endpointsOnly: true, ...extra }) }) }, spec, board));
+        continue;
+      }
+      store.getState().setActiveLayer('problem');
+      const current = view();
+      assert(writeClue(store, current, 'cells', current.mapping.problem.cells.items[0], 'unused'));
+      assert.equal(view().mapping.segments!.fixed[edge], 1);
+      assert.equal(view().mapping.segments!.fixed[frame], 0);
+      assert.equal(Object.keys(store.getState().puzzle.answer.lines).length, 1);
+      store.getState().setActiveLayer('answer');
+      const changed = view();
+      for (const n of [0, 1, null])
+        assert(!writeAnswers(store, changed, new Map([[changed.mapping.answer('vertexLine').items[frame], n]])));
+      store.getState().undo();
+      assert.deepEqual(check(), prior);
+    }
+  });
+
+  it('rejects a knight projection using the cell dimensions or bypassing the vertex grid', () => {
+    const { board, mapping, api, spec } = open('oddstitch').view();
+    const options = api.genreOptions(spec.genre, board);
+    const pairs = mapping.segments!.pairs;
+    assert.equal(pairs.length, 8);
+    for (const vertexPairs of [() => pairs, (_: unknown, helpers: { knightEdges(p: object): unknown }) => helpers.knightEdges(board)])
+      assert.throws(() => initialLayers({ ...api, genreOptions: () => ({ ...options, vertexPairs }) }, spec, board));
+  });
+
   it('reindexes point connections after adding a clue and removes only strokes touching a deleted dot', () => {
     function exercise(file: string, first: string, last: string) {
       const { session, store, view, check } = open('dot-square', file);

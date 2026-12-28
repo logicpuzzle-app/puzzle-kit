@@ -1490,6 +1490,92 @@ for (const [name, key] of pointConnections) {
   });
 }
 
+const vertexSegments = [
+  ['Kouchoku', 'rule-0079'], ['Oddstitch', 'oddstitch'], ['Unparalleled', 'unparalleled'],
+  ['Taj Mahal', 'rule-0249'], ['Unrectangles', 'unrectangles'], ['Untangram', 'untangram'],
+] as const;
+
+for (const [name, key] of vertexSegments) {
+  test(name + ' chooses long vertex segments by both endpoints', async ({ page, isMobile }) => {
+    const { play, svg, save, content, tool, bar } = await paired(page, key);
+    // Editing adds the clue text to a vertex's accessible name.
+    const vertex = (r: number, c: number) => svg.getByRole('button',
+      { name: new RegExp('^頂点 ' + r + '行' + c + '列(?: |$)') });
+    const pick = (point: Locator) => isMobile ? point.tap() : point.click();
+    const history = (label: string) => page.getByRole('button', { name: label, exact: true }).first().click();
+    const draw = (n: number) => page.locator('[data-answer-tool="' + n + '"]').click();
+    const lines = async () => Object.values((await save()).answer.lines) as Array<{
+      id: string; from: string; to: string; ruleExcluded?: boolean;
+    }>;
+    const byId = (list: Awaited<ReturnType<typeof lines>>) => Object.fromEntries(list.map(l => [l.id, l]));
+    const marked = name === 'Unparalleled' || name === 'Kouchoku';
+    const square = name === 'Taj Mahal';
+    const start = vertex(2, 2);
+    const end = square ? vertex(2, 4) : vertex(3, 4);
+    const excluded = square ? vertex(4, 2) : vertex(4, 3);
+    if (marked) {
+      await tool('vertex-dot');
+      for (const p of [start, end, excluded]) await pick(p);
+    } else if (square) {
+      const mode = page.locator('[data-input-field=shape] input');
+      await mode.check();
+      expect((await save()).settings.values.shape).toBe('allow-no-centers');
+      await mode.uncheck();
+      await tool('vertex-circle');
+      await pick(vertex(3, 3));
+    }
+    await play();
+    await expect(svg).toHaveAttribute('data-input-board', 'vertexLine');
+    await expect(svg).toHaveAttribute('data-move-input', 'true');
+    await draw(1);
+    const initial = await content();
+    await pick(start);
+    await expect(end).toHaveAttribute('data-move-end', 'true');
+    await expect(excluded).toHaveAttribute('data-move-end', 'true');
+    if (marked) await expect(svg.locator('[data-move-end]')).toHaveCount(2);
+    await pick(end);
+    expect(await content()).not.toEqual(initial);
+    await history('元に戻す');
+    expect(await content()).toEqual(initial);
+    await history('やり直す');
+    await draw(0);
+    await excluded.focus();
+    await page.keyboard.press('Enter');
+    await start.focus();
+    await page.keyboard.press('Space');
+    await expect(page.locator('[data-excluded-count]')).toHaveAttribute('data-excluded-count', '1');
+    await pick(start);
+    await expect(svg.locator('[data-move-value="1"]')).toHaveCount(1);
+    await expect(svg.locator('[data-move-value="0"] path')).toHaveCount(1);
+    await expect(excluded).toHaveAttribute('aria-description', /×/);
+    await pick(start);
+    const both = await lines();
+    expect(both).toHaveLength(2);
+    expect(both.filter(line => line.ruleExcluded)).toHaveLength(1);
+    for (const line of both) {
+      expect(line).toMatchObject({ fromType: 'vertex', toType: 'vertex', lineTarget: 'edge' });
+      expect(line).not.toHaveProperty('edgeId');
+    }
+    await draw(1);
+    await page.mouse.move(...await center(end));
+    await page.mouse.down();
+    await page.mouse.move(...await center(start), { steps: 5 });
+    await page.mouse.up();
+    expect(await lines()).toMatchObject([{ ruleExcluded: true }]);
+    await history('元に戻す');
+    if (marked) {
+      await bar.getByRole('button', { name: '作問', exact: true }).click();
+      await tool('vertex-dot');
+      await pick(vertex(1, 1));
+      expect(byId(await lines())).toEqual(byId(both));
+      await pick(end);
+      expect(await lines()).toMatchObject([{ ruleExcluded: true }]);
+      await history('元に戻す');
+    }
+    expect(byId(await lines())).toEqual(byId(both));
+  });
+}
+
 const vertexMoves = [
   ['Subwhirl', 'rule-0415'], ['Barbed Wire', 'barbed-wire'], ['Field Trespass', 'field-trespass'],
   ['Roost', 'roost'], ['Shape Grid', 'shape-grid'], ['Subway', 'subway'], ['Tumbleweed', 'tumbleweed'],
