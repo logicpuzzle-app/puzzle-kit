@@ -118,8 +118,8 @@ const profiles = new Map<string, InputProfile>(signatures.map(({ layer, layers, 
   const names = layers ?? [layer];
   if (!names.every((name): name is AnswerLayer =>
     name === 'shade' || name === 'line' || name === 'value' || name === 'border') ||
-      (names.length !== 1 && !(names.length === 2 && names.includes('shade') &&
-        (names.includes('line') || names.includes('border') || names.includes('value')))))
+      names.length < 1 || new Set(names).size !== names.length ||
+      names.length > (names.includes('shade') ? 2 : 3))
     throw Error('Unsupported shared answer layers');
   const { lineMode } = spec;
   if (lineMode !== undefined && (!names.includes('line') || (lineMode !== 'color' && lineMode !== 'directed')))
@@ -237,7 +237,18 @@ export function acceptedBoard(api: InputModule, spec: InputProfile, raw: unknown
 function pairedPalette(spec: InputProfile, layer: AnswerLayer, options: Vocabulary, choices?: Palette) {
   if (layer === 'line' && ((spec.lineMode === 'color') !== (typeof options.lineClass === 'function') ||
       (spec.lineMode === 'directed') !== (typeof options.answerMarks === 'function'))) return false;
-  if (layer === 'value') return options.emptyValue === true && !options.zeroIsNumber && !choices;
+  if (layer === 'value') {
+    if (spec.layers.includes('shade')) return options.emptyValue === true && !options.zeroIsNumber && !choices;
+    if (spec.genre !== 'pencils' && spec.genre !== 'fire-walk')
+      return options.zeroIsNumber === true && !options.emptyValue && !choices;
+    // The terminal point of a pencil has four orientations. On a fire
+    // square there are two ways of joining the four edges. Zero is explicit.
+    const size = spec.genre === 'pencils' ? 5 : 3;
+    const codes = new Set(choices?.map(([code]) => code));
+    return !options.zeroIsNumber && (spec.genre === 'pencils' ? options.emptyValue === true : options.valueMin === 0) &&
+      choices?.length === size && codes.size === size &&
+      choices.every(([, label], i) => codes.has(String(i)) && typeof label === 'string' && !!label.trim());
+  }
   const count = layer === 'shade' ? spec.shadeChoices : spec.lineMode && 3;
   if (!count) return !choices;
   const codes = new Set(choices?.map(([code]) => code));
@@ -263,7 +274,8 @@ export function initialLayers(api: InputModule, spec: InputProfile, board: Board
         !Object.hasOwn(initial, layer) || !Array.isArray(fixed) || fixed.length !== count ||
         !Array.from(fixed).every(v => v === null || Number.isInteger(v) && v >= 0 && v <= (spec.layers.length > 1 ? max : 65535)))
       throw Error('Incompatible answer layer');
-    if (spec.layers.length > 1 && !pairedPalette(spec, layer, options, choices))
+    if (spec.layers.length > 1 && (!pairedPalette(spec, layer, options, choices) ||
+        (layer === 'value' && choices && max !== choices.length - 1)))
       throw Error('Incompatible answer palette');
     return { layer, fixed, max, choices };
   });
@@ -287,13 +299,10 @@ export function inputPlan(shared: InputProfile, raw?: unknown): ProgramBoardPlan
     sample = { h, w, cells, inputFields };
   }
   // Shared programs use the complete layer list for editing and checking.
-  // A pair of cell layers has no path or edge controls.
+  // Report the primary tool to clients that only display one answer type.
   if (layers.includes('value')) return { ...plan, sample, answer: 'number', digits: { min: 0, marks: [] } };
-  if (layers.length === 2) {
-    const path = layers.includes('border') ? 'border' : 'line';
-    return { ...plan, sample, answer: 'path', path, shade: true, edgeCrosses: true };
-  }
-  const [layer] = layers;
-  if (layer === 'line' || layer === 'border') return { ...plan, sample, answer: 'path', path: layer, edgeCrosses: true };
-  if (layer === 'shade') return { ...plan, sample, answer: 'shade' };
+  const path = layers.find(layer => layer === 'line' || layer === 'border');
+  if (path && layers.includes('shade')) return { ...plan, sample, answer: 'path', path, shade: true, edgeCrosses: true };
+  if (path) return { ...plan, sample, answer: 'path', path, edgeCrosses: true };
+  if (layers.includes('shade')) return { ...plan, sample, answer: 'shade' };
 }

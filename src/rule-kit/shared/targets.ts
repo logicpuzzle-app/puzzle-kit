@@ -67,9 +67,13 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
   // must still be distinct within (and between) live projections.
   const pairedCells = spec.layers.includes('shade') && spec.layers.includes('value');
   const shades = pairedCells ? gridTargets('cell', rows) : cells;
-  const values = pairedCells ? gridTargets('cell', rows) : cells;
+  const mixed = spec.layers.length > 1 && !spec.layers.includes('shade');
+  const values = pairedCells || mixed && spec.layers.includes('value') ? gridTargets('cell', rows) : cells;
+  // A clue, a path and a wall can use a single edge ID. Actions must be
+  // scoped to their original target, even if every other field matches.
+  const walls = mixed && spec.layers.includes('border') ? targets(interior('border')) : edgeClues;
   const answer = (layer: InputProfile['layers'][number]) =>
-    layer === 'line' ? line! : layer === 'border' ? edgeClues : layer === 'value' ? values : shades;
+    layer === 'line' ? line! : layer === 'border' ? walls : layer === 'value' ? values : shades;
   const problem: Record<Location, ReturnType<typeof targets>> =
     { cells, borders: edgeClues, edgeClues, vertexClues, outside };
   return { h, w, rows, points, problem, answer };

@@ -36,6 +36,11 @@ export const lixTypes: readonly string[] = ['L', 'I', 'X', 'LI', 'LX', 'IX', 'LI
 export function numberRange(view: InputView, tool: string): [number, number] | undefined {
   const { board, api } = view;
   if (tool === 'circle-count') return [0, board.cells.length];
+  if (tool === 'body-length' && board.genre === 'pencils') return [0, 255];
+  if (board.genre === 'topo') {
+    if (tool === 'area-total') return [0, 99];
+    if (tool === 'edge-area-total') return [0, 98];
+  }
   const n = api.numberInput(tool);
   if (!n || n.format === 'series') return;
   const options = api.genreOptions(board.genre, board);
@@ -49,7 +54,7 @@ export function numberRange(view: InputView, tool: string): [number, number] | u
 }
 
 const multi: Record<string, string[]> = {
-  'circle-count': ['circle-count'],
+  'body-length': ['length-count'], 'circle-count': ['circle-count'],
   compass: ['arm-0', 'arm-1', 'arm-2', 'arm-3'],
   fraction: ['frac-top', 'frac-bottom'],
   lengths: ['room-lengths'], kana: ['kana-letter'], 'goal-count': ['symbol-count'], 'neighbor-count': ['symbol-count'],
