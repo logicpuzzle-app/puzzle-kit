@@ -163,14 +163,15 @@ function editGridExtent(state: PuzzleStore, newGrid: GridConfig): Partial<Puzzle
   };
   const answer = retainMarks(retained.answer, state.puzzle.answer);
   const puzzle = problem === retained.problem && answer === retained.answer ? retained : { ...retained, problem, answer };
+  const trialStack = state.trialStack.map(layer => retainMarks(state.useTopology
+    ? retainTopologyElements(layer, before, topology) : gridTriangle ? retainGridTriangleElements(layer, before, topology, state.grid, grid) : retainVertexNotes(layer), layer));
   if (state.currentSchemaId === null && state.workspaceInputs &&
-      !state.workspaceInputs.canResize({ grid, topology, useTopology: state.useTopology, puzzle }))
+      !state.workspaceInputs.canResize({ grid, topology, useTopology: state.useTopology, puzzle, trialStack }))
     return { gridChangeBlocked: true };
   const liveElements = new Set([puzzle.problem, puzzle.answer].flatMap(layer =>
     Object.values(layer).flatMap(collection => collection && typeof collection === 'object' ? Object.keys(collection) : [])));
   return { grid, topology, puzzle,
-    trialStack: state.trialStack.map(layer => retainMarks(state.useTopology
-      ? retainTopologyElements(layer, before, topology) : gridTriangle ? retainGridTriangleElements(layer, before, topology, state.grid, grid) : retainVertexNotes(layer), layer)),
+    trialStack,
     selectedElements: state.selectedElements.filter(id => liveElements.has(id)),
     hoverCell: state.hoverCell && full.cells.has(state.hoverCell) ? state.hoverCell : null,
     cursorCell: state.cursorCell && full.cells.has(state.cursorCell) ? state.cursorCell : null,

@@ -175,6 +175,31 @@ it('groups edits, rejects partial writes, and undoes locking a player mark in th
   expect(readAnswer(v.layout, store.getState().puzzle.answer, 'judge').state).toEqual({ border: [1, 1, 0, 0] });
 });
 
+it('scopes pending gestures and givens to live trial snapshots', () => {
+  const { store, current, project } = open();
+  const state = store.getState();
+  state.setActiveLayer('answer');
+  const mark = (v: ReturnType<typeof current>, slot: number, value: number | null) =>
+    writeAnswers(store, v, new Map([[v.layout.targets.items[slot], value]]));
+  expect(mark(current(), 0, 1)).toBe(true);
+  const committed = current();
+  const before = project();
+  state.enterTrial();
+  expect(mark(committed, 1, 0)).toBe(false);
+  expect(mark(current(), 0, null)).toBe(true);
+  expect(mark(current(), 1, 0)).toBe(true);
+  expect(current().trial?.levels.border).toEqual([0, 1, 0, 0]);
+  state.enterTrial();
+  expect(mark(current(), 2, 1)).toBe(true);
+  expect(current().trial?.levels.border).toEqual([0, 1, 2, 0]);
+  state.setActiveLayer('problem');
+  const v = current();
+  expect(writeClue(store, v, 'edgeClues', v.mapping.problem.edgeClues.items[0], 'black')).toBe(false);
+  state.rejectTrial();
+  expect(project()).toEqual(before);
+  expect(current().trial).toBeUndefined();
+});
+
 it('uses the live cell or vertex positions for pointing and keyboard navigation', () => {
   const view = open().current();
   const cells = sites(view, 'cells', false);

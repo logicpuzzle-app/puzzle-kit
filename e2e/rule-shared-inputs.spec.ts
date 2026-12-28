@@ -147,6 +147,25 @@ test('optional settings can be rejected, cleared and restored', async ({ page })
   await expect(field.locator('input')).toHaveValue('2, 3, 4');
 });
 
+test('trial marks keep their value and can be accepted or discarded', async ({ page }) => {
+  const { svg, site, bar, save } = await open(page, 'rule-0090');
+  await bar.getByRole('button', { name: '解答', exact: true }).click();
+  await page.locator('[data-answer-tool="2"]').click();
+  const trial = (name: string) => page.getByRole('button', { name, exact: true }).first().click();
+  const content = async () => decodeURIComponent((await svg.locator('image').getAttribute('href'))!);
+  const initial = await content();
+  await trial('仮置き開始');
+  await site(0).click();
+  expect(await content()).toContain('class="trial ');
+  await trial('取消');
+  expect(await content()).toBe(initial);
+  await trial('仮置き開始');
+  await site(0).click();
+  await trial('確定');
+  expect(await content()).not.toContain('class="trial ');
+  expect(Object.values((await save()).answer.numbers)).toMatchObject([{ value: '2' }]);
+});
+
 test('zoomed pan moves the viewport without entering a clue', async ({ page }) => {
   const { svg, save } = await open(page, 'rule-0090');
   const zoom = page.locator('[data-canvas-zoom]');

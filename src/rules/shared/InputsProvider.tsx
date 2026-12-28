@@ -19,7 +19,8 @@ function Inputs({ session, children }: { session: ProgramSession; children: Reac
   const { i18n } = useTranslation();
   const { store: useBoard, plan: { shared }, program: { inputs } } = session;
   const source = useBoard(useShallow(s => ({
-    puzzle: s.puzzle, grid: s.grid, topology: s.topology, useTopology: s.useTopology, schema: s.currentSchemaId,
+    puzzle: s.puzzle, grid: s.grid, topology: s.topology, useTopology: s.useTopology,
+    schema: s.currentSchemaId, trialStack: s.trialStack,
   })));
   const problem = useBoard(s => s.activeLayer === 'problem' && !s.isPlayerMode);
   const preview = useBoard(s => s.isSolving || s.isSolverMode || !!s.previewGrid);

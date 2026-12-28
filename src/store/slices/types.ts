@@ -368,7 +368,7 @@ export interface ConstraintSlice {
   workspaceInputs?: {
     fresh(rows: number, cols: number): import('../../rule-kit/shared/profile.js').InputSettings;
     clearProblem(): boolean;
-    canResize(next: Pick<PuzzleStore, 'grid' | 'topology' | 'useTopology' | 'puzzle'>): boolean;
+    canResize(next: Pick<PuzzleStore, 'grid' | 'topology' | 'useTopology' | 'puzzle' | 'trialStack'>): boolean;
   };
   // Current puzzle schema ID (null = no preset selected)
   currentSchemaId: string | null;

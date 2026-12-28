@@ -28,6 +28,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
   const { t } = useTranslation();
   const { problem, choice, english, erase, preview, session: { store: useBoard } } = inputs;
   const solution = useBoard(s => s.isSolverMode ? s.solverResult : null);
+  const partial = useBoard(s => s.isPartialResult);
   const showAnswers = useBoard(s => s.showAnswerLayer);
   const showClues = useBoard(s => s.showProblemLayer);
   const { api, board, layout } = view;
@@ -52,11 +53,13 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
   const [x, y, w, h] = box.split(' ').map(Number);
   const art = useMemo(() => {
     const visible = showClues ? board : api.fresh(board.genre, board.h, board.w);
-    const answer = solution ? readAnswer(layout, solution, 'check') : showAnswers ? view.answer : null;
+    const answer = solution ? readAnswer(layout, solution, partial ? 'check' : 'judge')
+      : showAnswers ? view.answer : null;
     const values = showClues ? (answer?.state[layout.layer] ?? layout.fixed) : answer?.values;
     const state = values ? { [layout.layer]: values } : {};
-    return diagram(api.boardContent(visible, state), box);
-  }, [api, board, box, view, layout, showClues, showAnswers, solution]);
+    const trial = !solution && showAnswers ? view.trial : undefined;
+    return diagram(api.boardContent(visible, state, undefined, undefined, trial), box);
+  }, [api, board, box, view, layout, showClues, showAnswers, solution, partial]);
 
   function zoom(value: number) {
     cancel();

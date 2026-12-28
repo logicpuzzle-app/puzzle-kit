@@ -82,7 +82,8 @@ export interface InputModule {
   toolValue(tool: string, n: number, direction: string, letter: string, fields: string[]): Mark;
   clueLabel(spec: { id: string }, tool: string, board: BoardWithGenre): string;
   markIcon(tool: string, id: string, board: BoardWithGenre): string;
-  boardContent(board: BoardWithGenre, answers: Answers): string;
+  boardContent(board: BoardWithGenre, answers: Answers, cursor?: number, label?: undefined,
+    trial?: { levels: Record<string, number[]> }): string;
   viewBox(board: BoardWithGenre): string;
   center(board: BoardWithGenre, slot: number, vertex?: boolean): [number, number];
   outsideSpaces(board: BoardWithGenre): { center: [number, number]; mid: [number, number] }[];

@@ -39,6 +39,13 @@ text { font: bold 16px system-ui, sans-serif; text-anchor:middle; dominant-basel
 .target-letter,.lamp-letter,.key-letter { fill:white; font-size:13px }
 .key-letter { font-size:19px }
 .lamp-letter { font-size:12px }
+.trial { color:#7943af }
+.trial2 { color:#087e71 }
+.trial-fill > * { fill:currentColor }
+.trial-cross line,.trial-stroke :is(line,path,polyline) { stroke:currentColor }
+.trial-dots :is(line,path,polyline) { stroke:currentColor;stroke-width:3;stroke-dasharray:1 6 }
+.trial-symbol :is(g,path,line,rect,polygon,circle,ellipse) { stroke:currentColor;stroke-width:3 }
+.trial-symbol text { paint-order:stroke fill;stroke:white;stroke-width:1 }
 .target.yellow + text,.target.cyan + text { fill:var(--board-ink) }
 `;
 

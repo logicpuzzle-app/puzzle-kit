@@ -31,7 +31,13 @@ type Store = StoreApi<PuzzleStore>;
 export function inputView(state: PuzzleStore, spec: InputProfile, api: InputModule) {
   const view = inputProjection(inputContext(state), spec, api);
   const answer = readAnswer(view.layout, state.puzzle.answer, 'check');
-  return { ...view, api, spec, answer, source: state };
+  const saved = state.trialStack.map(layer => readAnswer(view.layout, layer, 'check').values);
+  // Trial color is a display property. Never serialize trial depth or
+  // confuse a replacement with a surviving mark at the same position.
+  const trial = saved.length ? { levels: { [spec.layer]: answer.values.map((value, i) =>
+    value === null ? 0 : saved.reduce((level, previous, index) =>
+      previous[i] === value ? level : index + 1, 0)) } } : undefined;
+  return { ...view, api, spec, answer, trial, source: state };
 }
 export type InputView = ReturnType<typeof inputView>;
 
@@ -40,7 +46,7 @@ function editable(store: Store, view: InputView, layer: 'problem' | 'answer', cl
   const { source } = view;
   return (clearProblem || state.activeLayer === layer) && !state.isSolving && !state.isSolverMode && !state.previewGrid &&
     state.currentSchemaId === null && state.grid === source.grid && state.topology === source.topology &&
-    state.useTopology === source.useTopology && state.puzzle === source.puzzle &&
+    state.useTopology === source.useTopology && state.puzzle === source.puzzle && state.trialStack === source.trialStack &&
     (layer === 'answer' || !state.isPlayerMode);
 }
 
@@ -68,6 +74,8 @@ function commit(store: Store, view: InputView, changes: PuzzleAction[], problem:
       next = apply();
       requireInput(next.puzzle);
       readAnswer(layout, next.puzzle.answer, 'check');
+      // Cancelling a saved trial must remain valid on the edited puzzle.
+      for (const saved of current.trialStack) readAnswer(layout, saved, 'check');
     } catch {
       return false;
     }
@@ -96,10 +104,11 @@ export function inputWorkspace(store: Store, spec: InputProfile, api: InputModul
         { type: 'SET_RULE_PARAMETERS', before: {}, after: { ruleParameters: previousState.ruleParameters } },
       ], true);
     },
-    canResize(next: Parameters<typeof inputContext>[0]) {
+    canResize(next: Parameters<typeof inputContext>[0] & Pick<PuzzleStore, 'trialStack'>) {
       try {
         const { layout } = inputProjection(inputContext(next), spec, api);
         readAnswer(layout, next.puzzle.answer, 'check');
+        for (const saved of next.trialStack) readAnswer(layout, saved, 'check');
         return true;
       } catch {
         return false;
