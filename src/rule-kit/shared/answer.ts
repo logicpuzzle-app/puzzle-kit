@@ -21,8 +21,10 @@ export function checkedLayers(spec: InputProfile, api: InputModule, board: Board
   const layers = initialLayers(api, spec, board).map(({ layer, fixed, max, choices }) => {
     const table = targets.answer(layer);
     requireInput(fixed.length === table.items.length);
-    // Some alphabets have gaps. Zero remains available for an empty cell.
-    const allowed = choices && [0, ...choices.map(([n]) => Number(n))];
+    // Use the exact codes for diagonals. In particular, an absent entry
+    // in Wagiri is null. A stored zero or a solved zero is invalid there.
+    const codes = choices?.map(([n]) => Number(n));
+    const allowed = codes && !spec.topology ? [0, ...codes] : codes;
     const accepts = (n: number) => Number.isInteger(n) && n >= 0 && n <= max && (!allowed || allowed.includes(n));
     const categorical = layer === 'value' || (layer === 'shade' && max > 1);
     const kind = layer === 'line' || layer === 'border' ? 'edge' : 'cell';

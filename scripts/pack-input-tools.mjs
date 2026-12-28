@@ -11,7 +11,7 @@ const profilesByGenre = new Map(profiles.map(spec => [spec.genre, spec]));
 
 export function inputProfile(row) {
   const spec = profilesByGenre.get(row.id);
-  if (!spec || row.source !== 'native') return;
+  if (!spec || row.source !== 'native' || row.editor?.profile?.topology !== spec.topology) return;
   const layers = spec.layers ?? [spec.layer];
   if (!isDeepStrictEqual(row.player, { layers }) ||
       !isDeepStrictEqual(row.editor.tools, spec.tools)) return;

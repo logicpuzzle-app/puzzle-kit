@@ -13,6 +13,8 @@ export interface InputProfile {
   layers: AnswerLayer[];
   lineMode?: 'color' | 'directed';
   shadeChoices?: number;
+  /** Diagonals are marks on a cell or a vertex, never additional board edges. */
+  topology?: 'square-diagonal' | 'square-with-diagonal-links';
   /** The provider omits explicit negative marks on cells with clues. */
   clueDot?: boolean;
   fields?: string[];
@@ -121,11 +123,13 @@ const profiles = new Map<string, InputProfile>(signatures.map(({ layer, layers, 
       names.length < 1 || new Set(names).size !== names.length ||
       names.length > (names.includes('shade') ? 2 : 3))
     throw Error('Unsupported shared answer layers');
-  const { lineMode } = spec;
+  const { lineMode, topology } = spec;
+  if (topology !== undefined && topology !== 'square-diagonal' && topology !== 'square-with-diagonal-links')
+    throw Error('Unsupported shared input topology');
   if (lineMode !== undefined && (!names.includes('line') || (lineMode !== 'color' && lineMode !== 'directed')))
     throw Error('Unsupported line choices');
   const single = names.length === 1 ? { layer: names[0] } : {};
-  return [spec.operator, { ...spec, ...single, layers: names, lineMode }];
+  return [spec.operator, { ...spec, ...single, layers: names, lineMode, topology }];
 }));
 
 // Only names in the installed tool vocabulary have these prefixes. Entity
@@ -143,7 +147,8 @@ export function sharedEditor(operator: string) {
   const entry = profiles.get(operator);
   if (!entry) return;
   const { tools } = entry;
-  const profile: Record<string, string[] | true> = {};
+  const profile: Record<string, string | string[] | true> = {};
+  if (entry.topology) profile.topology = entry.topology;
   if (tools.includes('region')) profile.regions = true;
   if (entry.corners) profile.outsideCorners = true;
   for (const [prefix] of locationsByTool) {
@@ -234,7 +239,7 @@ export function acceptedBoard(api: InputModule, spec: InputProfile, raw: unknown
 
 // A two-valued line may encode a color or the direction along its edge.
 // Require the installed drawing and codes to agree with the profile.
-function pairedPalette(spec: InputProfile, layer: AnswerLayer, options: Vocabulary, choices?: Palette) {
+function compatiblePalette(spec: InputProfile, layer: AnswerLayer, options: Vocabulary, choices?: Palette) {
   if (layer === 'line' && ((spec.lineMode === 'color') !== (typeof options.lineClass === 'function') ||
       (spec.lineMode === 'directed') !== (typeof options.answerMarks === 'function'))) return false;
   if (layer === 'value') {
@@ -249,6 +254,14 @@ function pairedPalette(spec: InputProfile, layer: AnswerLayer, options: Vocabula
       choices?.length === size && codes.size === size &&
       choices.every(([, label], i) => codes.has(String(i)) && typeof label === 'string' && !!label.trim());
   }
+  if (spec.topology && layer === 'shade') {
+    // Wagiri requires a slash in every cell. The other palettes have a
+    // separate zero for no slash or mirror. Crossstitch also allows both.
+    const codes = spec.genre === 'wagiri' ? ['1', '2'] : spec.genre === 'crossstitch' ?
+      ['1', '2', '3', '0'] : ['1', '2', '0'];
+    return codes.length === spec.shadeChoices && choices?.length === codes.length &&
+      choices.every(([code, label], i) => code === codes[i] && typeof label === 'string' && !!label.trim());
+  }
   const count = layer === 'shade' ? spec.shadeChoices : spec.lineMode && 3;
   if (!count) return !choices;
   const codes = new Set(choices?.map(([code]) => code));
@@ -262,6 +275,7 @@ export function initialLayers(api: InputModule, spec: InputProfile, board: Board
   const { h, w } = board;
   const options = api.genreOptions(spec.genre, board);
   const initial = api.initial(board, spec.layers);
+  const strict = spec.layers.length > 1 || !!spec.topology;
   if (Object.keys(initial).length !== spec.layers.length) throw Error('Unexpected answer layers');
   return spec.layers.map(layer => {
     const count = layer === 'line' || layer === 'border'
@@ -272,9 +286,10 @@ export function initialLayers(api: InputModule, spec: InputProfile, board: Board
     const max = layer === 'value' ? options.valueMax?.(board) : choices ? Math.max(...choices.map(([n]) => Number(n))) : 1;
     if (max === undefined || !Number.isSafeInteger(max) || max < 0 || max > 65535 ||
         !Object.hasOwn(initial, layer) || !Array.isArray(fixed) || fixed.length !== count ||
-        !Array.from(fixed).every(v => v === null || Number.isInteger(v) && v >= 0 && v <= (spec.layers.length > 1 ? max : 65535)))
+        !Array.from(fixed).every(v => v === null || Number.isInteger(v) && v >= 0 && v <= (strict ? max : 65535)))
       throw Error('Incompatible answer layer');
-    if (spec.layers.length > 1 && (!pairedPalette(spec, layer, options, choices) ||
+    if (strict && (!compatiblePalette(spec, layer, options, choices) ||
+        (spec.genre === 'wagiri' && fixed.some(v => v === 0)) ||
         (layer === 'value' && choices && max !== choices.length - 1)))
       throw Error('Incompatible answer palette');
     return { layer, fixed, max, choices };
