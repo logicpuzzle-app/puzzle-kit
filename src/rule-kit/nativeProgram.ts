@@ -65,6 +65,7 @@ export type ProgramProblem = RuleParameters & {
   borders?: number[]; outside?: Clue[]; vertexClues?: Clue[];
   boundaryRuns?: BoundaryRuns;
   edgeClues?: Clue[];
+  triangleClues?: Clue[];
 };
 const layers = new Set(['shade', 'value', ...Object.keys(pathActions)]);
 export const nativeLayer = (layer: string): layer is NativeLayer => layers.has(layer);
@@ -89,9 +90,11 @@ export function nativeShape(constraints: readonly Constraint[]) {
   if (needsRing && !plan?.ring) return null;
   if (relation?.shared) {
     const { shared } = relation;
-    // Only exact installed profiles can declare marks on vertices. The
+    // Only matching profiles can use vertices or triangular faces. The
     // legacy cell/path reader deliberately keeps its smaller vocabulary.
-    if (!shared.layers.every(layer => nativeLayer(layer) || layer === 'vertexMark' && shared.topology === 'vertex'))
+    if (!shared.layers.every(layer => nativeLayer(layer) ||
+        layer === 'vertexMark' && shared.topology === 'vertex' ||
+        layer === 'triangleShade' && shared.topology === 'triangle-four'))
       return null;
     return { tools: new Set(shared.tools), outputs: new Set(shared.layers), numberedRooms: false, lamps: false };
   }

@@ -8,6 +8,7 @@ import {
   type ClueMark, type InputSettings, type Location,
 } from './profile';
 import { decodeFigures, encodeFigures } from './shapes';
+import { isTriangle } from './triangles.js';
 import { targetSlot, type InputTargets, type Target, type TargetTable } from './targets';
 
 export function requireInput(valid: unknown): asserts valid {
@@ -17,7 +18,7 @@ export function requireInput(valid: unknown): asserts valid {
 function slotOf(targets: TargetTable, point: SymbolElement) {
   const kind = point.pointType;
   requireInput(kind && Object.hasOwn(targets.index, kind));
-  const slot = targets.index[kind].get(point.cellId);
+  const slot = targetSlot(targets, { kind, id: point.cellId, part: point.ruleTriangle });
   requireInput(slot !== undefined && point.rotation === 0);
   return slot;
 }
@@ -75,7 +76,11 @@ function readSide(mapping: InputTargets, line: LineElement) {
 }
 
 export function clue(target: Target, field: ClueMark['field'], value: ClueMark['value']): SymbolElement {
+  const part = target.part;
+  if (part === undefined) requireInput(field !== 'triangleClues');
+  else requireInput(field === 'triangleClues' && isTriangle(part));
   return { id: generateId('y'), cellId: target.id, pointType: target.kind, symbolType: 'rule-clue',
+    ...(part !== undefined && { ruleTriangle: part }),
     ruleClue: { field, value }, size: 'medium', rotation: 0, layer: 'problem', color: '#222222' };
 }
 

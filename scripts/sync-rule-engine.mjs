@@ -154,6 +154,7 @@ async function includeBoardSamples(directory) {
       const fields = row.editor.profile.regions ? ['h', 'w', 'cells', 'borders'] : ['h', 'w', 'cells'];
       if (shared) {
         fields.push(...(shared.fields ?? []));
+        if (shared.topology === 'triangle-four') fields.push('triangleClues');
         for (const [name, field] of [['edgeClue', 'edgeClues'], ['vertexClue', 'vertexClues'], ['outsideClue', 'outside']])
           if (row.editor.profile[name]) fields.push(field);
       }

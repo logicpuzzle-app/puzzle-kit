@@ -36,6 +36,7 @@ export const lixTypes: readonly string[] = ['L', 'I', 'X', 'LI', 'LX', 'IX', 'LI
 
 export function numberRange(view: InputView, tool: string): [number, number] | undefined {
   const { board, api } = view;
+  if (board.genre === 'ququ' && tool === 'number') return [1, 4 * board.cells.length];
   if (tool === 'circle-count') return [0, board.cells.length];
   if (tool === 'body-length' && board.genre === 'pencils') return [0, 255];
   if (board.genre === 'topo') {
@@ -168,6 +169,7 @@ export function answerChoices(view: InputView, english: boolean, layout = view.a
   const options = api.genreOptions(spec.genre, board);
   if (layout.targets.pairs && layout.lineMode === 'directed')
     return [[1, english ? 'First to second' : '指定した順'], [2, english ? 'Second to first' : '逆順'], [0, '×']];
+  if (layout.layer === 'triangleShade' && english) return [[1, 'Shade'], [0, 'White dot']];
   if (layout.choices) return layout.choices.map(([v, text]) => [Number(v), english ? answerEnglish(text) : text]);
   if (layout.categorical) {
     const min = options.valueMin ?? (options.zeroIsNumber ? 0 : 1);

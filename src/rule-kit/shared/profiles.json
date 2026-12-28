@@ -196,6 +196,7 @@
   {"genre":"pipelink-returns","operator":"terrain_walks::Kind::Pipes","layer":"line","tools":["circle","pipe-ur","pipe-rd","pipe-dl","pipe-lu","pipe-ud","pipe-lr","pipe-cross","question"]},
   {"genre":"plot-twist","operator":"plot_twist::PlotTwist","layer":"border","tools":["number","paired-count","question"]},
   {"genre":"pointing-at-the-crowd","operator":"pointing_at_the_crowd::PointingAtTheCrowd","layer":"shade","topology":"hexo","tools":["ray-e","ray-se","ray-sw","ray-w","ray-nw","ray-ne","unused"]},
+  {"genre":"ququ","operator":"split_grid::Ququ","layer":"triangleShade","topology":"triangle-four","tools":["number","question"]},
   {"genre":"rail-pool","operator":"room_tours::Kind::Rail","layer":"line","tools":["region","rail-lengths","unused"]},
   {"genre":"rb-loop","operator":"rb_loop::RbLoop","layers":["shade","line"],"tools":["red","blue","purple","arrow-number","unused"],"lineMode":"color"},
   {"genre":"reachability","operator":"reachability::Reachability","layer":"line","tools":["up","right","down","left","unused"]},

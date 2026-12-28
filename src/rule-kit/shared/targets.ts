@@ -9,6 +9,7 @@ import { lineLayout, type LineSlot } from '../lineSlots';
 import { hexInput, hexSides, type HexLayout, type HexSide, type HexMesh } from './hexLayout.js';
 import type { SegmentDomain } from './vertexSegments.js';
 import type { PointDomain } from './pointDomain.js';
+import { triangleFaces } from './triangles.js';
 import type { InputProfile, Location } from './profile';
 
 interface Frame {
@@ -128,15 +129,21 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
     if (slot === undefined || frameSlots.has(slot)) throw Error('Missing or duplicate frame stroke');
     frameSlots.add(slot);
   }
+  const faces = spec.topology === 'triangle-four' ? triangleFaces(h, w) : undefined;
+  const parts = () => targets(cells.items.flatMap(cell => faces!.map(([part]) => ({ ...cell, part }))), undefined, true);
+  // The same triangle can have a clue or a player mark. Do not accept a
+  // target from the other tool or from a previous view.
+  const triangleClues = faces ? parts() : targets([]);
+  const triangles = faces ? parts() : undefined;
   const answer = (layer: InputProfile['layers'][number]) => {
-    const table = layer === 'vertexMark' ? pins : layer === 'vertexLine' ? paths :
+    const table = layer === 'triangleShade' ? triangles : layer === 'vertexMark' ? pins : layer === 'vertexLine' ? paths :
       layer === 'line' ? line : layer === 'border' ? walls : layer === 'value' ? values : shades;
     if (!table) throw Error('Unresolved answer targets');
     return table;
   };
   const problem: Record<Location, ReturnType<typeof targets>> =
-    { cells, borders: hex ? sideTargets(hex) : edgeClues, edgeClues, vertexClues, outside };
-  return { h, w, rows, points, problem, answer, frameSlots };
+    { cells, borders: hex ? sideTargets(hex) : edgeClues, edgeClues, vertexClues, outside, triangleClues };
+  return { h, w, rows, points, problem, answer, frameSlots, faces };
 }
 
 export type TargetTable = ReturnType<typeof targets>;
