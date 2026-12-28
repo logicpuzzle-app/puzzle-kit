@@ -34,6 +34,7 @@ export function checkedLayers(spec: InputProfile, api: InputModule, board: Board
     if (layers.length === 2) {
       const { h, w } = board;
       const pair = { h, w, ...data };
+      if (Object.hasOwn(data, 'value')) return algorithm<Answers>({ inputShadeValue: pair });
       return algorithm<Answers>(Object.hasOwn(data, 'border') ? { inputShadeBorder: pair } : { inputShadeLine: pair });
     }
     const { layer } = layers[0];

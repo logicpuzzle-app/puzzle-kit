@@ -12,7 +12,7 @@ import { inputContext, inputProjection } from './board';
 import { blankInput, clue, growthArrow, requireInput, settingsFor, stroke } from './marks';
 import type { Fields, InputModule, InputSettings, InputProfile, Location, Mark } from './profile';
 import type { Drawing } from './shapes';
-import type { Target } from './targets';
+import { inputTargets, type InputTargets, type Target } from './targets';
 
 function remove(entry: Entry) {
   if ('symbolType' in entry) return createRemoveSymbolAction(entry.id, entry);
@@ -217,14 +217,30 @@ export function writeClues(store: Store, view: InputView, field: Location, marks
 /** One pointer gesture may cover many live targets. Validate them all
  * before applying a group; a stale pointer cannot edit a replacement board. */
 export function writeAnswers(store: Store, view: InputView, marks: ReadonlyMap<Target, number | null>) {
-  if (!editable(store, view, 'answer')) return false;
-  const byKind = new Map(view.answer.layers.map(layer => [layer.kind, layer]));
+  if (!marks.size || !editable(store, view, 'answer')) return false;
+  // A topology's maps can be edited in place. Re-resolve the live references
+  // once per gesture before accepting targets from the drawing's projection.
+  let live: InputTargets;
+  try {
+    live = inputTargets(inputContext(store.getState()), view.spec);
+  } catch {
+    return false;
+  }
+  if (live.h !== view.mapping.h || live.w !== view.mapping.w) return false;
   const changes: PuzzleAction[] = [];
   for (const [target, value] of marks) {
-    const layer = byKind.get(target.kind);
-    if (!layer) return false;
+    const matches = view.answer.layers.filter(({ kind, targets }) => {
+      if (kind !== target.kind) return false;
+      const slot = targets.index[kind].get(target.id);
+      return slot !== undefined && targets.items[slot] === target;
+    });
+    if (matches.length !== 1) return false;
+    const [layer] = matches;
     const slot = layer.targets.index[target.kind].get(target.id);
-    if (slot === undefined || layer.targets.items[slot] !== target || layer.fixed[slot] !== null ||
+    const table = live.answer(layer.layer);
+    const at = table.index[target.kind].get(target.id);
+    if (slot === undefined || at !== slot || structuralKey(table.items[at]) !== structuralKey(target) ||
+        layer.fixed[slot] !== null ||
         (value !== null && !layer.accepts(value))) return false;
     if (layer.values[slot] === value) continue;
     const previous = layer.entries.get(slot);

@@ -63,8 +63,13 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
   const corners = spec.corners ? frame.corners.map(i => vertexClues.items[i]) : [];
   const outside = targets([...sides, ...corners]);
   const line = spec.layers.includes('line') ? targets([...interior('line'), ...(spec.rim ? sides : [])]) : undefined;
+  // Two answers can share a physical cell and ID. Their gesture targets
+  // must still be distinct within (and between) live projections.
+  const pairedCells = spec.layers.includes('shade') && spec.layers.includes('value');
+  const shades = pairedCells ? gridTargets('cell', rows) : cells;
+  const values = pairedCells ? gridTargets('cell', rows) : cells;
   const answer = (layer: InputProfile['layers'][number]) =>
-    layer === 'line' ? line! : layer === 'border' ? edgeClues : cells;
+    layer === 'line' ? line! : layer === 'border' ? edgeClues : layer === 'value' ? values : shades;
   const problem: Record<Location, ReturnType<typeof targets>> =
     { cells, borders: edgeClues, edgeClues, vertexClues, outside };
   return { h, w, rows, points, problem, answer };
