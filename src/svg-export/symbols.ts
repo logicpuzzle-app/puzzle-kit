@@ -5,20 +5,40 @@ import type { Settings } from './settings';
 
 export const compassOffset = 0.31;
 
+// Unit-cell coordinates along the arrow. The shaft overlaps the recessed head.
+const arrowStyles = {
+  short: {
+    tail: -0.3125, tip: 0.3125, shoulder: 0, notch: 0.0745,
+    halfWidth: 0.1275, stroke: 0.0523, round: true,
+  },
+  long: {
+    tail: -0.4375, tip: 0.4375, shoulder: 0.0865, notch: 0.17,
+    halfWidth: 0.1435, stroke: 0.0706, round: false,
+  },
+};
+
+export function arrowGeometry(style: Settings['arrowStyle']) {
+  const { tail, tip, shoulder, notch, halfWidth, stroke, round } = arrowStyles[style];
+  const shaft: Point[] = [[tail, 0], [notch + stroke / 3, 0]];
+  const head: Point[] = [[tip, 0], [shoulder, -halfWidth], [notch, 0], [shoulder, halfWidth]];
+  return { shaft, head, stroke, round };
+}
+
 // Geometry is in fractions of a cell around its centre. PDF and SVG consume
 // the same vector shapes, with individual, editable text runs for digits.
 export function symbolItems(
-  m: Extract<Mark, { kind: 'symbol' | 'specialNumber' }>,
+  m: Extract<Mark, { kind: 'symbol' | 'specialNumber' | 'arrow' }>,
   [x, y]: Point,
   cell: number,
   s: Settings,
 ): Item[] {
   const items: Item[] = [];
-  const role = m.kind === 'symbol' ? m.name : m.layout === 'compass' ? 'compass-digits' : m.layout;
+  const role = m.kind === 'symbol' ? m.name : m.kind === 'arrow' ? 'arrow'
+    : m.layout === 'compass' ? 'compass-digits' : m.layout;
   const map = ([a, b]: Point): Point => [x + a * cell, y + b * cell];
-  const ink = s.clueK;
-  function path(points: Point[], width = 0, k = ink) {
-    items.push({ type: 'path', role, k, points: points.map(map), width, filled: !width, closed: !width });
+  const ink = m.kind === 'arrow' && m.white ? 0 : s.clueK;
+  function path(points: Point[], width = 0, k = ink, roundCap = false) {
+    items.push({ type: 'path', role, k, points: points.map(map), width, filled: !width, closed: !width, roundCap });
   }
   function square(side: number, k = ink) {
     items.push({
@@ -30,8 +50,9 @@ export function symbolItems(
       side: cell * side,
     });
   }
-  if (m.kind === 'specialNumber') {
-    const digit = (value: string, a: number, b: number, scale: number) => {
+  if (m.kind === 'specialNumber' || m.kind === 'arrow') {
+    const layout = m.kind === 'arrow' ? 'arrow' : m.layout;
+    const digit = (value: string, a: number, b: number, scale: number, width = 1) => {
       const size = Math.min(s.clueSize, cell * scale);
       items.push({
         type: 'text',
@@ -42,12 +63,20 @@ export function symbolItems(
         font: s.clueFont,
         anchor: 'middle',
         size,
-        ...digitStyle(value, size, s, m.layout),
+        ...digitStyle(value, size, s, layout, width * cell),
       });
     };
 
-    const [dx, dy] = directions[m.direction ?? 0];
-    if (m.layout === 'tapa') {
+    if (m.kind === 'arrow') {
+      const [dx, dy] = m.vector;
+      const a = m.value && dy ? 0.28 : 0;
+      const b = m.value && dx ? -0.324 : 0;
+      if (m.value) digit(m.value, dy ? -0.132 : 0, dx ? 0.132 : 0, 0.706, dy ? 0.56 : 0.88);
+      const rotate = ([u, v]: Point): Point => [a + u * dx - v * dy, b + u * dy + v * dx];
+      const { shaft, head, stroke, round } = arrowGeometry(s.arrowStyle);
+      path(shaft.map(rotate), stroke * cell, ink, round);
+      path(head.map(rotate));
+    } else if (m.layout === 'tapa') {
       const layouts: Point[][] = [
         [[0, 0]],
         [
@@ -69,15 +98,9 @@ export function symbolItems(
       layouts[m.value.length - 1].forEach(([u, v], i) =>
         digit(m.value[i], u, v, m.value.length === 1 ? 0.63 : 0.4),
       );
-    } else if (m.layout === 'compass') {
-      digit(m.value, dx * compassOffset, dy * compassOffset, m.value.length === 2 ? 0.23 : 0.33);
     } else {
-      const a = dy ? 0.3 : 0,
-        b = dx ? -0.3 : 0;
-      digit(m.value, dy ? -0.14 : 0, dx ? 0.14 : 0, m.value.length === 2 ? 0.5 : 0.66);
-      const arrow = (u: number, v: number): Point => [a + u * dx - v * dy, b + u * dy + v * dx];
-      path([arrow(-0.32, 0), arrow(0.32, 0)], 0.045 * cell);
-      path([arrow(0.12, -0.105), arrow(0.32, 0), arrow(0.12, 0.105)], 0.045 * cell);
+      const [dx, dy] = directions[m.direction ?? 0];
+      digit(m.value, dx * compassOffset, dy * compassOffset, 0.33, 0.31);
     }
     return items;
   }

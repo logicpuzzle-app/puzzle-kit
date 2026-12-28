@@ -57,6 +57,7 @@ export type Settings = Record<Field, number> & {
   dashed: boolean;
   align: boolean;
   joinLines: boolean;
+  arrowStyle: 'short' | 'long';
   gridFrame: boolean;
   pdfGrouping: 'none' | 'layers' | 'nested';
   fullWidthDigits: boolean;
@@ -70,6 +71,7 @@ export const defaults: Settings = {
   dashed: true,
   align: true,
   joinLines: true,
+  arrowStyle: 'short',
   gridFrame: false,
   pdfGrouping: 'nested',
   fullWidthDigits: true,
@@ -101,8 +103,9 @@ export function suggestedSettings(board: Board): Settings {
   if (degrees.size) preset = [...degrees.values()].every((d) => d === 2) ? 'loop' : 'block';
   else if (marks.some((m) => m.kind === 'center')) preset = 'center';
   else if (marks.some((m) => m.kind === 'shade')) preset = 'shade';
-  else if (marks.some((m) => m.kind === 'symbol' || m.kind === 'circle')) preset = 'symbol';
+  else if (marks.some((m) => m.kind === 'symbol' || m.kind === 'circle' || (m.kind === 'arrow' && !m.value))) preset = 'symbol';
   const written = marks.filter((m) => m.kind === 'clue');
+  const arrows = [...board.problem.marks, ...marks].filter((m) => m.kind === 'arrow');
   const cell = !written.length
     ? 8
     : written.some((m) => 'text' in m && /\p{Script=Han}/u.test(m.text))
@@ -111,6 +114,7 @@ export function suggestedSettings(board: Board): Settings {
   return {
     ...defaults,
     ...presetChanges(preset),
+    arrowStyle: arrows.length && arrows.every((m) => !m.value) ? 'long' : 'short',
     cell,
     clueSize: recommendedSize(cell),
     digitOutline: recommendedOutline(cell),
@@ -138,8 +142,9 @@ export function updateSettings(current: Settings, patch: Partial<Settings>): Set
 
 export function parseSettings(text: string): Settings {
   const { version, settings } = JSON.parse(text);
-  if (settings && typeof settings === 'object' && !Object.hasOwn(settings, 'pdfGrouping')) {
-    settings.pdfGrouping = defaults.pdfGrouping;
+  if (settings && typeof settings === 'object') {
+    if (!Object.hasOwn(settings, 'pdfGrouping')) settings.pdfGrouping = defaults.pdfGrouping;
+    if (!Object.hasOwn(settings, 'arrowStyle')) settings.arrowStyle = defaults.arrowStyle;
   }
   // Older layouts used the input digits without an outline.
   if (
@@ -161,6 +166,7 @@ export function parseSettings(text: string): Settings {
     typeof settings.fullWidthDigits !== 'boolean' ||
     typeof settings.autoDigitOutline !== 'boolean' ||
     typeof settings.joinLines !== 'boolean' ||
+    !['short', 'long'].includes(settings.arrowStyle) ||
     typeof settings.preset !== 'string' ||
     typeof settings.labelFont !== 'string' ||
     typeof settings.clueFont !== 'string' ||

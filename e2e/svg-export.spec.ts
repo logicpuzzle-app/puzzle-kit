@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { deflateRawSync } from 'node:zlib';
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 
@@ -143,6 +144,34 @@ test('digit width and outline can be overridden, saved, and reset', async ({ pag
   expect(readFileSync(await svg.path(), 'utf8')).toMatch(
     /<text [^>]*stroke-width="0.35"[^>]*>[0-9]+<\/text>/,
   );
+});
+
+test('one button changes the arrow preview, saved drawing and layout', async ({ page }) => {
+  const source = [
+    'square,2,2,38,0,1,1', '[0,0,0,0]', '{}',
+    JSON.stringify({ number: { 14: ['↘', 1, '1'] } }), '', '[14,1,5,1]',
+  ].join('\n');
+  await page.goto('/svg-export');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const input = page.locator('#sx-url');
+  await input.fill('https://swaroopg92.github.io/penpa-edit/#m=edit&p=' + deflateRawSync(source).toString('base64'));
+  await button('読み込む').click();
+  await button('線・塗り').click();
+  const shaft = page.locator('#problem-arrow-arrows-arrow0 path').first();
+  const initial = await shaft.getAttribute('d');
+  await expect(page.locator('#problem-grid path').first()).toHaveAttribute('stroke-linecap', 'round');
+  await button('細く短い矢印に切り替え').click();
+  await expect(shaft).not.toHaveAttribute('d', initial!);
+  await expect(shaft).toHaveAttribute('stroke-linecap', 'round');
+  const [svg] = await Promise.all([page.waitForEvent('download'), button('SVG').click()]);
+  expect(readFileSync(await svg.path(), 'utf8')).toContain(await shaft.getAttribute('d'));
+  const [layout] = await Promise.all([page.waitForEvent('download'), button('設定を保存').click()]);
+  await button('太く長い矢印に切り替え').click();
+  await expect(shaft).toHaveAttribute('d', initial!);
+  await page.getByLabel('設定JSON').setInputFiles(await layout.path());
+  await expect(shaft).toHaveAttribute('stroke-linecap', 'round');
+  await button('初期化').click();
+  await expect(shaft).toHaveAttribute('d', initial!);
 });
 
 test('PDF grouping modes can be selected explicitly', async ({ page }) => {

@@ -45,7 +45,8 @@ function operators(item: Item, height: number, types: Map<string, Typeface>) {
     }
     const offset = item.anchor === 'middle' ? 0.5 : item.anchor === 'end' ? 1 : 0;
     const width = font.widthOfTextAtSize(item.text, item.size) + (item.spacing ?? 0) * (item.text.length - 1);
-    const x = item.x - offset * width;
+    const scaleX = item.scaleX ?? 1;
+    const x = item.x - offset * width * scaleX;
     // PDF text rendering mode 2 fills and strokes the same editable glyph.
     // Scope both the rendering mode and character spacing to this run.
     return [
@@ -54,6 +55,7 @@ function operators(item: Item, height: number, types: Map<string, Typeface>) {
       'BT /' + item.font,
       num(item.size),
       'Tf',
+      ...(scaleX !== 1 ? [num(scaleX * 100), 'Tz'] : []),
       ...(item.outline ? ['2 Tr'] : []),
       ...(item.spacing ? [num(item.spacing), 'Tc'] : []),
       color,
@@ -71,6 +73,7 @@ function operators(item: Item, height: number, types: Map<string, Typeface>) {
     item.filled ? 'k' : 'K',
     num(item.width),
     'w',
+    ...(item.roundCap ? ['1 J'] : []),
     item.join === 'miter' ? '0 j' : '1 j',
   ];
   if (item.opacity !== undefined && item.opacity !== 100) commands.push('/Opacity gs');

@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { download } from './save';
 import { useRef, useState } from 'react';
-import { FileDown, FileUp, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeftRight, FileDown, FileUp, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { arrowGeometry } from './symbols';
 import { fields, fonts, parseSettings, presetChanges, presets, type Field, type Settings } from './settings';
 
 interface Props {
@@ -54,6 +55,9 @@ const tabs = ['print.tab.basic', 'print.tab.lines', 'print.tab.text'];
 export function SettingsPanel({ value: s, update, notify, reset }: Props) {
   const { t } = useTranslation();
   const [tab, setTab] = useState(0);
+  const arrow = arrowGeometry(s.arrowStyle);
+  const nextArrow = s.arrowStyle === 'short' ? 'long' : 'short';
+  const switchArrow = t(nextArrow === 'long' ? 'print.switchToLongArrow' : 'print.switchToShortArrow');
   const input = useRef<HTMLInputElement>(null);
   const number = (field: Field, label: string) => (
     <Numeric key={field} field={field} label={label} value={s} update={update} />
@@ -183,6 +187,27 @@ export function SettingsPanel({ value: s, update, notify, reset }: Props) {
         )}
         {tab === 1 && (
           <>
+            <section>
+              <h3>{t('print.arrowStyle')}</h3>
+              <button
+                type="button"
+                className="btn-office w-full min-h-9"
+                title={switchArrow}
+                aria-label={switchArrow}
+                onClick={() => update({ arrowStyle: nextArrow })}
+              >
+                <svg width="48" height="20" viewBox="-0.5 -0.2 1 0.4" aria-hidden="true">
+                  <path
+                    d={`M${arrow.shaft.join(' L')}`}
+                    stroke="currentColor"
+                    strokeWidth={arrow.stroke}
+                    strokeLinecap={arrow.round ? 'round' : 'butt'}
+                  />
+                  <polygon points={arrow.head.join(' ')} fill="currentColor" />
+                </svg>
+                <ArrowLeftRight size={15} aria-hidden="true" />
+              </button>
+            </section>
             <section>
               <h3>
                 {t('print.puzzleLines')} <small>{t('print.widthInk')}</small>

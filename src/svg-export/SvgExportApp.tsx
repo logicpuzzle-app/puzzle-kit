@@ -90,8 +90,7 @@ export default function SvgExportApp() {
   function changeRole(index: number) {
     const marks = [...board.problem.marks];
     const item = marks[index];
-    if ('points' in item || item.kind === 'circle' || item.kind === 'symbol' || item.kind === 'specialNumber')
-      return;
+    if (!('text' in item) && item.kind !== 'shade' && item.kind !== 'writeIn') return;
     if ('text' in item) {
       setNotice(item.kind === 'label' ? t('print.asClue') : t('print.asLabel'));
       marks[index] = { ...item, kind: item.kind === 'label' ? 'clue' : 'label' };

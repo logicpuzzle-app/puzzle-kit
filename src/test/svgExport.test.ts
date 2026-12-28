@@ -439,12 +439,62 @@ describe('Penpa+ print geometry', () => {
       }),
     );
     const { items } = draw(board, { ...defaults, align: false }, false).layers[0];
-    const sizes = items.filter((i) => i.type === 'text').map((i) => i.size);
-    expect(sizes[0]).toBeLessThan(defaults.clueSize);
-    expect(sizes[1]).toBeLessThan(sizes[0]);
+    const [single, pair] = items.filter((i) => i.type === 'text');
+    expect(single.size).toBeLessThan(defaults.clueSize);
+    expect(pair).toMatchObject({ text: '１２', size: single.size, scaleX: 0.85 });
     const segments = items.filter((i) => i.type === 'path' && i.subgroups?.[1] === 'r0');
     expect(segments).toHaveLength(2);
     expect(segments[1]).toMatchObject({ dash: [2, 3.5, (8 * pt) % 5.5] });
+  });
+
+  it('fits longer clues and arrow digits by width without lowering their height', () => {
+    const board = importBoard(url({
+      number: { 14: ['123', 1, '1'], 15: ['88', 1, '1'], 20: ['3_0', 1, '2'], 21: ['12_0', 1, '2'] },
+    }));
+    const items = draw(board, defaults, false).layers[0].items;
+    const [long, pair, arrow, wideArrow] = items.filter((i) => i.type === 'text');
+    expect(long.size).toBe(defaults.clueSize);
+    expect(pair.size).toBe(defaults.clueSize);
+    expect(long.scaleX).toBeLessThan(pair.scaleX!);
+    expect(pair.scaleX).toBeLessThan(1);
+    expect(wideArrow.size).toBe(arrow.size);
+    expect(wideArrow.scaleX).toBeLessThan(1);
+  });
+
+  it('draws round ends on grids, given borders, and both kinds of solution line', () => {
+    const board = importBoard(
+      url({ lineE: { '44,50': 2 } }, { lineE: { '50,56': 3 }, line: { '14,21': 3 } }),
+    );
+    const [problem, answer] = draw(board, defaults, true).layers;
+    for (const [layer, role] of [[problem, 'grid'], [problem, 'edge'], [answer, 'edge'], [answer, 'center']] as const) {
+      expect(layer.items.find((i) => i.role === role)).toMatchObject({ roundCap: true });
+    }
+    expect(problem.items.filter((i) => i.role === 'frame').at(-1)).toMatchObject({ join: 'miter' });
+  });
+
+  it('switches standalone and numbered arrows together while preserving direction and text', () => {
+    const glyph = importBoard(url({ number: { 14: ['↘', 1, '1'] } }));
+    const symbol = importBoard(url({ symbol: { 14: [6, 'arrow_S', 1] } }));
+    const style = suggestedSettings(glyph);
+    expect(style.arrowStyle).toBe('long');
+    const solution = importBoard(url({}, { number: { 14: ['↘', 1, '1'] } }));
+    expect(suggestedSettings(solution)).toMatchObject({ preset: 'symbol', arrowStyle: 'long', cell: 8 });
+    expect(draw(glyph, style, false)).toEqual(draw(symbol, style, false));
+    const mixed = importBoard(url({ number: { 14: ['↘', 1, '1'], 15: ['2_0', 1, '2'] } }));
+    expect(suggestedSettings(mixed).arrowStyle).toBe('short');
+    for (const arrowStyle of ['long', 'short'] as const) {
+      const { items } = draw(mixed, { ...style, arrowStyle }, false).layers[0];
+      const arrows = items.filter((i) => i.type === 'path' && i.role === 'arrow');
+      expect(arrows).toHaveLength(4);
+      const [diagonal, head, up] = arrows;
+      expect(diagonal.roundCap).toBe(arrowStyle === 'short');
+      expect(head.filled).toBe(true);
+      expect(head.subgroups).toEqual(diagonal.subgroups);
+      expect(diagonal.points[0][0]).toBeLessThan(diagonal.points[1][0]);
+      expect(diagonal.points[0][1]).toBeLessThan(diagonal.points[1][1]);
+      expect(up.points[0][1]).toBeGreaterThan(up.points[1][1]);
+      expect(items.filter((i) => i.type === 'text').map((i) => i.text)).toEqual(['２']);
+    }
   });
 
   it('validates shared print settings', () => {
@@ -452,6 +502,9 @@ describe('Penpa+ print geometry', () => {
       parseSettings(JSON.stringify({ version: 1, settings: { ...defaults, ...patch } }));
     expect(load({})).toEqual(defaults);
     expect(load({ pdfGrouping: undefined })).toEqual(defaults);
+    expect(load({ arrowStyle: undefined })).toEqual(defaults);
+    expect(load({ arrowStyle: 'long' }).arrowStyle).toBe('long');
+    expect(() => load({ arrowStyle: 'other' })).toThrow();
     expect(load({ pdfGrouping: 'layers' }).pdfGrouping).toBe('layers');
     expect(() => load({ pdfGrouping: 'other' })).toThrow();
     expect(load({ framePosition: 'center' })).toEqual(defaults);
@@ -503,6 +556,7 @@ it('writes a named Form XObject per visible layer and embeds only the relevant t
     expect(stream(problem)).not.toContain('2 Tr');
     const digits = stream(problem);
     expect(digits).toMatch(/-[0-9.]+ Tc/);
+    expect(digits).toContain('85 Tz');
     expect(digits).not.toContain('2 Tr'); // circled
     expect(stream(child(child(problem, 'arrow'), 'digits'))).toMatch(
       /0 0 0 1 K [0-9.]+ w 1 j BT .* 2 Tr 0 0 0 1 k .* Tj ET Q/,
@@ -513,6 +567,7 @@ it('writes a named Form XObject per visible layer and embeds only the relevant t
     for (const axis of ['row', 'column']) {
       const group = child(grid, axis);
       expect(stream(group).match(/ l S Q/g)).toHaveLength(2);
+      expect(stream(group).match(/1 J/g)).toHaveLength(2);
       expect(stream(group)).not.toContain(' Do ');
     }
     const frame = child(problem, 'frame');
@@ -526,7 +581,9 @@ it('writes a named Form XObject per visible layer and embeds only the relevant t
     const arrows = child(arrow, 'arrows');
     for (const key of ['arrow0', 'arrow1']) {
       const strokes = stream(child(arrows, key));
-      expect(strokes.match(/ S Q/g)).toHaveLength(2);
+      expect(strokes).toContain('1 J');
+      expect(strokes.match(/ S Q/g)).toHaveLength(1);
+      expect(strokes.match(/h f Q/g)).toHaveLength(1);
       expect(strokes).not.toContain('BT ');
     }
     if (answer) {
