@@ -70,7 +70,7 @@ circle[r="12"][fill^="var(--pearl-"] + :is(text.wall-num,text.pearl-number) { fo
 // Keep longer labels inside one pitch and leave space for a second clue in
 // the corner. Use the same type size throughout a board for each mark.
 function clueInk(board?: BoardWithGenre) {
-  if (board?.genre === 'mountain-climber') return '.loop-green { stroke:#187447; stroke-dasharray:8 3 }';
+  if (board?.genre === 'mountain-climber') return '.loop-green { stroke:#187447; stroke-dasharray:9 7 }';
   if (board?.genre === 'decoration-tree') {
     const colors = branches.map(b => `.branch-${b.name} { stroke:${b.ink} }`).join('\n');
     return `${colors}
