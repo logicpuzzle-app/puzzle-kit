@@ -14,7 +14,8 @@ export function startStroke(inputs: CommonInputs, view: InputView, items: Site[]
   const draft = field === 'cells' && !growth ? structuredClone(view.board) : undefined;
   const answers = new Map<Target, number | null>();
   const marks = field ? clues : answers;
-  const minimum = field ? 0 : Math.min(...answerChoices(view, false).map(([n]) => n));
+  const layout = view.answer.layers.find(item => item.layer === inputs.layer)!;
+  const minimum = field ? 0 : Math.min(...answerChoices(view, false, layout).map(([n]) => n));
   const preview: Site[] = [];
   let removing: boolean | undefined;
   let previous: Point | undefined;
@@ -42,11 +43,11 @@ export function startStroke(inputs: CommonInputs, view: InputView, items: Site[]
       }
     } else {
       const value = inputs.answer;
-      if (!erase && (!Number.isInteger(value) || value < minimum || value > view.layout.max)) {
+      if (layout.targets.items[slot] !== target || !erase && (!Number.isInteger(value) || value < minimum || value > layout.max)) {
         invalid = true;
         return;
       }
-      removing ??= erase || view.answer.values[slot] === value;
+      removing ??= erase || layout.values[slot] === value;
       answers.set(target, removing ? null : value);
     }
     if (marks.has(target)) preview.push(site);

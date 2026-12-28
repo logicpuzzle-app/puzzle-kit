@@ -6,6 +6,8 @@ import { Figures } from './Figures';
 import type { CommonInputs } from './context';
 
 const titles: Record<string, [string, string]> = {
+  outsideShading: ['黒マスをすべて輪の外に置く', 'All shaded cells outside the loop'],
+  grayClues: ['ヒントのマスを灰色で表示', 'Gray clue cells'],
   linkMode: ['結び方', 'Links'], pieceCount: ['ピースの数', 'Pieces'],
   shapeBank: ['ピース', 'Pieces'], areaRange: ['最小・最大', 'Min, max'],
   pieceCounts: ['駒の数（♔ ♕ ♖ ♗ ♘）', 'Counts (♔ ♕ ♖ ♗ ♘)'],
@@ -128,6 +130,13 @@ function SingleField({ inputs, view, field }: Props) {
       edit(saved);
       inputs.reject(false);
     } else inputs.reject(!setInputFields(session.store, view, values));
+  }
+  if (field === 'outsideShading' || field === 'grayClues') {
+    if (!problem || preview) return value ? <span data-input-field={field}>{title}</span> : null;
+    return <label data-input-field={field}>
+      <input type="checkbox" checked={value === true} onChange={e => apply(e.target.checked || undefined)} />
+      {title}
+    </label>;
   }
   const stock = pieces && Array.isArray(value) && <PieceList pieces={value as string[]} />;
   if (!problem || preview) {

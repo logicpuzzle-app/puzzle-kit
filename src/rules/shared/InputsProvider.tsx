@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
+import type { AnswerLayer } from '../../rule-kit/shared/profile';
 import { inputView } from '../../rule-kit/shared/actions';
 import { chooseClue, clueTools, type Choice } from '../../rule-kit/shared/tools';
 import type { ProgramSession } from '../../rule-kit/session';
@@ -33,12 +34,14 @@ function Inputs({ session, children }: { session: ProgramSession; children: Reac
     }
   }, [source, useBoard, shared, inputs]);
   const [draft, setDraft] = useState<Choice>();
+  const [selectedLayer, setLayer] = useState<AnswerLayer>();
   const [answer, setAnswer] = useState(1);
   const [eraser, setEraser] = useState<boolean>();
   const [invalid, setInvalid] = useState<typeof source>();
   const available = view && clueTools(view);
   const growth = draft?.tool === 'growth' && shared?.fields?.includes('growthArrows');
-  const palette = view?.layout.choices;
+  const layer = selectedLayer && shared?.layers.includes(selectedLayer) ? selectedLayer : shared!.layers[0];
+  const palette = view?.answer.layers.find(part => part.layer === layer)?.choices;
   const selected = palette?.length && !palette.some(([n]) => Number(n) === answer) ? Number(palette[0][0]) : answer;
   const choice = draft && (available?.includes(draft.tool) || growth) ? draft : (view ? chooseClue(view, available![0]) :
     { tool: '', values: [], direction: '', wall: '' });
@@ -49,9 +52,17 @@ function Inputs({ session, children }: { session: ProgramSession; children: Reac
       setInvalid(undefined);
       setEraser(undefined);
     },
-    answer: selected, setAnswer(n) { setAnswer(n); setEraser(undefined); setInvalid(undefined); },
+    layer, answer: selected,
+    setAnswer(n, next) { setLayer(next); setAnswer(n); setEraser(undefined); setInvalid(undefined); },
     erase: eraser === problem,
-    setErase(active) { setEraser(active ? problem : undefined); setInvalid(undefined); },
+    setErase(active, next) {
+      if (next && next !== layer) {
+        setLayer(next);
+        setAnswer(1);
+      }
+      setEraser(active ? problem : undefined);
+      setInvalid(undefined);
+    },
     invalid: invalid === source,
     reject: rejected => setInvalid(rejected ? source : undefined),
   }}>

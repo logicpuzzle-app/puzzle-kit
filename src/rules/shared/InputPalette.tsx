@@ -70,22 +70,37 @@ function Clues({ inputs, view }: Props) {
   </>;
 }
 
-function Answers({ inputs, view }: Props) {
-  const { english, answer, erase, setAnswer } = inputs;
-  const { layout } = view;
-  const options = answerChoices(view, english);
+function Answers({ inputs, view, layout }: Props & { layout: InputView['answer']['layers'][number] }) {
+  const { english, answer, erase, setAnswer, setErase } = inputs;
+  const options = answerChoices(view, english, layout);
   const min = Math.min(...options.map(([n]) => n));
-  return <>
+  const { layer } = layout;
+  const selected = layer === inputs.layer;
+  const tools = <>
     {options.map(([number, name]) =>
       <button type="button" key={number} className="btn-office" data-answer-tool={number}
-        aria-pressed={!erase && answer === number} onClick={() => setAnswer(number)}>{name}</button>)}
+        aria-pressed={selected && !erase && answer === number} onClick={() => setAnswer(number, layer)}>
+        {layout.lineMode === 'color' && number !== 0 && <span aria-hidden="true" className={number === 1 ? 'kit-red-line' : 'kit-blue-line'} />}
+        {name}
+      </button>)}
     {layout.max > 9 && !layout.choices && <label>{english ? 'Number' : '数字'}
       <input type="number" className="input-office w-20" inputMode="numeric" min={min} max={layout.max}
         value={Number.isNaN(answer) ? '' : answer}
-        onChange={e => setAnswer(e.target.valueAsNumber)} />
+        onChange={e => setAnswer(e.target.valueAsNumber, layer)} />
       <small>{min}–{layout.max}</small>
     </label>}
   </>;
+  if (view.answer.layers.length === 1) return tools;
+  const name = layer === 'shade' ? (english ? 'Cells' : 'マス') : (english ? 'Edges' : '辺');
+  return <div className="kit-answer-group" role="group" aria-label={name} data-answer-layer={layer} data-active={selected}>
+    <span className="kit-location">{name}</span>
+    {tools}
+    <button className="btn-office" type="button" data-input-erase={layer}
+      aria-pressed={selected && erase} onClick={() => setErase(!selected || !erase, layer)}
+      aria-label={english ? 'Erase ' + name.toLowerCase() : name + 'を消す'}>
+      <Eraser size={15} />{english ? 'Erase' : '消す'}
+    </button>
+  </div>;
 }
 
 export function InputPalette() {
@@ -99,9 +114,11 @@ export function InputPalette() {
     {view.spec.fields?.map(field => <InputFields key={JSON.stringify([field, settings.values[field], field === 'alphabet' && settings.values.wordBank])}
       field={field} inputs={inputs} view={view} />)}
     {!preview && <>
-      {problem ? <Clues inputs={inputs} view={view} /> : <Answers inputs={inputs} view={view} />}
-      <button className="btn-office" type="button" aria-pressed={erase} data-input-erase=""
-        onClick={() => setErase(!erase)}><Eraser size={15} />{en ? 'Erase' : '消す'}</button>
+      {problem ? <Clues inputs={inputs} view={view} /> : view.answer.layers.map(layout =>
+        <Answers key={layout.layer} inputs={inputs} view={view} layout={layout} />)}
+      {(problem || view.answer.layers.length === 1) &&
+        <button className="btn-office" type="button" aria-pressed={erase} data-input-erase=""
+          onClick={() => setErase(!erase)}><Eraser size={15} />{en ? 'Erase' : '消す'}</button>}
       {invalid && <span role="alert">{en ? 'Check the value and position.' : '値と入力位置を確認してください。'}</span>}
     </>}
   </div>;

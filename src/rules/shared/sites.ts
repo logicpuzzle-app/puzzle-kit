@@ -1,5 +1,6 @@
 import { algorithm, hit as pick } from '../../algorithms/runtime';
 import type { InputView } from '../../rule-kit/shared/actions';
+import { answerChoices } from '../../rule-kit/shared/tools';
 import type { Location } from '../../rule-kit/shared/profile';
 import type { Target } from '../../rule-kit/shared/targets';
 
@@ -16,8 +17,9 @@ export interface Site {
 
 const mid = ([x, y]: Point, [u, v]: Point): Point => [(x + u) / 2, (y + v) / 2];
 
-export function sites(view: InputView, field: Location | undefined, english: boolean): Site[] {
-  const { api, board, mapping, layout } = view;
+export function sites(view: InputView, field: Location | undefined, english: boolean, layout = view.answer.layers[0]): Site[] {
+  const { api, board, mapping } = view;
+  const names = !field && view.answer.layers.length > 1 ? new Map(answerChoices(view, english, layout)) : undefined;
   const { cells, vertexClues, outside } = mapping.problem;
   const targets = field ? mapping.problem[field] : layout.targets;
   const spaces = api.outsideSpaces(board);
@@ -48,14 +50,14 @@ export function sites(view: InputView, field: Location | undefined, english: boo
       radius = 15;
     } else point = api.center(board, slot, target.kind === 'vertex');
     const locked = !field && layout.fixed[slot] !== null;
-    const previous = field ? board[field]?.[slot] : layout.fixed[slot] ?? view.answer.values[slot];
+    const previous = field ? board[field]?.[slot] : layout.fixed[slot] ?? layout.values[slot];
     const kind = field === 'outside' ? 'outside' : target.kind;
     const name = english ? kind : { outside: '盤外', edge: '辺', vertex: '頂点', cell: 'マス' }[kind];
     const [x, y] = point;
     const place = kind === 'cell' || kind === 'vertex'
       ? (english ? `row ${Math.floor(y / 48) + 1}, column ${Math.floor(x / 48) + 1}` :
         `${Math.floor(y / 48) + 1}行${Math.floor(x / 48) + 1}列`) : String(slot + 1);
-    const text = previous == null ? '' : String(previous);
+    const text = previous == null ? '' : names?.get(Number(previous)) ?? String(previous);
     const clue = field && !english && text ? options.labels?.[text] ?? text : text;
     const label = [name, place, clue, locked && (english ? 'Fixed' : '固定')].filter(Boolean).join(' ');
     return { target, slot, point, radius, ends, locked, label };

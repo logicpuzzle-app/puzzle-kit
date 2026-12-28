@@ -34,6 +34,13 @@ const clueNames: Record<string, string> = {
   '周囲の連続マス数': 'Run lengths', '曲がり角の数': 'Bends', '行・列の部屋数': 'Room count',
   '交差点の白丸': 'Junction', '三本が集まる黒丸': 'Three-way junction',
   '四本が集まる白丸': 'Four-way junction', '最も手前の直線のマス数': 'First straight length',
+  明のマス数: 'Light cell count', 暗のマス数: 'Dark cell count', 隣の丸の数: 'Adjacent circles',
+  数字のない障害マス: 'Unnumbered block', 個数を指定しないヒント: 'Unknown count',
+  '黒丸（2倍）': 'Double black circle', 辺の灰丸: 'Gray edge circle', 辺の白点: 'White edge dot',
+  格子点の黒丸: 'Black vertex circle', 格子点の灰丸: 'Gray vertex circle', '矢印数字': 'Number with arrow',
+  部屋の黒マス数: 'Shaded cells in room', 黒マス数を指定しない部屋: 'Unknown room count',
+  行か列の黒マス数: 'Shaded cells in row or column', 星から出る線の数: 'Lines from star',
+  本数を指定しない部屋: 'Unknown line count', 障害マス: 'Block', '×（滑走を止めない）': '× (keep skating)',
   '支える三角': 'Support triangle', '数字のない丸': 'Unnumbered circle',
 };
 
@@ -59,10 +66,16 @@ export function installedLabels(program: InstalledProgram | undefined, english: 
   if (!api || !spec || !sample) return;
   const board = { ...sampleData(sample), genre: spec.genre };
   const options = api.genreOptions(board.genre, board);
-  const values = options.tools?.[spec.layer as keyof typeof options.tools];
-  const choices = typeof values === 'function' ? values(board) : values;
   return {
     clue: (key: string) => toolName(api, board, key, english),
-    answer: choices?.map(([, name]) => english ? answerEnglish(name) : name).join(' / '),
+    answer(key: string) {
+      const layer = spec.layers.find(name => name === key);
+      if (!layer) return;
+      const values = options.tools?.[layer];
+      const choices = typeof values === 'function' ? values(board) : values;
+      if (choices) return choices.map(([, name]) => english ? answerEnglish(name) : name).join(' / ');
+      if (spec.layers.length === 2) return layer === 'shade'
+        ? (english ? 'Shade / White dot' : '黒く塗る / 白い点') : (english ? 'Line / ×' : '線 / ×');
+    },
   };
 }
