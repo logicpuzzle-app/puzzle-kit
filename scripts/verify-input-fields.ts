@@ -12,7 +12,7 @@ export function verifyFields(store: ProgramSession['store'], view: () => InputVi
   const change = (fields: Fields) => setInputFields(store, view(), fields);
   const enter = (n: number) => {
     const v = view();
-    return writeAnswers(store, v, new Map([[v.layout.targets.items[0], n]]));
+    return writeAnswers(store, v, new Map([[v.answer.layers[0].targets.items[0], n]]));
   };
   const restore = () => {
     const edited = request();
@@ -23,7 +23,14 @@ export function verifyFields(store: ProgramSession['store'], view: () => InputVi
     assert.deepEqual(request(), edited);
     state.undo();
   };
-  if (fields.includes('figures')) {
+  if (fields.includes('outsideShading')) {
+    for (const field of fields) {
+      assert(!change({ [field]: 'true' }));
+      assert(change({ [field]: true }));
+      assert.equal(view().board[field], true);
+      restore();
+    }
+  } else if (fields.includes('figures')) {
     const drawings = state.puzzle.problem.ruleParameters!.inputs!.figures!;
     const extra: Drawing = { h: 1, w: 3, segments: [[[0, 1], [0, 2]], [[0, 0], [0, 1]]] };
     assert(!setFigures(store, view(), [{ h: 2, w: 2, segments: [[[0, 0], [1, 1]]] }]));
@@ -61,12 +68,12 @@ export function verifyFields(store: ProgramSession['store'], view: () => InputVi
     assert(enter(3));
     const prior = request();
     const input = view();
-    const bad = Array(input.layout.fixed.length).fill(null);
+    const bad = Array(input.answer.layers[0].fixed.length).fill(null);
     bad[0] = 1;
     assert.throws(() => input.result({ status: 'multiple', facts: { value: bad } }));
     state.setActiveLayer('problem');
     assert(change({ alphabet: 'BZ', wordBank: [] }));
-    assert.equal(view().answer.values[0], null);
+    assert.equal(view().answer.layers[0].values[0], null);
     state.undo();
     assert.deepEqual(request(), prior);
     state.undo();

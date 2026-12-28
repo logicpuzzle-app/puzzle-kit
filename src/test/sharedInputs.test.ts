@@ -67,6 +67,7 @@ function open(file = original) {
 
 it('requires matching installed capabilities and a validated preview', () => {
   expect(program.board?.shared?.tools).toEqual(tools);
+  expect(program.board?.shared).toMatchObject({ layer: 'border', layers: ['border'] });
   for (const pack of [
     install(), install({ ...api, revision: 'a'.repeat(64) }), install(api, {}, 'invalid'),
     install(api, { editor: { tools, profile: {} } }),
@@ -155,7 +156,7 @@ it('groups edits, rejects partial writes, and undoes locking a player mark in th
   expect(project()).toEqual(blank);
   state.setActiveLayer('answer');
   v = current();
-  const edges = v.layout.targets.items;
+  const edges = v.answer.layers[0].targets.items;
   expect(writeAnswers(store, v, new Map([[edges[0], 0], [edges[1], 2]]))).toBe(false);
   expect(project()).toEqual(blank);
   expect(writeAnswers(store, v, new Map([[edges[0], 0], [edges[1], 1]]))).toBe(true);
@@ -165,13 +166,13 @@ it('groups edits, rejects partial writes, and undoes locking a player mark in th
   v = current();
   expect(writeClue(store, v, 'edgeClues', v.mapping.problem.edgeClues.items[0], 'black')).toBe(true);
   expect(project().state).toEqual({ border: [1, 1, null, null] });
-  expect(current().answer.entries.has(0)).toBe(false);
+  expect(current().answer.layers[0].entries.has(0)).toBe(false);
   state.undo();
   expect(project()).toEqual(prior);
   state.redo();
   state.setActiveLayer('answer');
   v = current();
-  expect(writeAnswers(store, v, new Map([[v.layout.targets.items[0], 0]]))).toBe(false);
+  expect(writeAnswers(store, v, new Map([[v.answer.layers[0].targets.items[0], 0]]))).toBe(false);
   expect(readAnswer(v.layout, store.getState().puzzle.answer, 'judge').state).toEqual({ border: [1, 1, 0, 0] });
 });
 
@@ -180,7 +181,7 @@ it('scopes pending gestures and givens to live trial snapshots', () => {
   const state = store.getState();
   state.setActiveLayer('answer');
   const mark = (v: ReturnType<typeof current>, slot: number, value: number | null) =>
-    writeAnswers(store, v, new Map([[v.layout.targets.items[slot], value]]));
+    writeAnswers(store, v, new Map([[v.answer.layers[0].targets.items[slot], value]]));
   expect(mark(current(), 0, 1)).toBe(true);
   const committed = current();
   const before = project();
