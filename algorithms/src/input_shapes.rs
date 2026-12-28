@@ -12,6 +12,7 @@ pub(super) enum Request {
     Decode(Vec<Figure>),
     Encode(Vec<Drawing>),
     Paths(Paths),
+    Piece(String),
 }
 
 #[derive(Deserialize, Serialize, Debug, PartialEq)]
@@ -132,6 +133,45 @@ impl Paths {
     }
 }
 
+/// A slash-separated piece is a miniature supplied by the puzzle format.
+/// Its rows include any padding. Its slots never address the playable board.
+fn piece_rows(text: &str) -> Option<Vec<&str>> {
+    const LIMIT: usize = 12;
+    if text.len() > LIMIT * LIMIT + LIMIT - 1 {
+        return None;
+    }
+    let rows: Vec<_> = text.split('/').collect();
+    let w = rows[0].len();
+    if rows.len() > LIMIT || !(1..=LIMIT).contains(&w) {
+        return None;
+    }
+    let mut adj = vec![Vec::new(); rows.len() * w];
+    let mut filled = Vec::new();
+    for (r, row) in rows.iter().enumerate() {
+        if row.len() != w {
+            return None;
+        }
+        for (c, symbol) in row.bytes().enumerate() {
+            match symbol {
+                b'.' => continue,
+                b'#' => {}
+                _ => return None,
+            }
+            let i = r * w + c;
+            filled.push(i);
+            if c > 0 && row.as_bytes()[c - 1] == b'#' {
+                adj[i].push(i - 1);
+                adj[i - 1].push(i);
+            }
+            if r > 0 && rows[r - 1].as_bytes()[c] == b'#' {
+                adj[i].push(i - w);
+                adj[i - w].push(i);
+            }
+        }
+    }
+    (groups(&adj, filled, |_, _| true).len() == 1).then_some(rows)
+}
+
 impl Request {
     pub fn evaluate(self) -> Option<Vec<u8>> {
         match self {
@@ -144,6 +184,7 @@ impl Request {
                     .collect::<Option<Vec<_>>>()?,
             ),
             Self::Paths(p) => serde_json::to_vec(&p.check()?),
+            Self::Piece(text) => serde_json::to_vec(&piece_rows(&text)?),
             _ => return None,
         }
         .ok()
@@ -153,6 +194,37 @@ impl Request {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn piece_preserves_rows_padding_and_holes() {
+        for text in ["#", "#/#/#", "##/#.", ".#./.##/...", "###/#.#/###"] {
+            assert_eq!(piece_rows(text).unwrap().join("/"), text);
+        }
+        let square = ["############"; 12].join("/");
+        assert_eq!(piece_rows(&square).unwrap().len(), 12);
+    }
+
+    #[test]
+    fn piece_rejects_empty_ragged_and_disconnected_shapes() {
+        for text in [
+            "",
+            ".",
+            "../..",
+            "#/",
+            "#//#",
+            "#/##",
+            "# /##",
+            "＃",
+            "#x",
+            "#./.#",
+            "..#/#..",
+            "#.#",
+            "#############",
+        ] {
+            assert!(piece_rows(text).is_none(), "{text}");
+        }
+        assert!(piece_rows(&["#"; 13].join("/")).is_none());
+    }
 
     #[test]
     fn all_edges_round_trip_including_single_rows_and_columns() {
