@@ -105,7 +105,6 @@ export function suggestedSettings(board: Board): Settings {
   else if (marks.some((m) => m.kind === 'shade')) preset = 'shade';
   else if (marks.some((m) => m.kind === 'symbol' || m.kind === 'circle' || (m.kind === 'arrow' && !m.value))) preset = 'symbol';
   const written = marks.filter((m) => m.kind === 'clue');
-  const arrows = [...board.problem.marks, ...marks].filter((m) => m.kind === 'arrow');
   const cell = !written.length
     ? 8
     : written.some((m) => 'text' in m && /\p{Script=Han}/u.test(m.text))
@@ -114,7 +113,6 @@ export function suggestedSettings(board: Board): Settings {
   return {
     ...defaults,
     ...presetChanges(preset),
-    arrowStyle: arrows.length && arrows.every((m) => !m.value) ? 'long' : 'short',
     cell,
     clueSize: recommendedSize(cell),
     digitOutline: recommendedOutline(cell),

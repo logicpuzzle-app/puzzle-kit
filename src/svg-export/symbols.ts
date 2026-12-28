@@ -17,7 +17,7 @@ const arrowStyles = {
   },
 };
 
-export function arrowGeometry(style: Settings['arrowStyle']) {
+function arrowGeometry(style: Settings['arrowStyle']) {
   const { tail, tip, shoulder, notch, halfWidth, stroke, round } = arrowStyles[style];
   const shaft: Point[] = [[tail, 0], [notch + stroke / 3, 0]];
   const head: Point[] = [[tip, 0], [shoulder, -halfWidth], [notch, 0], [shoulder, halfWidth]];
