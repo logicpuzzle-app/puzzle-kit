@@ -854,3 +854,139 @@ test('Japanese Sums restores outside lists, range, trials and both marks on one 
   expect(await content()).toBe(prior);
   expect((await save()).answer).toEqual(answer);
 });
+
+test('Pencils round-trips independent path and border crosses with a tip and trial edits', async ({ page }) => {
+  const { play, select, site, content, save, group } = await paired(page, 'pencils');
+  await play();
+  await select('value', 2);
+  await site(0).click();
+  await select('line', 0);
+  await site(0).click();
+  await page.getByRole('button', { name: '仮置き開始', exact: true }).click();
+  await select('border', 0);
+  await site(0).click();
+  expect(await content()).toContain('class="kit-no-border trial"');
+  await page.getByRole('button', { name: '取消', exact: true }).click();
+  expect(await content()).not.toContain('class="kit-no-border');
+  expect(await content()).toContain('class="kit-no-line"');
+  await select('border', 0);
+  await site(0).click();
+  const { answer, buffer } = await save();
+  expect(Object.values(answer.numbers)).toMatchObject([{ value: '2' }]);
+  expect(Object.values(answer.symbols)).toMatchObject([
+    { symbolType: 'cross', objectKey: 'line' }, { symbolType: 'cross', objectKey: 'border' },
+  ]);
+  const image = await content();
+  await group('line').locator('[data-input-erase]').click();
+  await site(0).click();
+  expect(await content()).not.toContain('class="kit-no-line');
+  expect(await content()).toContain('class="kit-no-border"');
+  await page.getByRole('button', { name: '元に戻す', exact: true }).first().click();
+  expect(await content()).toBe(image);
+  await page.reload();
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+    name: 'pencil.json', mimeType: 'application/json', buffer,
+  });
+  await expect(group('line')).toBeVisible();
+  expect(await content()).toBe(image);
+  expect((await save()).answer).toEqual(answer);
+});
+
+test('Balloon Box keeps a string editable beside a fixed border and restores the separate-string option', async ({ page }) => {
+  const { tool, site, select, play, save, content } = await paired(page, 'balloon-box');
+  await tool('gray');
+  await site(0).click();
+  await page.locator('[data-input-field=shape] input').check();
+  await play();
+  await select('border', 1);
+  await expect(site(1)).toHaveAttribute('aria-disabled', 'true');
+  await site(0).click();
+  await select('line', 1);
+  await site(1).click();
+  expect(await content()).not.toContain('class="kit-no-border');
+  const { settings, answer } = await save();
+  expect(settings.values.shape).toBe('separate-string');
+  expect(Object.values(answer.lines)).toMatchObject([
+    { lineTarget: 'edge', fromType: 'vertex' }, { lineTarget: 'cell', fromType: 'cell' },
+  ]);
+  expect(Object.keys(answer.symbols)).toHaveLength(0);
+});
+
+test('Fire Walk starts on lines and lets a combined fire clue use either turn or an explicit dot', async ({ page }) => {
+  const { tool, site, play, select, svg, save, content } = await paired(page, 'fire-walk');
+  for (const key of ['fire', 'question']) {
+    await tool(key);
+    await site(1).click();
+  }
+  await page.locator('[data-input-field=visitAllCells] input').check();
+  await play();
+  await expect(svg).toHaveAttribute('data-input-board', 'line');
+  await site(0).click();
+  for (const n of [1, 2, 0]) {
+    await select('value', n);
+    await expect(site(0)).toHaveAttribute('aria-disabled', 'true');
+    await site(1).click();
+    const { marks, settings, answer } = await save();
+    expect(settings.values.visitAllCells).toBe(true);
+    expect(marks).toEqual([{ field: 'cells', value: 'fire/question' }]);
+    expect(Object.values(answer.numbers)).toMatchObject([{ value: String(n) }]);
+    expect(Object.keys(answer.lines)).toHaveLength(1);
+    expect((await content()).includes('class="kit-explicit-dot"')).toBe(n === 0);
+  }
+});
+
+test('Topo preserves zero and two-digit heights separately from half-unit boundary averages', async ({ page }) => {
+  const { tool, site, play, select, group, save, content } = await paired(page, 'topo');
+  const input = page.locator('.kit-palette input[type=number]');
+  await tool('edge-area-total');
+  await expect(input).toHaveAttribute('min', '0');
+  await expect(input).toHaveAttribute('max', '98');
+  await input.fill('98');
+  await site(0).click();
+  await tool('area-total');
+  await expect(input).toHaveAttribute('max', '99');
+  await input.fill('99');
+  await site(0).click();
+  await play();
+  await group('value').locator('input').fill('98');
+  await site(1).click();
+  await select('value', 0);
+  await site(2).click();
+  await select('border', 1);
+  await expect(site(0)).toHaveAttribute('aria-disabled', 'true');
+  await site(1).click();
+  const { marks, answer } = await save();
+  expect(marks).toEqual([{ field: 'edgeClues', value: 98 }, { field: 'cells', value: 99 }]);
+  expect(Object.values(answer.numbers)).toMatchObject([{ value: '98' }, { value: '0' }]);
+  expect(Object.values(answer.lines)).toMatchObject([{ lineTarget: 'edge' }]);
+  expect(await content()).toContain('>98.5</text>');
+});
+
+for (const [title, genre, layer, kind] of [
+  ['Key West', 'key-west', 'line', 'cell'], ['Kazuburo', 'kazuburo', 'border', 'edge'],
+]) {
+  test(title + ' distinguishes a given zero, a player zero and an erased entry', async ({ page }) => {
+    const { tool, site, select, play, content, group, save } = await paired(page, genre);
+    await tool('side-count');
+    await page.locator('.kit-palette input[type=number]').fill('0');
+    await site(0).click();
+    await play();
+    await select('value', 0);
+    await expect(site(0)).toHaveAttribute('aria-disabled', 'true');
+    await site(1).click();
+    await select(layer, 1);
+    await site(0).click();
+    const { answer, marks } = await save();
+    expect(marks).toEqual([{ field: 'cells', value: 0 }]);
+    expect(Object.values(answer.numbers)).toMatchObject([{ value: '0' }]);
+    expect(Object.values(answer.lines)).toMatchObject([{ lineTarget: kind }]);
+    expect(await content()).toContain('class="user-num">0</text>');
+    await group('value').locator('[data-input-erase]').click();
+    await site(1).click();
+    const after = await save();
+    expect(after.marks).toEqual(marks);
+    expect(after.answer.lines).toEqual(answer.lines);
+    expect(Object.keys(after.answer.numbers)).toHaveLength(0);
+  });
+}
