@@ -24,6 +24,18 @@ test('the gaps report combines a program requirement with search and links back 
   await page.goto('/rules?rule=rule-9955');
   await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
   test.skip(!installed && !process.env.RULE_KIT_FULL_QA, 'Requires an installed engine');
+  // This fixture needs an embedded workspace even after the real catalog has no such entries.
+  const selected = page.locator('.rule-results button[aria-current=true]');
+  const url = page.url();
+  await expect(selected.locator('code')).toContainText('rule-9955');
+  await expect(selected.locator('small')).toHaveText('Set');
+  await page.locator('.rule-db-bar button[lang=ja]').click();
+  await expect(selected.locator('small')).toHaveText('制約セット');
+  await expect(selected.locator('code')).toContainText('rule-9955');
+  await expect(page).toHaveURL(url);
+  await page.locator('.rule-db-bar button[lang=en]').click();
+  await expect(selected.locator('small')).toHaveText('Set');
+  await expect(page).toHaveURL(url);
   await page.getByRole('button', { name: 'Kit gaps', exact: true }).click();
   await page.getByRole('button', { name: /Embedded workspace/ }).click();
   const filter = page.getByRole('combobox', { name: 'Integration requirement' });
@@ -114,6 +126,7 @@ test('exact source comparisons keep drawings manual and open the referenced line
   await expect(page.locator('.rule-report li')).toHaveCount(0);
   await filter.selectOption('shaded-cells');
   await page.locator('.rule-gap-search input').fill('rule-9971');
+  await expect(page.locator('.rule-report li > div:has(> button) > code')).toHaveText(['rule-9973']);
   await page.getByRole('button', { name: 'Unlinked source', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Open drawing board' })).toBeVisible();
   const source = page.locator('.rule-comparisons');
