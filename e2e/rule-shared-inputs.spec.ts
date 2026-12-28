@@ -517,3 +517,103 @@ test('skating directions and the outside shading option use their own stored fie
   await expect(page.locator('[data-input-field=outsideShading]')).toContainText('輪の外');
   await expect(page.locator('[data-input-field=grayClues]')).toHaveCount(0);
 });
+
+test('La Paz restores a shaded clue, explicit dot and vertex borders after editing conditions and reopening', async ({ page }) => {
+  const { bar, play, select, group, site, tool, save, content, undo } = await paired(page, 'rule-0484');
+  await tool('number-zero');
+  await site(0).click();
+  await site(1).click();
+  const toggle = page.locator('[data-input-field=shape] input');
+  await expect(toggle).not.toBeChecked();
+  await toggle.check();
+  await play();
+  await select('shade', 1);
+  await site(0).click();
+  await select('shade', 0);
+  await site(1).click();
+  expect(await content()).toContain('class="kit-explicit-dot"');
+  await select('border', 1);
+  await site(0).click();
+  await select('border', 0);
+  await site(2).click();
+  const { answer, buffer, settings } = await save();
+  expect(settings.values).toEqual({ shape: 'liar' });
+  expect(Object.keys(answer.surfaces)).toHaveLength(2);
+  expect(Object.values(answer.lines)).toMatchObject([{ fromType: 'vertex', toType: 'vertex', lineTarget: 'edge' }]);
+  expect(Object.values(answer.symbols)).toMatchObject([{ pointType: 'edge', symbolType: 'cross' }]);
+  await group('border').locator('[data-input-erase]').click();
+  await site(0).click();
+  const erased = (await save()).answer;
+  expect(Object.keys(erased.lines)).toHaveLength(0);
+  expect(erased.surfaces).toEqual(answer.surfaces);
+  expect(erased.symbols).toEqual(answer.symbols);
+  await page.getByRole('button', { name: '元に戻す', exact: true }).first().click();
+  await bar.getByRole('button', { name: '作問', exact: true }).click();
+  await toggle.uncheck();
+  const fixed = await save();
+  expect(fixed.settings.values).toEqual({});
+  expect(Object.keys(fixed.answer.surfaces)).toHaveLength(0);
+  expect(fixed.answer.lines).toEqual(answer.lines);
+  expect(fixed.answer.symbols).toEqual(answer.symbols);
+  await undo();
+  await expect(toggle).toBeChecked();
+  expect((await save()).answer).toEqual(answer);
+  await page.reload();
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+    name: 'la-paz.json', mimeType: 'application/json', buffer,
+  });
+  await expect(group('border')).toBeVisible();
+  expect(await content()).toContain('class="kit-explicit-dot"');
+  expect((await save()).answer).toEqual(answer);
+});
+
+test('Gravel follows tilted cells through the diamond tips, keyboard navigation and combined clues', async ({ page }) => {
+  const { tool, site, play, select, save, content } = await paired(page, 'gravel');
+  await tool('number');
+  await page.locator('.kit-palette input[type=number]').fill('10');
+  await site(0).scrollIntoViewIfNeeded();
+  const box = (await site(0).boundingBox())!;
+  // Inside the left corner of the diamond but outside an unrotated cell.
+  const x = box.x + box.width * 0.06, y = box.y + box.height / 2;
+  if (test.info().project.use.hasTouch) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+  await tool('black');
+  await site(0).click();
+  expect((await save()).marks).toEqual([{ field: 'cells', value: 'black:10' }]);
+  expect(await content()).toContain('class="wall-num">10</text>');
+  await play();
+  await select('shade', 1);
+  await expect(site(0)).toHaveAttribute('aria-disabled', 'true');
+  await site(0).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(site(1)).toBeFocused();
+  await expect(site(1)).toHaveAccessibleName('マス 1行2列');
+  await page.keyboard.press('Enter');
+  await select('border', 1);
+  await site(0).click();
+  const { answer } = await save();
+  expect(Object.values(answer.surfaces)).toMatchObject([{ displayMode: 'fill' }]);
+  expect(Object.values(answer.lines)).toMatchObject([{ fromType: 'vertex', toType: 'vertex' }]);
+});
+
+test('Tetritory locks the two borders beside a blocked corner and keeps the base tools separate', async ({ page }) => {
+  const { tool, site, play, select, group, save } = await paired(page, 'tetritory');
+  await tool('unused');
+  await site(0).click();
+  await play();
+  await expect(group('shade')).toContainText('基地なし');
+  await select('shade', 1);
+  await expect(site(0)).toHaveAttribute('aria-disabled', 'true');
+  await site(1).click();
+  await select('shade', 0);
+  await site(2).click();
+  await select('border', 1);
+  await expect(site(0)).toHaveAttribute('aria-disabled', 'true');
+  await expect(group('border')).not.toContainText('基地');
+  await expect(page.locator('[data-input-slot][aria-disabled=true]')).toHaveCount(2);
+  await site(1).click();
+  const { answer } = await save();
+  expect(Object.keys(answer.surfaces)).toHaveLength(2);
+  expect(Object.keys(answer.lines)).toHaveLength(1);
+});

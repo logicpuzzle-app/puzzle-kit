@@ -206,8 +206,8 @@ it('uses the live cell or vertex positions for pointing and keyboard navigation'
   const cells = sites(view, 'cells', false);
   const corners = sites(view, 'vertexClues', true);
   const edges = sites(view, undefined, true);
-  expect(hit(cells, [72, 72])?.target).toEqual({ id: 'a', kind: 'cell' });
-  expect(hit(corners, [48, 48])?.target).toEqual({ id: 'a', kind: 'vertex' });
+  expect(hit(cells, [72, 72])?.target).toEqual({ id: 'a', kind: 'cell', position: { row: 1, col: 1 } });
+  expect(hit(corners, [48, 48])?.target).toEqual({ id: 'a', kind: 'vertex', position: { row: 1, col: 1 } });
   expect(hit(edges, [48, 24])?.target.id).toBe('border / 1');
   expect(neighbor(cells, cells[0], 'ArrowRight')).toBe(cells[1]);
   expect(neighbor(cells, cells[0], 'ArrowUp')).toBe(cells[0]);

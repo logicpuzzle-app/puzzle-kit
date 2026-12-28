@@ -23,7 +23,13 @@ export function verifyFields(store: ProgramSession['store'], view: () => InputVi
     assert.deepEqual(request(), edited);
     state.undo();
   };
-  if (fields.includes('outsideShading')) {
+  if (view().spec.genre === 'la-paz') {
+    assert(!change({ shape: 'classic' }));
+    assert(!change({ shape: true }));
+    assert(change({ shape: 'liar' }));
+    assert.equal(view().board.shape, 'liar');
+    restore();
+  } else if (fields.includes('outsideShading')) {
     for (const field of fields) {
       assert(!change({ [field]: 'true' }));
       assert(change({ [field]: true }));
