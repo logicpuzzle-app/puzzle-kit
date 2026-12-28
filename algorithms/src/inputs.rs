@@ -47,6 +47,7 @@ enum Phase {
 pub(super) struct Layer {
     phase: Phase,
     max: u16,
+    allowed: Option<Vec<u16>>,
     fixed: Vec<Option<u16>>,
     values: Vec<Option<u16>>,
 }
@@ -58,10 +59,19 @@ impl Layer {
         if self.fixed.len() != self.values.len() || self.values.len() > 2 * 50 * 51 {
             return None;
         }
+        let subset = self.allowed.map(|values| {
+            values
+                .into_iter()
+                .collect::<std::collections::BTreeSet<_>>()
+        });
         let mut out = Vec::with_capacity(self.values.len());
         for (fixed, value) in self.fixed.into_iter().zip(self.values) {
             // A printed sum may be larger than any digit a player can enter.
-            if fixed.is_none() && value.is_some_and(|n| n > self.max) {
+            if fixed.is_none()
+                && value.is_some_and(|n| {
+                    n > self.max || subset.as_ref().is_some_and(|set| !set.contains(&n))
+                })
+            {
                 return None;
             }
             let cell = match self.phase {
@@ -176,11 +186,31 @@ mod tests {
         assert!(frame([51, 1]).is_none());
     }
     #[test]
+    fn sparse_choices_reject_holes_in_answers_and_solutions() {
+        let project = |phase, value| {
+            Layer {
+                phase,
+                max: 26,
+                allowed: Some(vec![0, 2, 26]),
+                fixed: vec![None],
+                values: vec![Some(value)],
+            }
+            .project()
+        };
+        assert_eq!(project(Phase::Check, 2).unwrap(), [Some(2)]);
+        assert_eq!(project(Phase::Check, 0).unwrap(), [Some(0)]);
+        assert!(project(Phase::Judge, 1).is_none());
+        assert!(project(Phase::Multiple, 9).is_none());
+        assert!(project(Phase::Unique, 27).is_none());
+    }
+
+    #[test]
     fn keep_unknowns_separate_from_explicit_zero_and_givens() {
         let project = |phase, first, last| {
             Layer {
                 phase,
                 max: 1,
+                allowed: None,
                 fixed: vec![Some(1), None, None],
                 values: vec![first, Some(0), last],
             }
@@ -205,6 +235,7 @@ mod tests {
         let sum = Layer {
             phase: Phase::Unique,
             max: 9,
+            allowed: None,
             fixed: vec![Some(15)],
             values: vec![Some(15)],
         };
