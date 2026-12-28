@@ -42,6 +42,89 @@ export function verifyCellPairs(runtime: RuleRuntime) {
     return table.items[at];
   }
 
+  it('Bunnyhop keeps opposite arcs on their own live cells even when they share both endpoints', () => {
+    function exercise(file: string, first: string, last: string) {
+      const { store, session, view, check } = open('bunnyhop', file);
+      const v = view(), arcs = v.mapping.answer('cellArc').items;
+      assert.deepEqual(arcs.map(a => a.id), [first, 'cell-0-0', 'A', last]);
+      assert.equal(v.mapping.problem.cells.index.cell.get(first), 0);
+      assert(v.mapping.problem.vertexClues.index.vertex.has(first));
+      const pair = new Map([[arcs[0], 2], [arcs[1], 4]]);
+      const { topology } = store.getState();
+      const owner = topology!.cells.get(first)!;
+      topology!.cells.delete(first);
+      assert.throws(view);
+      assert(!writeAnswers(store, v, pair));
+      topology!.cells.set(first, owner);
+      topology!.cells.set('repeat', { ...owner, id: 'repeat' });
+      assert.throws(view);
+      assert(!writeAnswers(store, v, pair));
+      topology!.cells.delete('repeat');
+      for (const site of [v.mapping.problem.cells.items[0], { ...arcs[0] }, view().mapping.answer('cellArc').items[0]])
+        assert(!writeAnswers(store, v, new Map([[site, 1]])));
+      for (const n of [0, 1.5, 5]) assert(!writeAnswers(store, v, new Map([[arcs[0], n]])));
+      assert(writeAnswers(store, v, pair));
+      const values = () => (check().state as Answers).cellArc;
+      assert.deepEqual(values(), [2, 4, null, null]);
+      const play = view();
+      assert(writeAnswers(store, play, new Map([[play.mapping.answer('cellArc').items[0], 3]])));
+      assert.deepEqual(values(), [3, 4, null, null]);
+      assert.equal(Object.keys(store.getState().puzzle.answer.numbers).length, 2);
+      const next = view();
+      assert(writeAnswers(store, next, new Map([[next.mapping.answer('cellArc').items[1], null]])));
+      assert.deepEqual(values(), [3, null, null, null]);
+      const judge = programRequest(session.program, store.getState(), 'judge');
+      assert.deepEqual((judge.state as Answers).cellArc, [3, 0, 0, 0]);
+      store.getState().undo();
+      store.getState().undo();
+      assert.deepEqual(values(), [2, 4, null, null]);
+      store.getState().setActiveLayer('problem');
+      const before = view(), cell = before.mapping.problem.cells.items[0];
+      assert(!writeClue(store, before, 'cells', before.mapping.answer('cellArc').items[0], 'wall'));
+      assert(!writeClue(store, before, 'cells', cell, 'black'));
+      assert(writeClue(store, before, 'cells', cell, 'wall'));
+      assert(!writeClue(store, before, 'cells', cell, null));
+      const wall = view();
+      assert.equal(wall.board.cells[0], 'wall');
+      assert.deepEqual(values(), [0, 4, null, null]);
+      assert.equal(wall.answer.layers[0].values[0], null);
+      assert.equal(sites(wall, undefined, false)[0].label, 'マス 1行1列 黒マス 固定');
+      store.getState().undo();
+      assert.deepEqual(values(), [2, 4, null, null]);
+      store.getState().redo();
+      store.getState().setActiveLayer('answer');
+      const given = view(), targets = given.mapping.answer('cellArc').items;
+      assert(!writeAnswers(store, given, new Map([[targets[0], 1]])));
+      assert(writeAnswers(store, given, new Map([[targets[2], 1], [targets[3], 3]])));
+      const actual = check();
+      assert.deepEqual(values(), [0, 4, 1, 3]);
+      const saved = JSON.parse(writeBoardFile(session, 'play', runtime));
+      const { session: copy } = readBoardFile(saved, runtime, false);
+      assert.deepEqual(programRequest(copy.program, copy.store.getState(), 'check'), actual);
+      const mark = Object.values(store.getState().puzzle.answer.numbers).find(n => n.cellId === last)!;
+      for (const change of [{ cellId: first }, { cellId: 'A' }, { cellId: 'absent' },
+        { position: 'corner' }, { value: '0' }, { value: '5' }, { value: '03' }, { value: 'right' }]) {
+        const bad = structuredClone(saved);
+        Object.assign(bad.board.state.answer.numbers[mark.id], change);
+        assert.throws(() => readBoardFile(bad, runtime, false));
+      }
+      const { api, spec, board } = given;
+      const options = api.genreOptions(spec.genre, board);
+      for (const change of [{ answerMarks: null }, { fixed: {} }, { tools: {} }, { tools: {
+        cellArc: [['1', '上'], ['3', '下'], ['2', '右'], ['4', '左']] as [string, string][],
+      } }]) assert.throws(() => initialLayers({ ...api, genreOptions: () => ({ ...options, ...change }) }, spec, board));
+      assert.throws(() => initialLayers({ ...api, center: () => [24, 24] }, spec, board));
+      assert.throws(() => initialLayers({ ...api, initial: () => ({ cellArc: Array(4).fill(null) }) }, spec, board));
+      return actual;
+    }
+    const original = JSON.stringify(opaque);
+    const renamed = original.replaceAll('"a|b"', '" 弧 / 左 "');
+    const base = exercise(original, 'a|b', 'a');
+    assert.deepEqual(exercise(renamed, ' 弧 / 左 ', 'a'), base);
+    const moved = renamed.replaceAll('"a"', '"a|b"').replaceAll('" 弧 / 左 "', '"a"');
+    assert.deepEqual(exercise(moved, 'a', 'a|b'), base);
+  });
+
   it('keeps Ququ clues and both shading values on their own triangle of a live cell', () => {
     function exercise(file: string, first: string, last: string) {
       const { store, view, session, check } = open('ququ', file);
