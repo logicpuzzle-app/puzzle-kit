@@ -128,11 +128,12 @@ export function writeClue(store: Store, view: InputView, field: Location, target
 }
 
 export function writeClues(store: Store, view: InputView, field: Location, marks: ReadonlyMap<Target, Mark>) {
-  const { mapping, source, api, spec, board, refs } = view;
+  const { mapping, source, board, refs } = view;
   const inputs = source.puzzle.problem.ruleParameters?.inputs;
   const targets = mapping.problem[field];
   if (!inputs || !editable(store, view, 'problem')) return false;
-  const options = api.genreOptions(spec.genre, board);
+  // Validate placement on the complete candidate in inputProjection.
+  // Testing a moved endpoint against the old board would see two starts.
   const changes: PuzzleAction[] = [];
   let corner = false;
   for (const [target, value] of marks) {
@@ -141,7 +142,6 @@ export function writeClues(store: Store, view: InputView, field: Location, marks
     const previous = refs[field].get(slot);
     const erase = value === null || (field === 'borders' && value === 0);
     if ((erase && !previous) || (!erase && board[field]?.[slot] === value)) continue;
-    if (!erase && field !== 'borders' && options.canPlace && !options.canPlace(board, field, slot, value)) return false;
     if (previous) changes.push(remove(previous));
     if (!erase) {
       if (field === 'borders' && value !== 1) return false;

@@ -1,5 +1,5 @@
 import type { InputView } from './actions';
-import { locationOf, type Mark } from './profile';
+import { locationOf, type BoardWithGenre, type Mark } from './profile';
 export { locationOf } from './profile';
 
 export interface Choice {
@@ -80,8 +80,9 @@ export function chooseClue(view: InputView, tool: string): Choice {
 
 /** The provider's typed input functions need only the named fields of the
  * current tool. No editor document, selectors or event handlers are used. */
-export function clueValue(view: InputView, choice: Choice, previous: Mark): Mark | undefined {
-  const { board, spec, api } = view;
+export function clueValue(view: InputView, choice: Choice, previous: Mark, draft?: BoardWithGenre): Mark | undefined {
+  const { spec, api } = view;
+  const board = draft ?? view.board;
   const { tool, direction, wall } = choice;
   if (!spec.tools.includes(tool)) return;
   if (tool === 'region') return previous === 1 ? null : 1;
@@ -104,7 +105,10 @@ export function clueValue(view: InputView, choice: Choice, previous: Mark): Mark
   });
   const raw = custom === undefined ? api.toolValue(tool, n, direction, fields[0]?.toUpperCase(), fields) : custom;
   if (raw == null || typeof raw === 'number' && !Number.isSafeInteger(raw)) return;
-  const merged = locationOf(tool) === 'cells' && options.combineClue ? options.combineClue(previous, raw, board) : raw;
+  // An endpoint can move a second mark. Previewing a value must never
+  // mutate the source board. Only a gesture-local draft receives edits.
+  const merged = locationOf(tool) === 'cells' && options.combineClue
+    ? options.combineClue(previous, raw, draft && draft !== view.board ? draft : structuredClone(board)) : raw;
   return merged === previous ? null : merged;
 }
 

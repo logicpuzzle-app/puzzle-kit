@@ -84,5 +84,6 @@ export function replayClues(dir: string, sample: InputView, expectedDigest: stri
       marks++;
     }
   }
+  assert.deepEqual(boards, JSON.parse(bytes.toString()), 'Previewing clues changed an example');
   return { marks, patterns: patterns.size, combined: [...patterns.values()].filter(steps => steps.length > 1).length };
 }

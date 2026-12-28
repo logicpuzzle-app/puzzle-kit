@@ -98,6 +98,27 @@ test('combined symbols and their individual undo steps', async ({ page }) => {
   expect((await save()).marks).toEqual([{ field: 'cells', value: 'arrow-urd' }]);
 });
 
+for (const [key, body, first, second] of [
+  ['rule-0385', 'number', 1, 'start/1'],
+  ['rule-0189', 'number', 1, 'start/1'],
+  ['kaisu', 'circle', 'circle', 'start/circle'],
+  ['rule-0006', 'horizontal', 'horizontal', 'start:horizontal'],
+] as const) test('moving a start restores the underlying clue in one edit ' + key, async ({ page }) => {
+  const { site, tool, save, undo, redo } = await open(page, key);
+  const mark = (value: number | string) => ({ field: 'cells', value });
+  await tool(body);
+  await site(0).click();
+  await tool('start');
+  await site(0).click();
+  expect((await save()).marks).toEqual([mark(second)]);
+  await site(3).click();
+  expect((await save()).marks).toEqual([mark(first), mark('start')]);
+  await undo();
+  expect((await save()).marks).toEqual([mark(second)]);
+  await redo();
+  expect((await save()).marks).toEqual([mark(first), mark('start')]);
+});
+
 test('four compass arms keep unknowns distinct from zeros', async ({ page }) => {
   const { site, tool, save } = await open(page, 'rule-0152');
   await tool('compass');
