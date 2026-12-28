@@ -23,14 +23,16 @@ export function checkedLayers(spec: InputProfile, api: InputModule, board: Board
   const layers = initialLayers(api, spec, board).map(({ layer, fixed, max, choices }) => {
     const table = targets.answer(layer);
     requireInput(fixed.length === table.items.length);
+    if (spec.topology === 'octovertex')
+      requireInput(fixed.every((value, i) => value === (targets.frameSlots.has(i) ? 1 : null)));
     // Use the exact codes for diagonals. In particular, an absent entry
     // in Wagiri is null. A stored zero or a solved zero is invalid there.
     const codes = choices?.map(([n]) => Number(n));
     const allowed = codes && !spec.topology ? [0, ...codes] : codes;
     const accepts = (n: number) => Number.isInteger(n) && n >= 0 && n <= max && (!allowed || allowed.includes(n));
     const categorical = layer === 'value' || (layer === 'shade' && max > 1);
-    const kind = table.pairs ? 'cell' : layer === 'vertexMark' ? 'vertex' :
-      layer === 'line' || layer === 'border' || layer === 'vertexLine' ? 'edge' : 'cell';
+    const kind = table.pairKind ?? (layer === 'vertexMark' ? 'vertex' :
+      layer === 'line' || layer === 'border' || layer === 'vertexLine' ? 'edge' : 'cell');
     const lineMode = layer === 'line' || layer === 'vertexLine' ? spec.lineMode : undefined;
     const fields: (keyof PuzzleElements)[] = table.pairs ? ['lines'] : categorical ? ['numbers'] : layer === 'shade' ? ['surfaces'] :
       layer === 'vertexMark' ? ['symbols'] : ['symbols', 'lines'];

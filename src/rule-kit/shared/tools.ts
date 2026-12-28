@@ -66,13 +66,16 @@ function parts(tool: string) {
   if (tool.startsWith('uto-')) return tool === 'uto-gray' ? ['uto-area-a'] : ['uto-area-a', 'uto-area-b'];
   return Object.hasOwn(multi, tool) ? multi[tool] : undefined;
 }
+function letterTool(tool: string) {
+  return tool === 'letter' || tool === 'outside-letter' || tool === 'edge-letter' || tool === 'vertex-letter';
+}
 export function valueLabels(view: InputView, tool: string, en: boolean) {
   const range = numberRange(view, tool);
   if (tool === 'outside-mirror-pair') return en ? ['Letter', 'Reflections'] : ['外周の文字', '反射回数'];
   if (tool === 'lix-clue') return [en ? 'Most frequent' : '最多の種類'];
   if (tool === 'circle-count') return [en ? 'Visible cells' : '見通し'];
   if (range) return [en ? 'Number' : '数字'];
-  if (tool === 'letter' || tool === 'outside-letter') return [en ? 'Letter' : '文字'];
+  if (letterTool(tool)) return [en ? 'Letter' : '文字'];
   if (tool === 'compass') return ['↑','→','↓','←'];
   if (tool === 'fraction') return en ? ['Numerator', 'Denominator'] : ['分子', '分母'];
   if (tool === 'goal-count' || tool === 'neighbor-count') return [en ? 'Count' : '個数'];
@@ -93,7 +96,7 @@ export function chooseClue(view: InputView, tool: string): Choice {
   const values = valueLabels(view, tool, false).map((_, i) => {
     if (tool === 'outside-mirror-pair' && !i) return 'A';
     if (range) return String(Math.max(range[0], 1));
-    if (tool === 'letter' || tool === 'outside-letter') return typeof view.board.alphabet === 'string' ? view.board.alphabet[0] : 'A';
+    if (letterTool(tool)) return typeof view.board.alphabet === 'string' ? view.board.alphabet[0] : 'A';
     if (tool === 'lix-clue') return 'L';
     if (tool === 'kana') return 'ア';
     if (tool === 'compass' || tool.startsWith('uto-')) return '';

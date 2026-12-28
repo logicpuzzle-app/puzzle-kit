@@ -74,6 +74,7 @@ export interface Vocabulary {
   lineClass?: unknown;
   vertexPairs?: unknown;
   vertexRun?: unknown;
+  lineJunctions?: boolean;
   vertexMesh?: unknown;
   vertexPiece?: unknown;
   fixed?: Partial<Record<AnswerLayer, unknown>>;
@@ -132,9 +133,10 @@ const profiles = new Map<string, InputProfile>(signatures.map(({ layer, layers, 
     throw Error('Unsupported shared answer layers');
   const { lineMode, topology } = spec;
   const vertex = names.includes('vertexLine') || names.includes('vertexMark');
-  if (isMovePattern(topology) && (names.length !== 1 || names[0] !== 'line' || spec.rim || spec.corners || spec.diamond))
+  if (isMovePattern(topology) && (names.length !== 1 || names[0] !== (topology === 'octovertex' ? 'vertexLine' : 'line') ||
+      spec.rim || spec.corners || spec.diamond || (topology === 'octovertex' && lineMode)))
     throw Error('Unsupported move layers');
-  if (vertex !== (topology === 'vertex') || vertex && (names.length !== 1 || spec.rim || spec.corners) ||
+  if (vertex !== (topology === 'vertex' || topology === 'octovertex') || vertex && (names.length !== 1 || spec.rim || spec.corners) ||
       topology !== undefined && !isMovePattern(topology) && topology !== 'vertex' && topology !== 'square-diagonal' && topology !== 'square-with-diagonal-links')
     throw Error('Unsupported shared input topology');
   if (lineMode !== undefined && lineMode !== 'branches' && lineMode !== 'color' && lineMode !== 'directed')
@@ -246,7 +248,11 @@ export function acceptedBoard(api: InputModule, spec: InputProfile, raw: unknown
     throw Error('Invalid board for installed inputs');
   // Vertex runs, arbitrary endpoints and custom meshes use a different
   // projection. Equal layer lengths alone do not establish compatibility.
-  if (spec.topology === 'vertex' && (options.vertexRun || options.vertexPairs || options.vertexMesh ||
+  if (spec.topology === 'octovertex' && (options.lineJunctions !== true ||
+      (spec.genre === 'shape-grid') !== (typeof options.fixed?.vertexLine === 'function') ||
+      (spec.genre === 'subway' && typeof options.combineClue !== 'function')))
+    throw Error('Incompatible diagonal vertex inputs');
+  if ((spec.topology === 'vertex' || spec.topology === 'octovertex') && (options.vertexRun || options.vertexPairs || options.vertexMesh ||
       (spec.genre === 'mejilink' && typeof options.fixed?.vertexLine !== 'function') ||
       (spec.genre === 'diamond-chain' && typeof options.fixed?.vertexMark !== 'function') ||
       (spec.genre === 'line-of-sight' && typeof options.editorValue !== 'function') ||
@@ -263,6 +269,8 @@ export function acceptedBoard(api: InputModule, spec: InputProfile, raw: unknown
 // A two-valued line may encode a color or the direction along its edge.
 // Require the installed drawing and codes to agree with the profile.
 function compatiblePalette(spec: InputProfile, layer: AnswerLayer, options: Vocabulary, choices?: Palette) {
+  if (spec.topology === 'octovertex')
+    return layer === 'vertexLine' && !choices && options.lineClass === undefined && options.answerMarks === undefined;
   if (isMovePattern(spec.topology)) {
     if (layer !== 'line' || (spec.lineMode === 'color') !== (typeof options.lineClass === 'function') ||
         (spec.lineMode === 'directed' || spec.genre === 'starry-knights') !== (typeof options.answerMarks === 'function'))
