@@ -13,6 +13,7 @@ import { replayClues } from './verify-input-entries';
 import { createProgramSession } from '../src/rule-kit/session';
 import { inputView, setInputFields, writeAnswers, writeClue } from '../src/rule-kit/shared/actions';
 import { answerChoices, chooseClue, clueTools, clueValue, locationOf } from '../src/rule-kit/shared/tools';
+import { verifyCellPairs } from './verify-cell-pairs';
 import { verifyFields } from './verify-input-fields';
 import { hit, sites } from '../src/rules/shared/sites';
 import { diagram } from '../src/rules/shared/diagram';
@@ -32,7 +33,7 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
   assert.equal(after.size, before.length);
   let installed = 0, original = 0, improved = 0;
   const changed = new Set<string>();
-  let mappings = 0, paths = 0, walls = 0;
+  let mappings = 0, paths = 0, walls = 0, pairedCells = 0;
   for (const row of before) {
     const current = after.get(row.key);
     assert(current && row.program && current.program, row.key);
@@ -47,15 +48,21 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
     if (current.board?.shared) {
       assert(!was && now, row.key);
       if (current.board.shared.layers.length === 2) {
-        assert(current.board.answer === 'path', row.key);
         const additionalTools = ['whitelink', 'rb-loop', 'cross-border-parity-loop', 'kurarin', 'seiza', 'pento-loop',
-          'tetritory', 'trizone', 'heyajirimisaki', 'bonsai', 'lix-loop', 'magic-shape'];
+          'tetritory', 'trizone', 'heyajirimisaki', 'bonsai', 'lix-loop', 'magic-shape', 'japanese-sums'];
         assert.deepEqual(old, additionalTools.includes(current.board.shared.genre) ? ['inputs', 'layers'] : ['layers'], row.key);
-        if (current.board.shared.layers.includes('border')) {
+        if (current.board.shared.layers.includes('value')) {
+          assert.deepEqual(current.board.shared.layers, ['shade', 'value']);
+          assert.equal(current.board.answer, 'number');
+          assert(!('path' in current.board));
+          pairedCells++;
+        } else if (current.board.shared.layers.includes('border')) {
+          assert(current.board.answer === 'path', row.key);
           assert.deepEqual(current.board.shared.layers, ['shade', 'border']);
           assert.equal(current.board.path, 'border');
           walls++;
         } else {
+          assert(current.board.answer === 'path', row.key);
           assert.deepEqual(new Set(current.board.shared.layers), new Set(['line', 'shade']));
           assert.equal(current.board.path, 'line');
           paths++;
@@ -78,9 +85,12 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
   assert.equal(mappings, 48);
   assert.equal(paths, 19);
   assert.equal(walls, 5);
-  assert.equal(changed.size - mappings - paths - walls, 158);
-  console.log('Engine workspaces', { total: before.length, original, installed, improved, mappings, paths, walls });
+  assert.equal(pairedCells, 3);
+  assert.equal(changed.size - mappings - paths - walls - pairedCells, 158);
+  console.log('Engine workspaces', { total: before.length, original, installed, improved, mappings, paths, walls, pairedCells });
 });
+
+verifyCellPairs(runtime);
 
 it('Magic Shape binds each bar or join to the live edge, including after an ID collision', () => {
   const program = programs.find(p => p.doc.id === 'magic-shape')!;
@@ -240,8 +250,21 @@ for (const program of programs) it(program.doc.id!, () => {
   }
   store.getState().clearAll();
   assert.deepEqual(request(), blank);
-  store.getState().newPuzzle({ gridType: 'square', rows: 6, cols: 7 });
-  assert.equal(view().board.cells.length, 42);
+  if (shared.genre === 'doppelblock') {
+    for (const [rows, cols] of [[6, 7], [1, 1], [51, 51]]) {
+      store.getState().newPuzzle({ gridType: 'square', rows, cols });
+      assert.deepEqual(request(), blank);
+    }
+    for (const side of [2, 6]) {
+      store.getState().newPuzzle({ gridType: 'square', rows: side, cols: side });
+      const current = view();
+      assert.equal(current.board.cells.length, side * side);
+      assert.equal(current.answer.layers.find(l => l.layer === 'value')?.max, side - 2);
+    }
+  } else {
+    store.getState().newPuzzle({ gridType: 'square', rows: 6, cols: 7 });
+    assert.equal(view().board.cells.length, 42);
+  }
   if (failed.length) console.log('unsupported', shared.genre, JSON.stringify(failed));
   assert.deepEqual(failed, []);
 });
