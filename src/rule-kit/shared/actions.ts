@@ -10,7 +10,7 @@ import { structuralKey } from '../sets';
 import { answerEntry, readAnswer, type Entry } from './answer';
 import { hexLayout } from './hexLayout';
 import { inputContext, inputProjection } from './board';
-import { blankInput, clue, growthArrow, requireInput, settingsFor, stroke } from './marks';
+import { blankInput, growthArrow, problemMark, requireInput, settingsFor } from './marks';
 import type { Fields, InputModule, InputSettings, InputProfile, Location, Mark } from './profile';
 import type { Drawing } from './shapes';
 import { inputTargets, targetSlot, type InputTargets, type Target } from './targets';
@@ -223,7 +223,7 @@ export function writeClues(store: Store, view: InputView, field: Location, marks
   const changes: PuzzleAction[] = [];
   let corner = false;
   for (const [target, value] of marks) {
-    const slot = targets.index[target.kind].get(target.id);
+    const slot = targetSlot(targets, target);
     if (slot === undefined || targets.items[slot] !== target) return false;
     const previous = refs[field].get(slot);
     const erase = value === null || (field === 'borders' && value === 0);
@@ -231,7 +231,8 @@ export function writeClues(store: Store, view: InputView, field: Location, marks
     if (previous) changes.push(remove(previous));
     if (!erase) {
       if (field === 'borders' && value !== 1) return false;
-      changes.push(add(field === 'borders' ? stroke(target, 'problem') : clue(target, field, value)));
+      if (target.side && field === 'edgeClues' && (view.spec.genre !== 'honey-dozen' || value !== 'dozen')) return false;
+      changes.push(add(problemMark(target, field, value)));
       corner ||= field === 'outside' && target.kind === 'vertex';
     }
   }

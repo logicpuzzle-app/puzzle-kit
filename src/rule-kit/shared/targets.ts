@@ -6,7 +6,7 @@ import { litsReferenceMode, type LitsContext } from '../../constraints/helpers/l
 import { vertexRows } from '../../constraints/helpers/vertexRows';
 import { createEmptyElements } from '../../store/slices/elements/state';
 import { lineLayout, type LineSlot } from '../lineSlots';
-import { hexInput, type HexLayout } from './hexLayout.js';
+import { hexInput, hexSides, type HexLayout, type HexSide } from './hexLayout.js';
 import type { SegmentDomain } from './vertexSegments.js';
 import type { PointDomain } from './pointDomain.js';
 import type { InputProfile, Location } from './profile';
@@ -20,6 +20,8 @@ export type Target = {
   id: string;
   /** A two-point move uses two actual IDs of the same kind. */
   peer?: string;
+  /** A shared side in the drawn hexagon grid, distinct from its center-to-center link. */
+  side?: HexSide['ends'];
   /** Logical coordinates in this board's active cell or vertex matrix. */
   position?: { row: number; col: number };
   placement?: LineSlot['placement'];
@@ -71,7 +73,11 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
   const layout = lineLayout(ctx, rows, edges);
   const segments = (layer: 'line' | 'border' | 'vertexLine') => layout.slots(layer).map(({ placement }): Target =>
     ({ kind: 'edge', id: placement.edgeId, placement }));
-  const edgeClues = targets(segments('border'));
+  const hex = hexSides(spec, h, w);
+  const sideTargets = (items: HexSide[]) => targets(items.map(({ cells: [a, b], ends }) => ({
+    kind: 'cell', id: cells.items[a].id, peer: cells.items[b].id, side: ends,
+  })), 'cell');
+  const edgeClues = hex ? sideTargets(hex) : targets(segments('border'));
   const frame = algorithm<Frame>({ inputFrame: [h, w] });
   if (!frame) throw Error('Invalid input frame');
   const sides = frame.sides.map(([a, b, end]): Target => {
@@ -94,7 +100,7 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
   const pairedCells = spec.layers.includes('shade') && spec.layers.includes('value');
   const shades = pairedCells || spec.genre === 'dream-sequence' || hexInput(pattern) ? gridTargets('cell', rows) : cells;
   const mixed = spec.layers.length > 1 && !spec.layers.includes('shade');
-  const values = pairedCells || mixed && spec.layers.includes('value') ? gridTargets('cell', rows) : cells;
+  const values = pairedCells || (mixed || !!hex) && spec.layers.includes('value') ? gridTargets('cell', rows) : cells;
   // A clue, a path and a wall can use a single edge ID. Actions must be
   // scoped to their original target, even if every other field matches.
   const walls = mixed && spec.layers.includes('border') ? targets(segments('border')) : edgeClues;
@@ -118,7 +124,7 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
     return table;
   };
   const problem: Record<Location, ReturnType<typeof targets>> =
-    { cells, borders: edgeClues, edgeClues, vertexClues, outside };
+    { cells, borders: hex ? sideTargets(hex) : edgeClues, edgeClues, vertexClues, outside };
   return { h, w, rows, points, problem, answer, frameSlots };
 }
 
@@ -126,7 +132,7 @@ export type TargetTable = ReturnType<typeof targets>;
 
 export function targetSlot(table: TargetTable, target: Target) {
   return table.pairs
-    ? target.peer === undefined ? undefined : table.pairs.get(pair(target.id, target.peer))
+    ? target.kind !== table.pairKind || target.peer === undefined ? undefined : table.pairs.get(pair(target.id, target.peer))
     : target.peer === undefined ? table.index[target.kind].get(target.id) : undefined;
 }
 export type InputTargets = ReturnType<typeof inputTargets> & { domain?: PointDomain; segments?: SegmentDomain; hex?: HexLayout };
