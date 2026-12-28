@@ -27,7 +27,8 @@ function Clues({ inputs, view }: Props) {
   const labels = valueLabels(view, tool, en);
   const field = locationOf(tool, spec);
   const note = {
-    cells: en ? 'Cell' : 'マス', borders: en ? 'Boundary' : '境界',
+    cells: spec.topology === 'paired-square' ? (en ? 'Cells on either board' : '左右の盤のマス') : en ? 'Cell' : 'マス',
+    secondCells: en ? 'Right board' : '右の盤', borders: en ? 'Boundary' : '境界',
     vertexClues: en ? 'Vertex' : '頂点', outside: en ? 'Outside' : '盤外',
     edgeClues: en ? 'Edge' : '辺', triangleClues: en ? 'Triangle' : '三角形',
   }[field];

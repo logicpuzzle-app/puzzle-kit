@@ -11,7 +11,7 @@ export function startStroke(inputs: CommonInputs, view: InputView, items: Site[]
   // Compound tools can also move a unique start or finish. Keep these
   // secondary edits private until the entire gesture has been validated.
   const growth = field === 'cells' && inputs.choice.tool === 'growth';
-  const draft = field === 'cells' && !growth ? structuredClone(view.board) : undefined;
+  const draft = field === 'cells' && !growth && !view.mapping.panels ? structuredClone(view.board) : undefined;
   const answers = new Map<Target, number | null>();
   const marks = field ? clues : answers;
   const layout = view.answer.layers.find(item => item.layer === inputs.layer)!;
@@ -29,7 +29,9 @@ export function startStroke(inputs: CommonInputs, view: InputView, items: Site[]
     if (marks.has(site.target)) return;
     const { slot, target } = site;
     if (field) {
-      const before = (draft ?? view.board)[field]?.[slot] ?? null;
+      const cell = view.mapping.panels?.cells[slot];
+      const name = cell?.panel === 'right' ? 'secondCells' : field;
+      const before = (draft ?? view.board)[name]?.[cell?.local ?? slot] ?? null;
       const value = erase || removing ? null : clueValue(view, inputs.choice, before, draft);
       if (value === undefined) {
         invalid = true;
