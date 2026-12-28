@@ -205,6 +205,17 @@ export function compareModules(embedded, rebuilt) {
     check({ inputShadeLine: { ...paired, shade: { ...shade, fixed: [3, null] } } }, false);
     const walls = { h: 2, w: 1, shade: { ...shade, max: 1, values: [1, 0] }, border: line };
     assert.deepEqual(check({ inputShadeBorder: walls }), { shade: [1, 0], border: [1] });
+    const cells = { h: 2, w: 1, shade: walls.shade,
+      value: { phase, max: 13, fixed: [null, null], values: [0, 13] } };
+    assert.deepEqual(check({ inputShadeValue: cells }), { shade: [1, 0], value: [0, 13] });
+    check({ inputShadeValue: { ...cells, w: 2 } }, false);
+    check({ inputShadeValue: { ...cells, line } }, false);
+    check({ inputShadeValue: { ...cells, shade } }, false);
+    check({ inputShadeValue: { ...cells, value: { ...cells.value, fixed: [null] } } }, false);
+    check({ inputShadeValue: { ...cells, value: { ...cells.value, max: 12 } } }, false);
+    const wrong = { ...cells, value: { ...cells.value, values: [2, 13] } };
+    if (phase === 'unique' || phase === 'multiple') check({ inputShadeValue: wrong }, false);
+    else assert.deepEqual(check({ inputShadeValue: wrong }).value, [2, 13]);
     check({ inputShadeBorder: paired }, false);
     check({ inputShadeLine: walls }, false);
     check({ inputShadeBorder: { ...walls, line } }, false);
