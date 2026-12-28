@@ -138,7 +138,9 @@ function SingleField({ inputs, view, field }: Props) {
   const numeric = field === 'pieceCount' || (field === 'pieceSize' && view.spec.fields?.includes('pieceCount'));
   const title = view.spec.genre === 'the-convoy' && numeric
     ? (field === 'pieceCount' ? (en ? 'Ships' : '船の数') : (en ? 'Cells per ship' : '船のマス数'))
-    : titles[field][en ? 1 : 0];
+    : view.spec.genre === 'starry-knights' && field === 'pieceCount'
+      ? (en ? 'Stars per row and column' : '各行・各列の星の数')
+      : titles[field][en ? 1 : 0];
   const pieces = field === 'shapeBank';
   // Five Cells and Pentominous omit the default size. Respect explicit defaults such as Tet Color's four.
   const suggested = (field === 'pieceSize' || numeric) && value === undefined

@@ -27,6 +27,12 @@ const words: Record<string, string> = {
 // The same stamp may represent a wall, a tile boundary, or a required
 // contact. Keep the meaning printed by the installed editor in each view.
 const clueNames: Record<string, string> = {
+  灰色のマス: 'Ice', 灰色のマスに黒丸: 'Black circle on ice', 灰色のマスに白丸: 'White circle on ice',
+  '緑（必ず通る）': 'Green (required)', '赤（通れない）': 'Red (blocked)', '線の間の角度（1〜4）': 'Angle (1–4)',
+  '横 H': 'Horizontal H', '縦 V': 'Vertical V', '斜め D': 'Diagonal D',
+  高さつきの旗: 'Flag with height', 高さ不明の旗: 'Flag of unknown height', 岩: 'Rock', はしご: 'Ladder',
+  手数つきナイト: 'Knight with move count', ナイト: 'Knight', 通れないマス: 'Blocked cell',
+  '出発点 S': 'Start S', '始点 S': 'Start S', '終点 F': 'Finish F',
   マスの間の点線: 'Dotted divider', 外枠の開口: 'Opening in the frame', 部屋のピン数: 'Pins in the room',
   格子点の黄: 'Yellow vertex', 格子点のマゼンタ: 'Magenta vertex', 格子点のシアン: 'Cyan vertex',
   格子点の赤: 'Red vertex', 格子点の緑: 'Green vertex', 格子点の青: 'Blue vertex',

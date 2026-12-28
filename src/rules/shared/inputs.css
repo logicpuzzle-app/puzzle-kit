@@ -15,7 +15,7 @@
   padding: 2px 4px;
 }
 .kit-answer-group[data-active=true] { background: #edf5fd; border-color: #93bcdc; }
-.kit-red-line, .kit-blue-line, .kit-branch {
+.kit-red-line, .kit-blue-line, .kit-green-line, .kit-branch {
   display: inline-block;
   width: 18px;
   height: 4px;
@@ -23,6 +23,7 @@
   outline: 1px solid white;
 }
 .kit-red-line { background: #ba2836; }
+.kit-green-line { background: repeating-linear-gradient(to right, #187447 0 5px, white 5px 7px); }
 .kit-blue-line { background: repeating-linear-gradient(to right, #1155aa 0 5px, white 5px 7px); }
 .kit-palette input, .kit-palette select { min-height: 32px; }
 .kit-palette input[type=checkbox] { min-height: 16px; width: 16px; accent-color: #1155aa; }
@@ -57,6 +58,18 @@ svg[data-moving=true]:active, svg[data-moving=true]:active [role=button] { curso
   stroke-linecap: round;
   fill: #0078d4;
   opacity: .55;
+}
+.kit-move-preview {
+  fill: #1582c41a;
+  stroke: #076caa;
+  stroke-width: 1.7;
+  stroke-dasharray: 3 3;
+}
+.kit-move-preview line, .kit-move-preview .kit-move-start {
+  stroke: #b23e09;
+  stroke-dasharray: none;
+  stroke-width: 3;
+  fill: #e5862826;
 }
 .kit-stamps { display: contents; }
 .kit-active-tool { display: none; }
