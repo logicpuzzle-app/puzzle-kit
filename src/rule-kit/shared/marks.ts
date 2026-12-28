@@ -21,10 +21,14 @@ function slotOf(targets: TargetTable, point: SymbolElement) {
   requireInput(slot !== undefined && point.rotation === 0);
   return slot;
 }
+export const branches = [
+  { name: 'yellow', ink: '#b67c05' }, { name: 'magenta', ink: '#bd347a' }, { name: 'cyan', ink: '#008ba9' },
+] as const;
 export function lineSlot(targets: TargetTable, line: LineElement, mode?: InputProfile['lineMode']) {
   const slot = line.edgeId === undefined ? undefined : targets.index.edge.get(line.edgeId);
   const p = slot === undefined ? undefined : targets.items[slot]?.placement;
-  requireInput(mode === 'color' ? line.ruleColor === 'red' || line.ruleColor === 'blue' : line.ruleColor === undefined);
+  requireInput(mode === 'branches' ? branches.some(b => b.name === line.ruleColor) :
+    mode === 'color' ? line.ruleColor === 'red' || line.ruleColor === 'blue' : line.ruleColor === undefined);
   requireInput(slot !== undefined && p && (mode === 'directed'
     ? line.directed === 'midpoint' && (line.arrowDirection === 'forward' || line.arrowDirection === 'backward')
     : !line.directed && !line.arrowDirection) && !line.isFree && line.boundaryClue === undefined &&

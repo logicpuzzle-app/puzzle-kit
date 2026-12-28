@@ -89,7 +89,10 @@ export function nativeShape(constraints: readonly Constraint[]) {
   if (needsRing && !plan?.ring) return null;
   if (relation?.shared) {
     const { shared } = relation;
-    if (!shared.layers.every(nativeLayer)) return null;
+    // Only exact installed profiles can declare marks on vertices. The
+    // legacy cell/path reader deliberately keeps its smaller vocabulary.
+    if (!shared.layers.every(layer => nativeLayer(layer) || layer === 'vertexMark' && shared.topology === 'vertex'))
+      return null;
     return { tools: new Set(shared.tools), outputs: new Set(shared.layers), numberedRooms: false, lamps: false };
   }
   for (const c of constraints) {
@@ -145,7 +148,7 @@ export function nativeShape(constraints: readonly Constraint[]) {
  * Use its matching result() method to restore Topology references. */
 export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, problem: PuzzleElements) {
   const { constraints, variants, relationPlan } = programInput(source);
-  const { tools, outputs, numberedRooms, lamps } = requireBoard(nativeShape(constraints));
+  const { tools, outputs: declared, numberedRooms, lamps } = requireBoard(nativeShape(constraints));
   const plan = relationPlan ?? boardPlan(constraints);
   if (plan && !fitsBoard(plan.bounds, grid)) throw Error('Unsupported board size or shape');
   const ctx = { grid, topology: null, referenceMode: 'grid' as const, puzzle: { problem, answer: createEmptyElements() } };
@@ -155,6 +158,9 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     return { plan, result: view.result, request: { op: 'analyze', constraints, puzzle },
       answerCells: puzzle.cells, limits: undefined };
   }
+  const names = [...declared];
+  if (!names.every(nativeLayer)) throw Error('Missing installed input layout');
+  const outputs = new Set(names);
   const b = requireBoard(lattice(ctx));
   const { h, w, rows } = b;
   if (rows.some(row => row.length !== w) || b.cells.size !== h * w) throw Error('Incomplete rectangular board');

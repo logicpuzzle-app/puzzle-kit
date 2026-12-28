@@ -11,10 +11,10 @@ export interface InputProfile {
   /** Kept for clients reading a single-output program. Use layers for all programs. */
   layer?: AnswerLayer;
   layers: AnswerLayer[];
-  lineMode?: 'color' | 'directed';
+  lineMode?: 'color' | 'directed' | 'branches';
   shadeChoices?: number;
-  /** Diagonals are marks on a cell or a vertex, never additional board edges. */
-  topology?: 'square-diagonal' | 'square-with-diagonal-links';
+  /** Vertex lines include the frame. Diagonals are marks, not extra board edges. */
+  topology?: 'square-diagonal' | 'square-with-diagonal-links' | 'vertex';
   /** The provider omits explicit negative marks on cells with clues. */
   clueDot?: boolean;
   fields?: string[];
@@ -54,7 +54,7 @@ export interface InputBoard {
 }
 export type BoardWithGenre = InputBoard & { genre: string };
 export type Palette = [string, string][];
-export type AnswerLayer = 'line' | 'border' | 'shade' | 'value';
+export type AnswerLayer = 'line' | 'border' | 'shade' | 'value' | 'vertexLine' | 'vertexMark';
 export interface NumericInput {
   min: number;
   max?: number;
@@ -71,6 +71,11 @@ export interface Vocabulary {
   rimLines?: boolean;
   diamondGrid?: boolean;
   lineClass?: unknown;
+  vertexPairs?: unknown;
+  vertexRun?: unknown;
+  vertexMesh?: unknown;
+  vertexPiece?: unknown;
+  fixed?: Partial<Record<AnswerLayer, unknown>>;
   answerMarks?: unknown;
   tools?: Partial<Record<AnswerLayer, Palette | ((board: BoardWithGenre) => Palette)>>;
   labels?: Record<string, string>;
@@ -119,14 +124,19 @@ export function installedInputs(module: unknown, revision: unknown): module is I
 const profiles = new Map<string, InputProfile>(signatures.map(({ layer, layers, ...spec }) => {
   const names = layers ?? [layer];
   if (!names.every((name): name is AnswerLayer =>
-    name === 'shade' || name === 'line' || name === 'value' || name === 'border') ||
+    name === 'shade' || name === 'line' || name === 'value' || name === 'border' ||
+    name === 'vertexLine' || name === 'vertexMark') ||
       names.length < 1 || new Set(names).size !== names.length ||
       names.length > (names.includes('shade') ? 2 : 3))
     throw Error('Unsupported shared answer layers');
   const { lineMode, topology } = spec;
-  if (topology !== undefined && topology !== 'square-diagonal' && topology !== 'square-with-diagonal-links')
+  const vertex = names.includes('vertexLine') || names.includes('vertexMark');
+  if (vertex !== (topology === 'vertex') || vertex && (names.length !== 1 || spec.rim || spec.corners) ||
+      topology !== undefined && topology !== 'vertex' && topology !== 'square-diagonal' && topology !== 'square-with-diagonal-links')
     throw Error('Unsupported shared input topology');
-  if (lineMode !== undefined && (!names.includes('line') || (lineMode !== 'color' && lineMode !== 'directed')))
+  if (lineMode !== undefined && lineMode !== 'branches' && lineMode !== 'color' && lineMode !== 'directed')
+    throw Error('Unknown line choices');
+  if (lineMode !== undefined && !names.includes(lineMode === 'branches' ? 'vertexLine' : 'line'))
     throw Error('Unsupported line choices');
   const single = names.length === 1 ? { layer: names[0] } : {};
   return [spec.operator, { ...spec, ...single, layers: names, lineMode, topology }];
@@ -231,6 +241,14 @@ export function acceptedBoard(api: InputModule, spec: InputProfile, raw: unknown
       (spec.genre === 'kin-kon-kan' && typeof options.editorValue !== 'function') ||
       !api.validPuzzle(board, descriptor))
     throw Error('Invalid board for installed inputs');
+  // Vertex runs, arbitrary endpoints and custom meshes use a different
+  // projection. Equal layer lengths alone do not establish compatibility.
+  if (spec.topology === 'vertex' && (options.vertexRun || options.vertexPairs || options.vertexMesh ||
+      (spec.genre === 'mejilink' && typeof options.fixed?.vertexLine !== 'function') ||
+      (spec.genre === 'diamond-chain' && typeof options.fixed?.vertexMark !== 'function') ||
+      (spec.genre === 'line-of-sight' && typeof options.editorValue !== 'function') ||
+      (['myopia', 'crosswall'].includes(spec.genre) && typeof options.combineClue !== 'function')))
+    throw Error('Incompatible vertex inputs');
   const { canPlace } = options;
   if (canPlace) for (const field of locations) {
     if (field !== 'borders' && board[field]?.some((v, i) => v !== null && !canPlace(board, field, i, v)))
@@ -256,6 +274,14 @@ function compatiblePalette(spec: InputProfile, layer: AnswerLayer, options: Voca
       choices?.length === size && codes.size === size &&
       choices.every(([, label], i) => codes.has(String(i)) && typeof label === 'string' && !!label.trim());
   }
+  if (spec.topology === 'vertex') {
+    if (layer === 'vertexLine' && !spec.lineMode) return !choices && options.lineClass === undefined;
+    const codes = layer === 'vertexMark' ? ['1', '0'] : ['1', '2', '3', '0'];
+    if (layer === 'vertexMark' ? typeof options.vertexPiece !== 'function' : typeof options.lineClass !== 'function')
+      return false;
+    return choices?.length === codes.length &&
+      choices.every(([code, label], i) => code === codes[i] && typeof label === 'string' && !!label.trim());
+  }
   if (spec.topology && layer === 'shade') {
     // Wagiri requires a slash in every cell. The other palettes have a
     // separate zero for no slash or mirror. Crossstitch also allows both.
@@ -280,7 +306,9 @@ export function initialLayers(api: InputModule, spec: InputProfile, board: Board
   const strict = spec.layers.length > 1 || !!spec.topology;
   if (Object.keys(initial).length !== spec.layers.length) throw Error('Unexpected answer layers');
   return spec.layers.map(layer => {
-    const count = layer === 'line' || layer === 'border'
+    const count = layer === 'vertexMark' ? (h + 1) * (w + 1) :
+      layer === 'vertexLine' ? (h + 1) * w + h * (w + 1) :
+      layer === 'line' || layer === 'border'
       ? (h - 1) * w + h * (w - 1) + (spec.rim ? 2 * (h + w) : 0) : h * w;
     const fixed = initial[layer];
     const tools = options.tools?.[layer];
@@ -318,8 +346,9 @@ export function inputPlan(shared: InputProfile, raw?: unknown): ProgramBoardPlan
   // Shared programs use the complete layer list for editing and checking.
   // Report the primary tool to clients that only display one answer type.
   if (layers.includes('value')) return { ...plan, sample, answer: 'number', digits: { min: 0, marks: [] } };
-  const path = layers.find(layer => layer === 'line' || layer === 'border');
-  if (path && layers.includes('shade')) return { ...plan, sample, answer: 'path', path, shade: true, edgeCrosses: true };
+  if (layers.includes('vertexMark')) return { ...plan, sample, answer: 'vertexMark' };
+  const path = layers.find(layer => layer === 'line' || layer === 'border' || layer === 'vertexLine');
+  if (path && path !== 'vertexLine' && layers.includes('shade')) return { ...plan, sample, answer: 'path', path, shade: true, edgeCrosses: true };
   if (path) return { ...plan, sample, answer: 'path', path, edgeCrosses: true };
   if (layers.includes('shade')) return { ...plan, sample, answer: 'shade' };
 }

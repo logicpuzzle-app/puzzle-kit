@@ -348,8 +348,8 @@ export interface LineElement {
   // - 'forward': arrow points from->to (default)
   // - 'backward': arrow points to->from
   arrowDirection?: 'forward' | 'backward';
-  /** Semantic R/B line choice, independent of the stroke's display color and endpoint order. */
-  ruleColor?: 'red' | 'blue';
+  /** Semantic line choice, independent of the stroke's display color and endpoint order. */
+  ruleColor?: 'red' | 'blue' | 'yellow' | 'magenta' | 'cyan';
 
   // For freehand lines (not snapped to grid)
   isFree?: boolean;
