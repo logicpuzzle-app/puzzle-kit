@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import type { ProgramSession } from '../src/rule-kit/session';
+import {
+  deleteFigure, setFigures, setInputFields, writeAnswers, writeClue, writeGrowth, type InputView,
+} from '../src/rule-kit/shared/actions';
+import type { Drawing } from '../src/rule-kit/shared/shapes';
+import type { Fields } from '../src/rule-kit/shared/profile';
+
+export function verifyFields(store: ProgramSession['store'], view: () => InputView, request: () => unknown) {
+  const state = store.getState(), initial = request();
+  const fields = view().spec.fields!;
+  const change = (fields: Fields) => setInputFields(store, view(), fields);
+  const enter = (n: number) => {
+    const v = view();
+    return writeAnswers(store, v, new Map([[v.layout.targets.items[0], n]]));
+  };
+  const restore = () => {
+    const edited = request();
+    assert.notDeepEqual(initial, edited);
+    state.undo();
+    assert.deepEqual(request(), initial);
+    state.redo();
+    assert.deepEqual(request(), edited);
+    state.undo();
+  };
+  if (fields.includes('figures')) {
+    const drawings = state.puzzle.problem.ruleParameters!.inputs!.figures!;
+    const extra: Drawing = { h: 1, w: 3, segments: [[[0, 1], [0, 2]], [[0, 0], [0, 1]]] };
+    assert(!setFigures(store, view(), [{ h: 2, w: 2, segments: [[[0, 0], [1, 1]]] }]));
+    assert(!change({ figures: [] }));
+    assert(setFigures(store, view(), [...drawings, extra]));
+    assert.deepEqual(view().board.figures?.at(-1), { h: 1, w: 3, edges: [1, 0] });
+    const v = view();
+    assert(writeClue(store, v, 'cells', v.mapping.problem.cells.items[0], drawings.length + 1));
+    const before = request();
+    assert(!deleteFigure(store, view(), drawings.length));
+    assert(!deleteFigure(store, v, 0));
+    assert(!setFigures(store, view(), drawings));
+    assert.deepEqual(request(), before);
+    assert(deleteFigure(store, view(), 0));
+    assert.equal(view().board.cells[0], drawings.length);
+    assert.deepEqual(view().board.figures?.at(-1)?.edges, [1, 0]);
+    state.undo();
+    assert.deepEqual(request(), before);
+    state.undo();
+    restore();
+  } else if (fields.includes('growthArrows')) {
+    const v = view(), c = v.mapping.problem.cells.items;
+    assert(!change({ growthArrows: [1, 2] }));
+    assert(!writeGrowth(store, v, [c[1], c[3]]));
+    assert(writeGrowth(store, v, [c[2], c[1], c[1 + v.board.w]]));
+    const after = view();
+    assert.deepEqual(after.board.growthArrows, [[2, 1, 1 + v.board.w]]);
+    assert(!writeClue(store, after, 'cells', after.mapping.problem.cells.items[2], 'unused'));
+    restore();
+  } else if (fields.includes('wordBank')) {
+    assert(!change({ alphabet: 'BZ', wordBank: ['CAT'] }));
+    assert(change({ alphabet: 'BCZ', wordBank: ['CZ', 'ZC'] }));
+    state.setActiveLayer('answer');
+    assert(!enter(1));
+    assert(enter(3));
+    const prior = request();
+    const input = view();
+    const bad = Array(input.layout.fixed.length).fill(null);
+    bad[0] = 1;
+    assert.throws(() => input.result({ status: 'multiple', facts: { value: bad } }));
+    state.setActiveLayer('problem');
+    assert(change({ alphabet: 'BZ', wordBank: [] }));
+    assert.equal(view().answer.values[0], null);
+    state.undo();
+    assert.deepEqual(request(), prior);
+    state.undo();
+    restore();
+  } else if (fields.includes('pieceCount')) {
+    const extra: Fields = fields.includes('pieceSize') ? { pieceSize: 9 } : {};
+    assert(!change({ ...extra, pieceCount: 0 }));
+    assert(!change({ ...extra, pieceCount: 145 }));
+    assert(change({ ...extra, pieceCount: 7 }));
+    restore();
+  } else if (fields.includes('linkMode')) {
+    assert(!change({ linkMode: 'unknown' }));
+    for (const linkMode of ['magnetic', 'crossing']) {
+      assert(change({ linkMode }));
+      restore();
+    }
+  }
+  assert.deepEqual(request(), initial);
+}

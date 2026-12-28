@@ -6,9 +6,9 @@ import { readRuleRuntime } from '../rule-kit/runtime';
 import { readBoardFile, writeBoardFile } from '../rule-kit/boardFile';
 import { programRequest } from '../rule-kit/programCheck';
 import { createProgramSession } from '../rule-kit/session';
-import { inputView, writeClues, writeClue, writeAnswers } from '../rule-kit/shared/actions';
+import { inputView, writeClues, writeClue, writeAnswers, writeGrowth } from '../rule-kit/shared/actions';
 import { readAnswer } from '../rule-kit/shared/answer';
-import { clue } from '../rule-kit/shared/marks';
+import { clue, growthArrow } from '../rule-kit/shared/marks';
 import type { InputModule, Mark } from '../rule-kit/shared/profile';
 import { hit, neighbor, sites } from '../rules/shared/sites';
 
@@ -210,4 +210,108 @@ it('uses the live cell or vertex positions for pointing and keyboard navigation'
   expect(hit(edges, [48, 24])?.target.id).toBe('border / 1');
   expect(neighbor(cells, cells[0], 'ArrowRight')).toBe(cells[1]);
   expect(neighbor(cells, cells[0], 'ArrowUp')).toBe(cells[0]);
+});
+
+const evolution: InputModule = {
+  ...api, profile: () => ({}),
+  initial: b => ({ shade: blank(b.h * b.w).map(() => null) }),
+  validPuzzle: b => !b.growthArrows?.some(path => path.some(i => b.cells[i] === 'unused')),
+};
+
+function growthBoard(file = original) {
+  const tools = ['black', 'unused'];
+  const constraints = [
+    ...tools.map(tool => ({ type: 'tool', tool })), { type: 'output', layer: 'shade' },
+    { type: 'relation', operator: 'evolmino::Evolmino' },
+  ];
+  const refs = constraints.map((_, i) => '/constraints/' + i);
+  const pack = install(evolution, {
+    id: 'evolmino', editor: { tools, profile: {} }, player: { layers: ['shade'] },
+    solver: { genre: 'evolmino', constraints }, constraintRefs: { ja: [refs], en: [refs] },
+    boardSample: { h: 2, w: 2, cells: blank(4), growthArrows: [] },
+  });
+  const [entry] = pack.programs;
+  const session = createProgramSession(entry, 'Growth', true);
+  const { store } = session;
+  expect(store.getState().importPuzzle(file)).toBe(true);
+  const problem = createEmptyElements();
+  problem.ruleParameters = { inputs: { arrays: [], values: {}, growth: true } };
+  store.setState({ puzzle: { ...store.getState().puzzle, problem, answer: createEmptyElements() },
+    currentSchemaId: null, activeLayer: 'problem' });
+  const current = () => inputView(store.getState(), entry.board!.shared!, evolution);
+  const project = () => programRequest(entry, store.getState(), 'check').puzzle;
+  return { store, current, project, session, pack };
+}
+
+it('keeps directed cell references in the active mode through conversion, save and undo', () => {
+  const { store, current, project, session, pack } = growthBoard();
+  const state = store.getState(), before = current(), cells = before.mapping.problem.cells.items;
+  expect(writeGrowth(store, before, [cells[0], cells[1], cells[3]])).toBe(true);
+  expect(writeGrowth(store, before, [cells[3], cells[2]])).toBe(false);
+  expect(project()).toMatchObject({ growthArrows: [[0, 1, 3]] });
+  const points = () => Object.values(store.getState().puzzle.problem.specials)[0].points;
+  expect(points()).toEqual(['a|b', 'cell-0-0', 'a']);
+  const saved = JSON.parse(writeBoardFile(session, 'edit', pack));
+  const copy = readBoardFile(saved, pack, false).session;
+  expect(programRequest(copy.program, copy.store.getState(), 'check').puzzle).toEqual(project());
+  const path = Object.values(saved.board.state.problem.specials)[0] as { points: string[] };
+  for (const bad of ['v/6', 'border / 2', 'unknown', 'cell-0-0 ']) {
+    path.points[1] = bad;
+    expect(() => readBoardFile(saved, pack, false)).toThrow();
+  }
+  const old = current();
+  expect(state.setUseTopology(false).ok).toBe(true);
+  expect(writeGrowth(store, old, [old.mapping.problem.cells.items[0]])).toBe(false);
+  expect(project()).toMatchObject({ growthArrows: [[0, 1, 3]] });
+  expect(state.setUseTopology(true).ok).toBe(true);
+  expect(points()).toEqual(['a|b', 'cell-0-0', 'a']);
+  state.clearLayer('problem');
+  expect(project()).toMatchObject({ growthArrows: [] });
+  state.undo();
+  expect(project()).toMatchObject({ growthArrows: [[0, 1, 3]] });
+});
+
+it('resolves arrows after renames and moves, never using display order or a different kind', () => {
+  const rename = original.replaceAll('"a|b"', '" 004 "');
+  const moved = rename.replaceAll('"a"', '"a|b"');
+  function read(file: string, cell: string) {
+    const { store, project } = growthBoard(file);
+    const { problem } = store.getState().puzzle;
+    const arrow = growthArrow([cell, 'cell-0-0'], 0, problem.specials);
+    problem.specials[arrow.id] = arrow;
+    return project();
+  }
+  expect(read(original, 'a|b')).toEqual(read(rename, ' 004 '));
+  expect(read(moved, 'a|b')).toMatchObject({ growthArrows: [[3, 1]] });
+  for (const id of ['a|b', '004', 'border / 1', 'β']) expect(() => read(rename, id)).toThrow();
+});
+
+it('rejects invalid and stale arrow edits atomically and preserves path order on undo', () => {
+  const { store, current, project } = growthBoard(), v = current();
+  const c = v.mapping.problem.cells.items;
+  const elsewhere = growthBoard().current().mapping.problem.cells.items;
+  const initial = project();
+  for (const path of [[c[0], c[3]], [c[1], c[2]], [c[0], c[1], c[0]], [c[0], elsewhere[1]],
+    [c[0], v.mapping.problem.vertexClues.items[0]]]) {
+    expect(writeGrowth(store, v, path)).toBe(false);
+    expect(project()).toEqual(initial);
+  }
+  const path = (slots: number[], erase = false) => {
+    const live = current();
+    return writeGrowth(store, live, slots.map(i => live.mapping.problem.cells.items[i]), erase);
+  };
+  expect(path([0, 1])).toBe(true);
+  expect(path([1, 3])).toBe(false);
+  expect(path([3, 2])).toBe(true);
+  const marked = project();
+  expect(marked).toMatchObject({ growthArrows: [[0, 1], [3, 2]] });
+  const live = current();
+  expect(writeClue(store, live, 'cells', live.mapping.problem.cells.items[3], 'unused')).toBe(false);
+  expect(path([1], true)).toBe(true);
+  expect(project()).toMatchObject({ growthArrows: [[3, 2]] });
+  store.getState().undo();
+  expect(project()).toEqual(marked);
+  store.getState().redo();
+  expect(path([1, 0])).toBe(true);
+  expect(project()).toMatchObject({ growthArrows: [[3, 2], [1, 0]] });
 });

@@ -10,6 +10,7 @@ import { replayClues } from './verify-input-entries';
 import { createProgramSession } from '../src/rule-kit/session';
 import { inputView, setInputFields, writeAnswers, writeClue } from '../src/rule-kit/shared/actions';
 import { answerChoices, chooseClue, clueTools, clueValue, locationOf } from '../src/rule-kit/shared/tools';
+import { verifyFields } from './verify-input-fields';
 import { hit, sites } from '../src/rules/shared/sites';
 import { diagram } from '../src/rules/shared/diagram';
 import { programRequest } from '../src/rule-kit/programCheck';
@@ -21,13 +22,14 @@ let clues = 0, answers = 0, marks = 0, patterns = 0, combined = 0;
 
 // Use identical installed records in both menus. A deployment can serve
 // the new manifest before the optional module is available in the cache.
-it('limits new boards to workspaces missing only input tools and preserves every fallback', () => {
+it('fills only single input or mapping gaps and preserves every other fallback', () => {
   const rows = (pack: typeof runtime) => attachRuntime({ source: 'engine', rows: [] }, pack).rows;
   const before = rows(readRuleRuntime(data, puzzleKitHost, 'engine'));
   const after = new Map(rows(runtime).map(row => [row.key, row]));
   assert.equal(after.size, before.length);
   let installed = 0, original = 0, improved = 0;
   const changed = new Set<string>();
+  let mappings = 0;
   for (const row of before) {
     const current = after.get(row.key);
     assert(current && row.program && current.program, row.key);
@@ -41,7 +43,10 @@ it('limits new boards to workspaces missing only input tools and preserves every
     assert(!was || now, row.key);
     if (current.board?.shared) {
       assert(!was && now, row.key);
-      assert.deepEqual(old, ['inputs'], row.key);
+      if (old[0] === 'mapping') {
+        assert.deepEqual(old, ['mapping'], row.key);
+        mappings++;
+      } else assert.deepEqual(old, ['inputs'], row.key);
       assert.deepEqual(gaps, [], row.key);
       changed.add(current.board.shared.genre);
     } else {
@@ -53,7 +58,9 @@ it('limits new boards to workspaces missing only input tools and preserves every
   }
   assert.deepEqual(changed, new Set(signatures.map(p => p.genre)));
   assert.equal(installed - original, changed.size);
-  console.log('Engine workspaces', { total: before.length, original, installed, improved });
+  assert.equal(mappings, 48);
+  assert.equal(changed.size - mappings, 158);
+  console.log('Engine workspaces', { total: before.length, original, installed, improved, mappings });
 });
 
 function drawing(src: string, box?: string) {
@@ -72,6 +79,7 @@ for (const program of programs) it(program.doc.id!, () => {
   const view = () => inputView(store.getState(), shared, api);
   const request = () => programRequest(program, store.getState(), 'check');
   const blank = request();
+  if (shared.fields) verifyFields(store, view, request);
   const failed: string[] = [];
   const sample = createProgramSession(program, program.name, true);
   const initial = inputView(sample.store.getState(), shared, api);
@@ -145,6 +153,7 @@ for (const program of programs) it(program.doc.id!, () => {
       const cleared = answerView();
       assert(cleared.board.cells.every(v => v === null));
       assert(Object.values(cleared.refs).every(refs => !refs.size));
+      if (shared.fields?.includes('growthArrows')) assert.deepEqual(cleared.board.growthArrows, []);
       assert.deepEqual(cleared.source.puzzle.problem.ruleParameters, edited.source.puzzle.problem.ruleParameters);
       if (cleared.layout.fixed[site.slot] !== null) assert(!cleared.answer.entries.has(site.slot));
       player.getState().undo();

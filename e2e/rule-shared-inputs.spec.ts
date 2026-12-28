@@ -29,7 +29,9 @@ async function open(page: Page, key: string) {
     expect(format).toBe('puzzle-kit/rule-board');
     const { problem, answer } = board.state;
     const marks = Object.values(problem.symbols).map(s => (s as { ruleClue: unknown }).ruleClue);
-    return { marks, settings: problem.ruleParameters.inputs, answer, buffer };
+    const arrows = (Object.values(problem.specials) as { data: { growthOrder: number }; points: string[] }[])
+      .sort((a, b) => a.data.growthOrder - b.data.growthOrder).map(s => s.points);
+    return { marks, settings: problem.ruleParameters.inputs, arrows, answer, buffer };
   };
   const history = (name: string) => page.locator('button[title="' + name + '"]:visible').first().click();
   return { svg, site, tool, save, bar, undo: () => history('元に戻す'), redo: () => history('やり直す') };
@@ -205,4 +207,169 @@ test('zoomed pan moves the viewport without entering a clue', async ({ page }) =
   await zoom.getByText('150%', { exact: true }).click();
   await expect(svg).toHaveAttribute('data-moving', 'false');
   await expect(zoom.locator('[data-input-pan]')).toHaveCount(0);
+});
+
+test('growth arrows follow dragged and keyboard paths and reject partial edits', async ({ page }) => {
+  const { site, save, svg, undo, redo, tool } = await open(page, 'evolmino');
+  const arrow = page.locator('[data-input-field=growthArrows]');
+  await arrow.click();
+  const paths = async () => (await save()).arrows;
+  await page.mouse.move(...await center(site(0)));
+  await page.mouse.down();
+  await page.mouse.move(...await center(site(2)));
+  await page.mouse.move(...await center(site(10)));
+  await page.mouse.up();
+  const first = await paths();
+  expect(first).toHaveLength(1);
+  expect(first[0]).toHaveLength(4);
+  await undo();
+  expect(await paths()).toEqual([]);
+  await redo();
+  expect(await paths()).toEqual(first);
+  await tool('unused');
+  await site(1).click();
+  await expect(page.locator('.kit-palette [role=alert]')).toBeVisible();
+  expect((await save()).marks).toEqual([]);
+  await arrow.click();
+  await site(8).press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  const file = await save();
+  expect(file.arrows.map(p => p.length)).toEqual([4, 3]);
+  const art = await svg.locator('image').getAttribute('href');
+  await site(1).press('Delete');
+  expect(await paths()).toEqual([file.arrows[1]]);
+  await undo();
+  await page.reload();
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+    name: 'arrows.json', mimeType: 'application/json', buffer: file.buffer,
+  });
+  await expect(svg.locator('image')).toHaveAttribute('href', art!);
+  expect(await paths()).toEqual(file.arrows);
+});
+
+test('draw connected figures and keep the remaining clues when deleting a figure', async ({ page }) => {
+  const { site, save, undo, redo, svg } = await open(page, 'rule-0133');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const gallery = page.locator('[data-input-field=figures]');
+  await button('見本を追加').click();
+  const dialog = page.getByRole('dialog', { name: '見本 2' });
+  await expect(dialog).toBeVisible();
+  await expect(button('見本を保存')).toBeDisabled();
+  await button('右 1 1').click();
+  await button('下 2 2').click();
+  await expect(button('見本を保存')).toBeDisabled();
+  await button('下 1 2').click();
+  const alignment = await dialog.locator('.kit-sketch').evaluate(sketch => {
+    const dots = Array.from(sketch.querySelectorAll(':scope > span'), dot => dot.getBoundingClientRect());
+    return Array.from(sketch.querySelectorAll('button > span'), line => {
+      const { x, y, width, height } = line.getBoundingClientRect();
+      return [0, 1].every(t => {
+        const px = x + width * (width > height ? t : .5), py = y + height * (width > height ? .5 : t);
+        return dots.some(d => Math.abs(d.x + d.width / 2 - px) < 1 && Math.abs(d.y + d.height / 2 - py) < 1);
+      });
+    });
+  });
+  expect(alignment).toEqual(Array(24).fill(true));
+  await button('見本を保存').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(button('見本 2')).toHaveAttribute('aria-pressed', 'true');
+  await site(0).click();
+  const before = await save();
+  expect(before.marks).toEqual([{ field: 'cells', value: 2 }]);
+  expect(before.settings.figures[1]).toEqual({ h: 4, w: 4, segments: [
+    [[0, 0], [0, 1]], [[1, 1], [2, 1]], [[0, 1], [1, 1]],
+  ] });
+  await button('見本を編集').click();
+  await expect(button('見本を削除')).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await gallery.getByRole('button', { name: '見本 1', exact: true }).click();
+  await button('見本を編集').click();
+  await button('見本を削除').click();
+  const reduced = await save();
+  expect(reduced.settings.figures).toEqual([before.settings.figures[1]]);
+  expect(reduced.marks).toEqual([{ field: 'cells', value: 1 }]);
+  const art = await svg.locator('image').getAttribute('href');
+  await undo();
+  expect((await save()).marks).toEqual(before.marks);
+  await redo();
+  await expect(svg.locator('image')).toHaveAttribute('href', art!);
+  await page.reload();
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+    name: 'figures.json', mimeType: 'application/json', buffer: reduced.buffer,
+  });
+  await expect(svg.locator('image')).toHaveAttribute('href', art!);
+  expect((await save()).settings).toEqual(reduced.settings);
+});
+
+test('edit the word list and alphabet together and keep only valid answers', async ({ page }) => {
+  const { site, bar, save, undo, redo, tool } = await open(page, 'rule-0233');
+  const words = page.locator('[data-input-field=wordBank] textarea');
+  const letters = page.locator('[data-input-field=alphabet] input');
+  const update = async (alphabet: string, list: string) => {
+    await letters.fill(alphabet);
+    await words.fill(list);
+    await page.locator('.kit-fields').getByRole('button', { name: '適用' }).click();
+  };
+  const play = () => bar.getByRole('button', { name: '解答', exact: true }).click();
+  const edit = () => bar.getByRole('button', { name: '作問', exact: true }).click();
+  await tool('letter');
+  await update('BCZ', 'BAD');
+  await expect(page.locator('.kit-palette [role=alert]')).toBeVisible();
+  await update('ＢＣＺ', 'cz、zc');
+  expect((await save()).settings.values).toEqual({ alphabet: 'BCZ', wordBank: ['CZ', 'ZC'] });
+  await site(1).click();
+  expect((await save()).marks).toEqual([{ field: 'cells', value: 'B' }]);
+  await play();
+  await expect(page.locator('[data-answer-tool="1"]')).toHaveCount(0);
+  await expect(page.locator('[data-answer-tool="2"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('[data-answer-tool="3"]').click();
+  await site(0).click();
+  const marked = (await save()).answer.numbers;
+  expect(Object.values(marked)).toMatchObject([{ value: '3' }]);
+  await edit();
+  await update('BZ', '');
+  expect((await save()).answer.numbers).toEqual({});
+  await undo();
+  expect((await save()).answer.numbers).toEqual(marked);
+  await expect(words).toHaveValue('CZ, ZC');
+  await redo();
+  await update('AZ', '');
+  await expect(page.locator('.kit-palette [role=alert]')).toBeVisible();
+  expect((await save()).settings.values).toEqual({ alphabet: 'BZ', wordBank: [] });
+});
+
+test('apply and undo ship counts, sizes and normal or crossing links', async ({ page }) => {
+  const { save, undo } = await open(page, 'the-convoy');
+  const update = async (field: string, value: string) => {
+    const form = page.locator('[data-input-field="' + field + '"]');
+    await form.locator('input').fill(value);
+    await form.getByRole('button', { name: '適用' }).click();
+  };
+  await update('pieceCount', '7');
+  await update('pieceSize', '12');
+  expect((await save()).settings.values).toEqual({ pieceCount: 7, pieceSize: 12 });
+  await undo();
+  expect((await save()).settings.values).toEqual({ pieceCount: 7, pieceSize: 5 });
+  const ichimaga = await open(page, 'rule-0141');
+  const mode = page.locator('[data-input-field=linkMode] select');
+  for (const linkMode of ['magnetic', 'crossing', '']) {
+    await mode.selectOption(linkMode);
+    expect((await ichimaga.save()).settings.values).toEqual(linkMode ? { linkMode } : {});
+  }
+  await ichimaga.undo();
+  await expect(mode).toHaveValue('crossing');
+});
+
+test('a split count can leave one direction unknown', async ({ page }) => {
+  const { site, save, tool } = await open(page, 'rule-0027');
+  await tool('split-counts');
+  const palette = page.locator('.kit-palette');
+  await palette.getByLabel('下', { exact: true }).fill('3');
+  await palette.getByLabel('右', { exact: true }).fill('');
+  await site(0).click();
+  expect((await save()).marks).toEqual([{ field: 'cells', value: 'seq:3,?' }]);
 });
