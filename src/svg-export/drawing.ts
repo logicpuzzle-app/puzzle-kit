@@ -1,6 +1,6 @@
 import { gridSides, sideKey, type Board, type Layer, type Point, type Segment } from './import';
 import type { Settings, fonts } from './settings';
-import { digitStyle, fullWidthAdvance } from './digits';
+import { digitStyle } from './digits';
 import { compassOffset, symbolItems } from './symbols';
 
 export const pt = 72 / 25.4;
@@ -12,6 +12,7 @@ export type Item = { role: string; k: number; mark?: number; subgroups?: string[
       points: Point[];
       width: number;
       join?: 'miter' | 'round';
+      roundCap?: boolean;
       moves?: Set<number>;
       dash?: number[];
       opacity?: number;
@@ -28,6 +29,7 @@ export type Item = { role: string; k: number; mark?: number; subgroups?: string[
       text: string;
       outline?: number;
       spacing?: number;
+      scaleX?: number;
     }
 );
 export interface Drawing {
@@ -163,7 +165,9 @@ export function draw(board: Board, s: Settings, includeSolution: boolean): Drawi
   if (s.dashed) {
     const periods = Math.max(1, Math.round(cell / (s.dash + s.gap)));
     const period = cell / periods;
-    const length = Math.min(s.dash, period * 0.95);
+    // At grid intersections both round caps count towards the visible dash.
+    // Keep a positive path even when the requested dash is narrower than the pen.
+    const length = Math.max(0.001, Math.min(s.dash, period * 0.95) - s.grid);
     dash = s.align ? [length, period - length, length / 2] : [s.dash, s.gap, 0];
   }
   function gridLine(a: Point, b: Point) {
@@ -176,6 +180,7 @@ export function draw(board: Board, s: Settings, includeSolution: boolean): Drawi
     problem.push({
       type: 'path',
       role: 'grid',
+      roundCap: true,
       subgroups,
       k: s.gridK,
       points: [pos(a), pos(b)],
@@ -210,6 +215,7 @@ export function draw(board: Board, s: Settings, includeSolution: boolean): Drawi
         problem.push({
           type: 'path',
           role: 'frame',
+          roundCap: true,
           width: s.grid,
           k: s.gridK,
           closed: true,
@@ -219,6 +225,7 @@ export function draw(board: Board, s: Settings, includeSolution: boolean): Drawi
       problem.push({
         type: 'path',
         role: 'frame',
+        roundCap: true,
         join: 'miter',
         width: s.gridFrame ? s.grid : s.frame,
         k: s.gridFrame ? s.gridK : s.frameK,
@@ -321,20 +328,22 @@ export function draw(board: Board, s: Settings, includeSolution: boolean): Drawi
         return;
       }
       const [x, y] = pos(m.at);
-      if (m.kind === 'symbol' || m.kind === 'specialNumber') {
+      if (m.kind === 'symbol' || m.kind === 'specialNumber' || m.kind === 'arrow') {
         const shapes = symbolItems(m, [x, y], cell, s);
         if (m.kind === 'symbol') circles.push(...shapes);
         else {
-          if (m.layout === 'arrow') {
+          if (m.kind === 'arrow') {
             const strokes = ['arrows', 'arrow' + arrow++];
             for (const shape of shapes) shape.subgroups = shape.type === 'text' ? ['digits'] : strokes;
+            if (!answer) problemText.add(m.at);
           }
           labels.push(...shapes);
-          if (!answer && m.layout === 'compass') {
+          if (!answer && m.kind === 'specialNumber' && m.layout === 'compass') {
             const digit = shapes[0];
             if (digit.type === 'text') {
               if (!compass.has(String(m.at))) compass.set(String(m.at), new Map());
-              const half = (digit.size * (m.value.length > 1 ? 1.45 : 1) + (digit.outline ?? 0)) / 2;
+              // The round cap extends half a line width past the path endpoint.
+              const half = (digit.size + (digit.outline ?? 0) + s.center) / 2;
               compass
                 .get(String(m.at))!
                 .set(m.direction ?? 0, Math.min((0.5 - compassOffset - 0.005) * cell, half));
@@ -362,20 +371,19 @@ export function draw(board: Board, s: Settings, includeSolution: boolean): Drawi
         const digits = /^\d+$/.test(m.text);
         let size =
           corner === undefined ? s.clueSize : m.white ? Math.min(s.labelSize, 0.32 * cell) : s.labelSize;
-        if (corner === undefined && digits) {
-          const advance = s.fullWidthDigits && m.text.length > 1 ? fullWidthAdvance : 0.63;
-          const width = advance * m.text.length;
-          if (m.text.length > 1) size = Math.min(size, (0.88 * cell) / width);
-          if (radius) size = Math.min(size, (radius * cell * 1.68) / Math.hypot(0.74, width));
+        if (corner === undefined && digits && radius) {
+          // Use the same height as a single digit, even for a longer clue.
+          size = Math.min(size, (radius * cell * 1.68) / Math.hypot(0.74, 0.63));
         }
         // The full-width glyph has roughly 0.2 em of side bearing.
         const shift = cell / 2 - s.inset * pt;
         const cornerShift = shift + (digits && s.fullWidthDigits ? 0.2 * size : 0);
-        const style = digitStyle(
+        const { offset = 0, ...style } = digitStyle(
           m.text,
           size,
           s,
           radius ? 'circle' : corner !== undefined && m.white ? 'corner' : 'normal',
+          corner === undefined ? cell * (radius ? 1.65 * radius : 0.88) : undefined,
         );
         const baseline = digits && s.fullWidthDigits ? 0.4 : 0.36;
         const label: Item = {
@@ -394,7 +402,7 @@ export function draw(board: Board, s: Settings, includeSolution: boolean): Drawi
           font: corner === undefined ? s.clueFont : s.labelFont,
           k: m.white ? 0 : corner === undefined ? s.clueK : s.labelK,
           anchor: corner === undefined ? 'middle' : corner % 2 ? 'end' : 'start',
-          x: corner === undefined ? x : x + (corner % 2 ? cornerShift : -cornerShift),
+          x: corner === undefined ? x + offset : x + (corner % 2 ? cornerShift : -cornerShift),
           y:
             corner === undefined
               ? y + size * baseline
@@ -426,6 +434,7 @@ export function draw(board: Board, s: Settings, includeSolution: boolean): Drawi
         items.push({
           type: 'path',
           role,
+          roundCap: true,
           closed,
           points: stroke.points,
           moves: stroke.moves,

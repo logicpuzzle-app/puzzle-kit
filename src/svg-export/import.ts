@@ -11,14 +11,22 @@ export const directions: Point[] = [
   [-1, 0],
   [0, 1],
 ];
+// Penpa+ arrow symbols are numbered clockwise from the left, starting at 1.
+const arrowGlyphs = '←↖↑↗→↘↓↙';
+const diagonal = Math.SQRT1_2;
+const arrowVectors: Point[] = [
+  [-1, 0], [-diagonal, -diagonal], [0, -1], [diagonal, -diagonal],
+  [1, 0], [diagonal, diagonal], [0, 1], [-diagonal, diagonal],
+];
 type SymbolName = (typeof BATTLESHIP_SYMBOLS)[number] | 'star' | 'piece' | 'compass' | 'kakuro' | 'triangle';
 export type Segment = [Point, Point];
 export type Mark =
+  | { kind: 'arrow'; at: Point; vector: Point; value?: string; white?: boolean }
   | { kind: 'symbol'; at: Point; name: SymbolName; direction?: number }
   | {
       kind: 'specialNumber';
       at: Point;
-      layout: 'compass' | 'tapa' | 'arrow';
+      layout: 'compass' | 'tapa';
       value: string;
       direction?: number;
     }
@@ -230,6 +238,11 @@ function parseBoard(input: string): Board {
           const triangle = ['triup_SS', 'triright_SS', 'trileft_SS', 'tridown_SS'].indexOf(type);
           if (radius && point && [1, 2, 3, 5, 8, 9, 12, 13].includes(variant)) {
             marks.push({ kind: 'circle', at: point, radius, style: variant });
+          } else if (
+            point && ['arrow_S', 'arrow_N_B', 'arrow_B_B'].includes(type) &&
+            Number.isInteger(variant) && variant >= 1 && variant <= 8
+          ) {
+            marks.push({ kind: 'arrow', at: point, vector: arrowVectors[variant - 1] });
           } else if (compass && triangle >= 0 && variant === 2) {
             const [dx, dy] = directions[slot % 4];
             marks.push({
@@ -269,11 +282,18 @@ function parseBoard(input: string): Board {
             marks.push({ kind: 'specialNumber', layout: 'tapa', at: point, value: String(text) });
           } else if (!small && point && mode === '2' && /^\d{1,2}_[0-3]$/.test(String(text))) {
             marks.push({
-              kind: 'specialNumber',
-              layout: 'arrow',
+              kind: 'arrow',
               at: point,
               value: String(text).slice(0, -2),
-              direction: [0, 2, 1, 3][Number(String(text).slice(-1))],
+              vector: directions[[0, 2, 1, 3][Number(String(text).slice(-1))]],
+            });
+          } else if (
+            !small && point && (mode === '1' || mode === '10') &&
+            typeof text === 'string' && text.length === 1 && arrowGlyphs.includes(text)
+          ) {
+            marks.push({
+              kind: 'arrow', at: point, vector: arrowVectors[arrowGlyphs.indexOf(text)],
+              white: value[1] === 4 || value[1] === 11,
             });
           } else if (
             point &&

@@ -26,6 +26,9 @@ function shape(item: Item) {
         textAnchor={item.anchor}
         fontFamily={item.font}
         fontSize={item.size}
+        transform={item.scaleX && item.scaleX !== 1
+          ? `translate(${item.x} 0) scale(${item.scaleX} 1) translate(${-item.x} 0)`
+          : undefined}
         dx={item.spacing ? [0, ...Array(item.text.length - 1).fill(item.spacing)].join(' ') : undefined}
         fill={color}
         stroke={item.outline ? color : undefined}
@@ -46,6 +49,7 @@ function shape(item: Item) {
       stroke={item.filled ? 'none' : color}
       fill={item.filled ? color : 'none'}
       strokeWidth={item.width}
+      strokeLinecap={item.roundCap ? 'round' : undefined}
       strokeLinejoin={item.join ?? 'round'}
       strokeDasharray={item.dash?.slice(0, 2).join(' ')}
       strokeDashoffset={item.dash?.[2]}
