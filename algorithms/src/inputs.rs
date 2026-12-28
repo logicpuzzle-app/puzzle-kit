@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+pub(crate) mod arcs;
 pub(crate) mod hex;
 pub(crate) mod moves;
 pub(crate) mod points;
