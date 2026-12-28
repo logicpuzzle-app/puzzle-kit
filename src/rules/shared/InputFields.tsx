@@ -131,6 +131,15 @@ function SingleField({ inputs, view, field }: Props) {
       inputs.reject(false);
     } else inputs.reject(!setInputFields(session.store, view, values));
   }
+  if (field === 'shape' && view.spec.genre === 'la-paz') {
+    const label = en ? 'Clue cells may be shaded. Ignore numbers in shaded cells.' :
+      'ヒントのマスも黒く塗れる（黒く塗った数字は無視）';
+    if (!problem || preview) return value === 'liar' ? <span data-input-field={field}>{label}</span> : null;
+    return <label data-input-field={field}>
+      <input type="checkbox" checked={value === 'liar'} onChange={e => apply(e.target.checked ? 'liar' : undefined)} />
+      {label}
+    </label>;
+  }
   if (field === 'outsideShading' || field === 'grayClues') {
     if (!problem || preview) return value ? <span data-input-field={field}>{title}</span> : null;
     return <label data-input-field={field}>

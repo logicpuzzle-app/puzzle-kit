@@ -136,7 +136,7 @@ const terms: Record<string, string> = {
   四角: 'Square', 駒なし: 'No piece', 向きなし: 'No direction', 横はしご: 'Horizontal', 縦はしご: 'Vertical',
   丸なし: 'No circle', 偽物: 'Fake', 本物: 'Real', 星: 'Star', 星なし: 'No star',
   合流点: 'Junction', 合流点なし: 'No junction', 明のマス: 'Light cell', 暗のマス: 'Dark cell', 通らない: 'Unused',
-  赤の線: 'Red line', 青の線: 'Blue line',
+  赤の線: 'Red line', 青の線: 'Blue line', 基地: 'Base', 基地なし: 'No base',
   電球なし: 'No bulb', 赤の電球: 'Red bulb', 緑の電球: 'Green bulb', 青の電球: 'Blue bulb',
   木を倒す: 'Fell tree', 倒さない辺: 'No tree', '順方向 ↘': 'Forward ↘', '逆方向 ↖': 'Reverse ↖',
   '＼ 右下がり': '↘', '／ 右上がり': '↗', '× 斜線なし': '× No slash',

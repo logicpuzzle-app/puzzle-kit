@@ -58,6 +58,7 @@ text { font: bold 16px system-ui, sans-serif; text-anchor:middle; dominant-basel
 // like an ordinary clue clips the first digit against the room wall.
 const pairedInk = `
 text[paint-order="stroke"][font-size="13"]:not([class]) { font-size:13px; text-anchor:start }
+circle[r="12"][fill^="var(--pearl-"] + :is(text.wall-num,text.pearl-number) { font-size:13px }
 .kit-explicit-dot { fill:var(--blue); stroke:white; stroke-width:1.2 }
 .kit-explicit-dot.trial { fill:currentColor }
 `;

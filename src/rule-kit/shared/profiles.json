@@ -95,7 +95,7 @@
   {"genre":"kurarin","operator":"mixed_loop::MixedLoop::Kurarin","layers":["shade","line"],"tools":["black","white","gray","edge-black","edge-gray","edge-white","vertex-black","vertex-gray","vertex-white"]},
   {"genre":"kusabi","operator":"pair_routes::Kind::Kusabi","layer":"line","tools":["short","long","equal","circle"]},
   {"genre":"l-ring","operator":"measured_circuits::Kind::Ell","layer":"line","tools":["up","right","down","left","question"]},
-  {"genre":"la-paz","operator":"la_paz::LaPaz","layers":["shade","border"],"fields":["shape"],"tools":["number-zero","question","unused"]},
+  {"genre":"la-paz","operator":"la_paz::LaPaz","layers":["shade","border"],"clueDot":true,"fields":["shape"],"tools":["number-zero","question","unused"]},
   {"genre":"ladders","operator":"bar_puzzles::Kind::Ladders","layer":"value","tools":["region","depth-count","question"]},
   {"genre":"land-measurement","operator":"shade_routes::Kind::Land","layer":"shade","tools":["vertex-number-zero","vertex-infinity"]},
   {"genre":"limbs","operator":"limbs::Limbs","layer":"line","tools":["head","hand-up","hand-right","hand-down","hand-left","unused"]},
