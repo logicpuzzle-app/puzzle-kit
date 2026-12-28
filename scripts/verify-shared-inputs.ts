@@ -92,6 +92,11 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
           [shade ? 'shade' : value ? 'value' : genre === 'turtle-shell-loop' ? 'vertexLine' : 'line']);
         assert.equal(current.board.shared.topology, brick ? 'hex-staggered' : 'hexo');
         assert.equal(current.board.answer, shade ? 'shade' : value ? 'number' : 'path');
+      } else if (genre === 'tachiawase-block') {
+        assert.deepEqual(old, ['layout']);
+        assert.deepEqual(layers, ['border']);
+        assert.equal(current.board.shared.topology, 'paired-square');
+        assert.equal(current.board.answer, 'path');
       } else if (genre === 'bunnyhop') {
         assert.deepEqual(old, ['layout', 'layers']);
         assert.deepEqual(layers, ['cellArc']);
@@ -186,7 +191,7 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
   for (const genre of pointLines) assert(changed.has(genre), genre);
   for (const genre of segmentsAtVertices) assert(changed.has(genre), genre);
   for (const genre of hexPrograms) assert(changed.has(genre), genre);
-  const splitCells = ['ququ', 'bunnyhop'];
+  const splitCells = ['ququ', 'bunnyhop', 'tachiawase-block'];
   for (const genre of splitCells) assert(changed.has(genre), genre);
   const segments = connections.size + slopingEdges.size + pointLines.size + segmentsAtVertices.size;
   assert.equal(changed.size - splitCells.length - hexPrograms.size - segments - mappings - paths - walls - pairedCells - mixed.size - diagonals.size - vertices.size, 158);

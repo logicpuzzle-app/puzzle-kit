@@ -1400,6 +1400,70 @@ for (const [name, key, row, col] of cellMoves) {
   });
 }
 
+test('Tachiawase Block crosses the gap by keyboard and preserves both sides of a shared edge', async ({ page, isMobile }) => {
+  const { site, svg, tool, save, play, content } = await paired(page, 'tachiawase-block');
+  const pick = (slot: number) => isMobile ? site(slot).tap() : site(slot).click();
+  const undo = () => page.getByRole('button', { name: '元に戻す', exact: true }).first().click();
+  const choose = (n: number) => page.locator('[data-answer-tool="' + n + '"]').click();
+  await expect(svg.locator('[data-input-slot]')).toHaveCount(128);
+  await tool('area-total');
+  await page.locator('.kit-palette input').fill('2');
+  await pick(0);
+  const left = await save();
+  expect(left.marks).toEqual([{ field: 'cells', value: 2 }]);
+  expect(left.settings.arrays).toEqual([]);
+  await tool('question');
+  await site(7).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(site(64)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(site(64)).toHaveAccessibleName('右の盤 1行1列 ？');
+  await expect(site(0)).toHaveAccessibleName('左の盤 1行1列 2');
+  await expect(site(64)).toHaveAttribute('tabindex', '0');
+  await page.keyboard.press('ArrowLeft');
+  await expect(site(7)).toBeFocused();
+  await page.mouse.move(...await center(site(15)));
+  await page.mouse.down();
+  await page.mouse.move(...await center(site(72)));
+  await page.mouse.up();
+  await expect(site(15)).toHaveAccessibleName('左の盤 2行8列 ？');
+  await expect(site(72)).toHaveAccessibleName('右の盤 2行1列 ？');
+  await undo();
+  const both = await save();
+  expect(both.marks).toEqual([...left.marks, { field: 'secondCells', value: 'question' }]);
+  expect(both.settings.arrays).toEqual(['secondCells']);
+  await play();
+  await expect(svg).toHaveAttribute('data-input-board', 'border');
+  await expect(svg.locator('[data-input-slot]')).toHaveCount(224);
+  await choose(1);
+  await pick(0);
+  const one = await save();
+  expect(Object.values(one.answer.lines)).toMatchObject([{ rulePanel: 'left' }]);
+  expect(Object.keys(one.answer.symbols)).toHaveLength(0);
+  await choose(0);
+  await pick(112);
+  await expect(site(0)).toHaveAccessibleName(/左の盤 .* 境界線$/);
+  await expect(site(112)).toHaveAccessibleName(/右の盤 .* ×$/);
+  const image = await content(), snapshot = await save();
+  const [line] = Object.values(snapshot.answer.lines) as { edgeId: string }[];
+  expect(snapshot.answer.lines).toEqual(one.answer.lines);
+  expect(Object.values(snapshot.answer.symbols)).toMatchObject([{ cellId: line.edgeId, rulePanel: 'right', symbolType: 'cross' }]);
+  await pick(112);
+  expect((await save()).answer).toEqual(one.answer);
+  await undo();
+  expect(await content()).toEqual(image);
+  await page.reload();
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+    name: 'paired.json', mimeType: 'application/json', buffer: snapshot.buffer,
+  });
+  await expect(svg).toBeVisible();
+  const restored = await save();
+  expect(restored.marks).toEqual(both.marks);
+  expect(restored.answer).toEqual(snapshot.answer);
+  expect(await content()).toEqual(image);
+});
+
 test('Bunnyhop places independent arcs on both sides of a shared edge and locks black cells', async ({ page, isMobile }) => {
   const { site, svg, tool, save, play, content } = await paired(page, 'bunnyhop');
   const pick = (element: Locator) => isMobile ? element.tap() : element.click();

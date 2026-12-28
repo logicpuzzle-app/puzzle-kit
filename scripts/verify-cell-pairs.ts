@@ -42,6 +42,150 @@ export function verifyCellPairs(runtime: RuleRuntime) {
     return table.items[at];
   }
 
+  it('Tachiawase Block keeps two independent borders on the same live edge', () => {
+    function exercise(file: string, id: string) {
+      const { store, session, view, check } = open('tachiawase-block', file);
+      function wall(v: View, panel: 'left' | 'right') {
+        const table = v.mapping.answer('border');
+        const slot = table.byPanel?.[panel].get(id);
+        assert(slot !== undefined);
+        return table.items[slot];
+      }
+      const v = view(), left = wall(v, 'left'), right = wall(v, 'right');
+      const both = new Map([[left, 1], [right, 0]]);
+      assert.equal(left.id, right.id);
+      assert.notEqual(left, right);
+      const { cells, edgeClues, vertexClues } = v.mapping.problem;
+      if (id === 'a') assert(cells.index.cell.has(id) && vertexClues.index.vertex.has(id));
+      for (const bad of [edgeClues.items[edgeClues.index.edge.get(id)!], cells.items[3], vertexClues.items[4],
+        { ...right }, wall(view(), 'right'), wall(open('tachiawase-block', file).view(), 'right')])
+        assert(!writeAnswers(store, v, new Map([[left, 1], [bad, 0]])));
+      store.setState({ useTopology: false });
+      assert(!writeAnswers(store, v, both));
+      store.setState({ useTopology: true });
+      const { edges } = store.getState().topology!;
+      const edge = edges.get(id)!;
+      edges.set('repeat', { ...edge, id: 'repeat' });
+      assert.throws(view);
+      assert(!writeAnswers(store, v, both));
+      edges.delete('repeat');
+      edges.delete(id);
+      assert.throws(view);
+      assert(!writeAnswers(store, v, both));
+      edges.set(id, edge);
+      assert(!writeAnswers(store, v, new Map([[left, 2]])));
+      assert.deepEqual(check().state, { border: Array(8).fill(null) });
+      assert(writeAnswers(store, v, both));
+      const actual = check();
+      const saved = JSON.parse(writeBoardFile(session, 'play', runtime));
+      const { session: copy } = readBoardFile(saved, runtime, false);
+      assert.deepEqual(programRequest(copy.program, copy.store.getState(), 'check'), actual);
+      const answer = store.getState().puzzle.answer;
+      const line = Object.values(answer.lines)[0], cross = Object.values(answer.symbols)[0];
+      assert.equal(line.rulePanel, 'left');
+      assert.equal(cross.rulePanel, 'right');
+      for (const change of [{ rulePanel: undefined }, { rulePanel: 'left' }, { rulePanel: 'unknown' },
+        { cellId: 'absent' }, { pointType: 'cell' }, { objectKey: 'line' }]) {
+        const bad = structuredClone(saved);
+        Object.assign(bad.board.state.answer.symbols[cross.id], change);
+        assert.throws(() => readBoardFile(bad, runtime, false));
+      }
+      for (const change of [{ rulePanel: undefined }, { rulePanel: 'right' }, { rulePanel: 'unknown' },
+        { edgeId: 'absent' }, { from: 'absent' }]) {
+        const bad = structuredClone(saved);
+        Object.assign(bad.board.state.answer.lines[line.id], change);
+        assert.throws(() => readBoardFile(bad, runtime, false));
+      }
+      const pair = view();
+      assert(writeAnswers(store, pair, new Map([[wall(pair, 'right'), 1]])));
+      assert.deepEqual(Object.values(store.getState().puzzle.answer.lines).map(l => l.rulePanel), ['left', 'right']);
+      const again = view();
+      assert(writeAnswers(store, again, new Map([[wall(again, 'left'), null]])));
+      assert.deepEqual(Object.values(store.getState().puzzle.answer.lines).map(l => l.rulePanel), ['right']);
+      store.getState().undo();
+      store.getState().undo();
+      assert.deepEqual(check(), actual);
+      return actual;
+    }
+    const original = JSON.stringify(opaque);
+    const renamed = original.replaceAll('"border / 1"', '"a"');
+    const moved = original.replaceAll('"border / 1"', '"other"').replaceAll('"border / 2"', '"border / 1"');
+    const first = exercise(original, 'border / 1');
+    assert.deepEqual(exercise(renamed, 'a'), first);
+    assert.deepEqual(first.state, { border: [1, null, null, null, 0, null, null, null] });
+    assert.deepEqual(exercise(moved, 'border / 1').state, { border: [null, null, 1, null, null, null, 0, null] });
+  });
+
+  it('Tachiawase Block maps clues on both sides of the gap and rejects ambiguous or stale cells', () => {
+    const original = JSON.stringify(opaque);
+    const renamed = original.replaceAll('"a|b"', '" 左 / 右 "');
+    const moved = renamed.replaceAll('"a"', '"a|b"');
+    function exercise(file: string, id: string) {
+      const { store, session, view, check } = open('tachiawase-block', file);
+      store.getState().setActiveLayer('problem');
+      const v = view(), clues = sites(v, 'cells', false);
+      const { cells, secondCells, vertexClues } = v.mapping.problem;
+      const slot = cells.index.cell.get(id)!;
+      assert.equal(secondCells.index.cell.get(id), slot);
+      assert(vertexClues.index.vertex.has(id));
+      assert.equal(clues.length, 8);
+      assert.equal(neighbor(clues, clues[1], 'ArrowRight'), clues[4]);
+      assert.equal(neighbor(clues, clues[4], 'ArrowLeft'), clues[1]);
+      assert.equal(hit(clues, [110, 20]), undefined);
+      const edges = sites(v, undefined, false);
+      assert.equal(edges.length, 8);
+      assert.equal(hit(edges, [110, 48]), undefined);
+      assert.equal(hit(edges, [48, 24]), edges[0]);
+      assert.equal(hit(edges, [172.8, 24]), edges[4]);
+      const left = cells.items[slot], right = secondCells.items[slot];
+      assert.equal(clues[slot].target, left);
+      assert.equal(clues[slot + 4].target, right);
+      const edit = () => writeClues(store, v, 'cells', new Map<typeof left, number | string>([[left, 1], [right, 'question']]));
+      const boardCells = store.getState().topology!.cells;
+      const prior = boardCells.get(id)!;
+      boardCells.delete(id);
+      assert(!edit());
+      boardCells.set(id, prior);
+      boardCells.set('repeat', { ...prior, id: 'repeat' });
+      assert(!edit());
+      boardCells.delete('repeat');
+      assert(!writeClue(store, v, 'secondCells', left, 'question'));
+      assert(!writeClue(store, v, 'cells', vertexClues.items[vertexClues.index.vertex.get(id)!], 1));
+      for (const c of [-1, 2147483648, 'wall']) {
+        assert(!writeClue(store, v, 'cells', left, c));
+        assert(!writeClue(store, v, 'cells', right, c));
+      }
+      assert(edit());
+      assert(!edit());
+      const actual = check();
+      const saved = JSON.parse(writeBoardFile(session, 'edit', runtime));
+      const { session: copy } = readBoardFile(saved, runtime, false);
+      assert.deepEqual(programRequest(copy.program, copy.store.getState(), 'check'), actual);
+      const rightMark = Object.values(store.getState().puzzle.problem.symbols).find(m => m.ruleClue?.field === 'secondCells')!;
+      const bad = structuredClone(saved);
+      bad.board.state.problem.symbols[rightMark.id].ruleClue.field = 'cells';
+      assert.throws(() => readBoardFile(bad, runtime, false));
+      store.getState().undo();
+      assert.equal(view().board.secondCells, undefined);
+      store.getState().redo();
+      assert.deepEqual(check(), actual);
+      const next = view();
+      assert(writeClue(store, next, 'cells', next.mapping.problem.secondCells.items[slot], 0));
+      assert.equal(view().board.cells[slot], 1);
+      assert.equal(view().board.secondCells?.[slot], 0);
+      const { api, spec, board } = next;
+      assert.throws(() => initialLayers({ ...api, center: (_, i) => api.center(board, i % 4) }, spec, board));
+      assert.throws(() => initialLayers({ ...api, initial: () => ({ border: Array(4).fill(null) }) }, spec, board));
+      assert.throws(() => acceptedBoard(api, spec, { ...next.data, secondCells: [null] }));
+      return actual;
+    }
+    const first = exercise(original, 'a|b');
+    assert.deepEqual(exercise(renamed, ' 左 / 右 '), first);
+    assert.deepEqual(first.puzzle, { h: 2, w: 2, cells: [1, null, null, null], secondCells: ['question', null, null, null] });
+    assert.deepEqual(exercise(moved, 'a|b').puzzle,
+      { h: 2, w: 2, cells: [null, null, null, 1], secondCells: [null, null, null, 'question'] });
+  });
+
   it('Bunnyhop keeps opposite arcs on their own live cells even when they share both endpoints', () => {
     function exercise(file: string, first: string, last: string) {
       const { store, session, view, check } = open('bunnyhop', file);
