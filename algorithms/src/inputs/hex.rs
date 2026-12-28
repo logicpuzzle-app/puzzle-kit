@@ -1,5 +1,6 @@
 //! Axial and staggered input grids for the installed Engine pack.
 //! All offsets are local to one request, never persistent cell IDs.
+pub(crate) mod chords;
 use super::Layer;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -19,6 +20,7 @@ enum Rule {
     TringTring,
     HoneyDozen,
     Slicy,
+    TurtleShellLoop,
 }
 
 #[derive(Deserialize)]
@@ -38,6 +40,8 @@ type Values = Vec<Option<u16>>;
 pub(crate) struct Domain {
     centers: Vec<Option<Point>>,
     outline: Option<[Point; 6]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    mesh: Option<chords::Mesh>,
     pairs: Vec<[usize; 2]>,
     #[serde(flatten)]
     fixed: Channels,
@@ -51,6 +55,8 @@ pub(crate) struct Channels {
     line: Option<Values>,
     #[serde(skip_serializing_if = "Option::is_none")]
     value: Option<Values>,
+    #[serde(rename = "vertexLine", skip_serializing_if = "Option::is_none")]
+    vertex_line: Option<Values>,
 }
 
 #[derive(Deserialize)]
@@ -60,6 +66,8 @@ pub(crate) struct Submission {
     shade: Option<Layer>,
     line: Option<Layer>,
     value: Option<Layer>,
+    #[serde(rename = "vertexLine")]
+    vertex_line: Option<Layer>,
 }
 
 fn axial(h: usize, w: usize, i: usize) -> Option<Point> {
@@ -226,31 +234,44 @@ impl Board {
                 .collect()
         });
         let mut pairs = Vec::new();
-        let line =
-            (!matches!(rule, Tawamurenga | PointingAtTheCrowd | Slicy | HoneyDozen)).then(|| {
-                pairs = neighbors(h, w, &centers);
-                let blocked = |c: &Value| {
-                    c == "unused"
-                        || match rule {
-                            HoneyCircuit => c == "white" || c == "black",
-                            ArrowLoop => c == "cross",
-                            HexLoop => c.is_number(),
-                            RgbLoop => arrow(c),
-                            _ => false,
-                        }
-                };
-                pairs
-                    .iter()
-                    .map(|&[a, b]| {
-                        (blocked(&self.cells[a]) || blocked(&self.cells[b])).then_some(0)
-                    })
-                    .collect()
-            });
+        let line = (!matches!(
+            rule,
+            Tawamurenga | PointingAtTheCrowd | Slicy | HoneyDozen | TurtleShellLoop
+        ))
+        .then(|| {
+            pairs = neighbors(h, w, &centers);
+            let blocked = |c: &Value| {
+                c == "unused"
+                    || match rule {
+                        HoneyCircuit => c == "white" || c == "black",
+                        ArrowLoop => c == "cross",
+                        HexLoop => c.is_number(),
+                        RgbLoop => arrow(c),
+                        _ => false,
+                    }
+            };
+            pairs
+                .iter()
+                .map(|&[a, b]| (blocked(&self.cells[a]) || blocked(&self.cells[b])).then_some(0))
+                .collect()
+        });
+        let (mesh, vertex_line) = if rule == TurtleShellLoop {
+            let (m, f) = chords::mesh(w, &self.cells, &centers)?;
+            (Some(m), Some(f))
+        } else {
+            (None, None)
+        };
         Some(Domain {
+            mesh,
             centers,
             outline,
             pairs,
-            fixed: Channels { shade, line, value },
+            fixed: Channels {
+                shade,
+                line,
+                value,
+                vertex_line,
+            },
         })
     }
 }
@@ -298,6 +319,7 @@ impl Submission {
         Some(Channels {
             shade: channel(self.shade, fixed.shade, 1)?,
             line: channel(self.line, fixed.line, max)?,
+            vertex_line: channel(self.vertex_line, fixed.vertex_line, 1)?,
             value: match (self.value, fixed.value) {
                 (None, None) => None,
                 (Some(layer), Some(expected))

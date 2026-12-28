@@ -209,6 +209,24 @@ export function compareModules(embedded, rebuilt) {
     }
   }
   check({ inputHexSides: [51, 1] }, false);
+  for (const [h, w] of [[1, 1], [2, 4], [3, 3], [8, 7], [20, 15]]) {
+    const cells = Array(h * w).fill(null);
+    cells[Math.floor((Math.min(h, w) - 1) / 2)] = 'chords:258';
+    const board = { genre: 'turtle-shell-loop', h, w, cells };
+    const { centers, mesh, vertexLine: fixed } = check({ inputHexLayout: board });
+    assert.equal(mesh.segments.length, centers.filter(Boolean).length * 9);
+    assert.equal(mesh.segments[1].tool, 'diag-03');
+    assert.equal(fixed.length, mesh.segments.length);
+    assert.deepEqual(fixed.slice(0, 9), [null, 1, null, null, null, null, null, null, 1]);
+    const vertexLine = { fixed, phase: 'check', max: 1, values: fixed.map(() => null) };
+    assert.deepEqual(check({ inputHexLayers: { board, vertexLine } }), { vertexLine: fixed });
+    check({ inputHexLayers: { board, vertexLine: { ...vertexLine, values: vertexLine.values.with(1, 0) } } }, false);
+    check({ inputHexLayers: { board, vertexLine: { ...vertexLine, fixed: fixed.with(1, null) } } }, false);
+  }
+  assert.deepEqual(check({ inputHexToggle: ['diag-03', 'diag-35'] }), { clue: 'chords:258' });
+  assert.deepEqual(check({ inputHexToggle: ['chords:258', 'diag-03'] }), { clue: 'diag-35' });
+  assert.deepEqual(check({ inputHexToggle: ['diag-35', 'diag-35'] }), { clue: null });
+  check({ inputHexToggle: ['chords:512', 'diag-03'] }, false);
   for (const genre of ['tawamurenga', 'pointing-at-the-crowd', 'honey-circuit', 'arrow-loop', 'hex-loop', 'hex-turn',
     'bouba-kiki-loop', 'ornamented-tree', 'rgb-loop', 'tring-tring']) {
     const cells = Array(9).fill(null);
