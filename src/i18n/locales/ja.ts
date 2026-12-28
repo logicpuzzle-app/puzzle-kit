@@ -657,6 +657,7 @@ export const ja = {
   'ruleDb.grayInk': '灰色マス',
   'ruleDb.ink': '黒マス',
   'ruleDb.whiteDot': '白マス',
+  'ruleDb.sharedVertexMoves': '隣り合う格子点を2つタップするか、点から点へドラッグします。斜めにも引けます。',
   'ruleDb.sharedMoves': '2マスを順にタップするか、マスからマスへドラッグします。同じ線で消せます。',
   'ruleDb.sharedEdges': '辺をタップするか、線に沿ってドラッグします。同じ印で消せます。',
   'ruleDb.sharedCells': 'マスをタップまたはドラッグします。同じ印で消せます。',

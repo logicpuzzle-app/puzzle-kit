@@ -6,7 +6,7 @@ import { readAnswer } from '../../rule-kit/shared/answer';
 import { locationOf } from '../../rule-kit/shared/tools';
 import type { CanvasProps } from '../../components/canvas/CanvasOverride';
 import { useInputs, type CommonInputs } from './context';
-import { clueDots, diagram, linkBoard, mirrorBoard, mixedEdges, shadedNumbers } from './diagram';
+import { clueDots, diagonalVertices, diagram, linkBoard, mirrorBoard, mixedEdges, shadedNumbers } from './diagram';
 import { neighbor, sites, type Point, type Site } from './sites';
 import { useMoveInput } from './useMoveInput';
 import { startStroke } from './stroke';
@@ -42,7 +42,8 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
   const [focused, setFocused] = useState<{
     target: Site['target']; grid: typeof grid; topology: typeof topology; useTopology: boolean; field: typeof field; layer: typeof inputs.layer;
   }>();
-  const focusTable = field ? view.mapping.problem[field] : selected.targets.pairs ? view.mapping.problem.cells : selected.targets;
+  const focusTable = field ? view.mapping.problem[field] : !selected.targets.pairs ? selected.targets :
+    selected.targets.pairKind === 'vertex' ? view.mapping.problem.vertexClues : view.mapping.problem.cells;
   const focusIndex = focused && focused.field === field && focused.layer === inputs.layer && focused.grid === grid &&
     focused.topology === topology && focused.useTopology === useTopology
     ? focusTable.index[focused.target.kind].get(focused.target.id)
@@ -76,9 +77,12 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
     if (visible.genre === 'kin-kon-kan')
       return diagram(mirrorBoard(api, visible, state, trial), box, false, visible);
     const dots = view.spec.clueDot && answer && showClues ? clueDots(api, visible, answer.values, trial?.levels.shade) : '';
+    // Keep Shape Grid's given frame visible and the centers of its cells clear.
+    if (view.spec.topology === 'octovertex')
+      return diagram(diagonalVertices(view, visible, state, trial), box, false, visible);
     // A barred edge or vertex is part of the puzzle. Only draw crosses
     // placed by the player, not every blocked position on the lattice.
-    if (view.spec.topology === 'vertex' || selected.targets.pairs) {
+    if (view.spec.topology === 'vertex' || selected.targets.pairKind === 'cell') {
       const marks = answer?.values ?? Object.fromEntries(layout.layers.map(({ layer }) => [layer, []]));
       return diagram(api.boardContent(visible, marks, undefined, undefined, trial), box, false, visible);
     }
@@ -86,7 +90,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
     // explicit "no root" entries, keeping the fixed values for validation.
     const drawing = visible.genre === 'bonsai' ? { ...state, shade: answer?.values.shade ?? [] } : state;
     return diagram(api.boardContent(visible, drawing, undefined, undefined, trial) + dots, box, layout.layers.length === 2, visible);
-  }, [api, board, box, view, layout, selected.targets.pairs, showClues, showAnswers, solution, partial]);
+  }, [api, board, box, view, layout, selected.targets.pairKind, showClues, showAnswers, solution, partial]);
 
   function zoom(value: number) {
     cancel();
