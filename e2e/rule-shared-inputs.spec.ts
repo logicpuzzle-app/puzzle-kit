@@ -1300,3 +1300,101 @@ test('Venn uses the eight clue colors with an uncolored line layer', async ({ pa
   expect(Object.values(answer.lines)).toHaveLength(1);
   expect(Object.values(answer.lines)[0]).not.toHaveProperty('ruleColor');
 });
+
+const cellMoves = [
+  ['Ice Dance Pair', 'rule-0396', 2, 2],
+  ['Dance and Dance', 'rule-0500', 2, 2],
+  ['2-3 Mazes', 'rule-0509', 3, 3],
+  ['Knight Loop', 'knight-loop', 2, 3],
+  ['Knight Tour', 'knight-tour', 2, 3],
+  ['Knights Tour Closed', 'knights-tour-closed', 2, 3],
+  ['Achtelwenden', 'achtelwenden', 2, 2],
+  ['Jump Rope', 'jump-rope', 1, 3],
+  ['Legalese', 'legalese', 2, 2],
+  ['Line Segment', 'line-segment', 2, 2],
+  ['Mountain Climber', 'mountain-climber', 2, 2],
+  ['One Good Turn', 'one-good-turn-deserves-another', 2, 2],
+  ['Palindrome Path', 'palindrome-path', 2, 2],
+  ['Perplexing Path', 'perplexing-path', 2, 2],
+  ['Slow Turn', 'slow-turn', 2, 2],
+  ['Starry Knights', 'starry-knights', 2, 3],
+  ['Thats Not Right', 'thats-not-right', 2, 2],
+] as const;
+
+for (const [name, key, row, col] of cellMoves) {
+  test(name + ' keeps cell moves, exclusions and history on the right pair', async ({ page, isMobile }) => {
+    const { play, svg, site, save, content } = await paired(page, key);
+    const undo = () => page.getByRole('button', { name: '元に戻す', exact: true }).first().click();
+    const redo = () => page.getByRole('button', { name: 'やり直す', exact: true }).first().click();
+    await play();
+    await expect(svg).toHaveAttribute('data-move-input', 'true');
+    const cell = (r: number, c: number) => svg.getByRole('button', { name: 'マス ' + r + '行' + c + '列', exact: true });
+    const pick = (target: Locator) => isMobile ? target.tap() : target.click();
+    const tool = (n: number) => page.locator('[data-answer-tool="' + n + '"]').click();
+    const start = site(0), end = cell(row, col);
+    await tool(1);
+    const empty = await content();
+    await start.focus();
+    await page.keyboard.press('Enter');
+    await expect(end).toHaveAttribute('data-move-end', 'true');
+    await expect(end).toHaveAttribute('aria-description', '終点候補');
+    await page.keyboard.press('Escape');
+    await expect(svg.locator('[data-move-end]')).toHaveCount(0);
+    await pick(start);
+    await tool(0);
+    await tool(1);
+    await expect(svg.locator('[data-move-end]')).toHaveCount(0);
+    await pick(start);
+    await pick(end);
+    const drawn = await content();
+    expect(drawn).not.toEqual(empty);
+    await undo();
+    expect(await content()).toEqual(empty);
+    await redo();
+    expect(await content()).toEqual(drawn);
+    const lines = async () => Object.values((await save()).answer.lines) as Array<{
+      from: string; to: string; lineTarget: string; ruleExcluded?: boolean; ruleColor?: string; arrowDirection?: string;
+    }>;
+    const [first] = await lines();
+    expect(first).toMatchObject({ lineTarget: 'cell', fromType: 'cell', toType: 'cell' });
+    expect(first.from).not.toEqual(first.to);
+    expect(first).not.toHaveProperty('edgeId');
+    // A drag in the opposite direction flips the arrow or removes the same stroke.
+    await page.mouse.move(...await center(end));
+    await page.mouse.down();
+    await page.mouse.move(...await center(start), { steps: 5 });
+    await page.mouse.up();
+    if (key === 'perplexing-path') {
+      expect(first.arrowDirection).toBe('forward');
+      expect(await lines()).toMatchObject([{ from: first.from, to: first.to, arrowDirection: 'backward' }]);
+    } else {
+      expect(await content()).toEqual(empty);
+    }
+    await undo();
+    await tool(0);
+    await start.focus();
+    await page.keyboard.press('Enter');
+    await end.focus();
+    await page.keyboard.press('Space');
+    expect(await lines()).toMatchObject([{ from: first.from, to: first.to, ruleExcluded: true }]);
+    if (row === 2 && col === 2) {
+      await tool(key === 'mountain-climber' ? 2 : 1);
+      await pick(cell(1, 2));
+      await pick(cell(2, 1));
+      const both = await lines();
+      expect(both).toHaveLength(2);
+      expect(new Set(both.flatMap(l => [l.from, l.to])).size).toBe(4);
+      if (key === 'mountain-climber') {
+        expect(first.ruleColor).toBe('red');
+        expect(both.some(l => l.ruleColor === 'green')).toBe(true);
+        expect(await content()).toContain('trail loop-green');
+      }
+    } else {
+      await pick(start);
+      await expect(site(1)).not.toHaveAttribute('data-move-end', 'true');
+      await pick(site(1));
+      await expect(page.locator('.kit-palette [role=alert]')).toBeVisible();
+      expect(await lines()).toHaveLength(1);
+    }
+  });
+}

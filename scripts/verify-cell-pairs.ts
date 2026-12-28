@@ -41,6 +41,144 @@ export function verifyCellPairs(runtime: RuleRuntime) {
     return table.items[at];
   }
 
+  it('keeps crossing cell moves distinct from each other and from edges or pins with the same IDs', () => {
+    function cross(file: string, first: string, last: string) {
+      const { session, store, view, check } = open('mountain-climber', file);
+      const v = view(), links = v.mapping.answer('line');
+      const { cells, vertexClues, outside } = v.mapping.problem;
+      const a = links.items.find(t => t.id === first && t.peer === last)!;
+      const b = links.items.find(t => t.id === 'cell-0-0' && t.peer === 'A')!;
+      assert(a && b);
+      const empty = check();
+      for (const wrong of [cells.items[cells.index.cell.get(first)!], vertexClues.items[vertexClues.index.vertex.get(first)!],
+        outside.items[outside.index.edge.get(first)!], { ...a }, view().mapping.answer('line').items[0]]) {
+        assert(!writeAnswers(store, v, new Map([[wrong, 1]])));
+        assert.deepEqual(check(), empty);
+      }
+      assert(!writeAnswers(store, v, new Map([[a, 1], [b, 3]])));
+      assert(writeAnswers(store, v, new Map([[a, 2], [b, 0]])));
+      assert(!writeAnswers(store, v, new Map([[a, 0]])));
+      const lines = Object.values(store.getState().puzzle.answer.lines);
+      assert.equal(lines.length, 2);
+      assert(lines.every(l => l.lineTarget === 'cell' && l.edgeId === undefined));
+      const upper = lines.find(l => l.from === first && l.to === last)!;
+      assert.equal(upper.ruleColor, 'green');
+      const other = lines.find(l => l.from === 'cell-0-0' && l.to === 'A')!;
+      assert.equal(other.ruleExcluded, true);
+      const saved = JSON.parse(writeBoardFile(session, 'play', runtime));
+      const { session: copy } = readBoardFile(saved, runtime, false);
+      assert.deepEqual(programRequest(copy.program, copy.store.getState(), 'check'), check());
+      for (const changes of [{ fromType: 'vertex' }, { toType: 'vertex' }, { edgeId: first }, { to: first },
+        { lineTarget: 'edge' }, { from: 'cell-1-1' }, { ruleColor: 'blue' }, { directed: 'midpoint' },
+        { ruleExcluded: true }, { from: 'A', to: 'cell-0-0' }, { isFree: true }]) {
+        const bad = structuredClone(saved);
+        Object.assign(bad.board.state.answer.lines[upper.id], changes);
+        assert.throws(() => readBoardFile(bad, runtime, false));
+      }
+      const { state } = check();
+      assert('line' in state);
+      store.getState().undo();
+      assert.deepEqual(check(), empty);
+      return state.line;
+    }
+    const source = JSON.stringify(opaque);
+    const renamed = source.replaceAll('"a|b"', '"眠 / | κ"');
+    const state = cross(source, 'a|b', 'a');
+    assert.deepEqual(state, [null, null, 2, 0, null, null]);
+    assert.deepEqual(cross(renamed, '眠 / | κ', 'a'), state);
+    // The old top-left ID now belongs to the bottom-right cell.
+    assert.deepEqual(cross(renamed.replaceAll('"a"', '"a|b"'), '眠 / | κ', 'a|b'), state);
+  });
+
+  it('uses endpoint order on directed moves and rejects duplicate or absent arrow metadata', () => {
+    const { view, store, check } = open('perplexing-path');
+    const v = view(), { items } = v.mapping.answer('line');
+    assert(writeAnswers(store, v, new Map([[items[2], 2], [items[3], 1]])));
+    const { state } = check();
+    assert('line' in state);
+    assert.deepEqual(state.line, [null, null, 2, 1, null, null]);
+    const answer = structuredClone(store.getState().puzzle.answer);
+    const [line] = Object.values(answer.lines);
+    [line.from, line.to] = [line.to, line.from];
+    assert.deepEqual(readAnswer(v.layout, answer, 'check').state.line, [null, null, 1, 1, null, null]);
+    line.arrowDirection = 'forward';
+    assert.deepEqual(readAnswer(v.layout, answer, 'check').state, state);
+    line.arrowDirection = undefined;
+    assert.throws(() => readAnswer(v.layout, answer, 'check'));
+  });
+
+  it('discards pending moves after a mode switch, missing endpoint or ambiguous cell', () => {
+    const { view, store } = open('ice-dance-pair');
+    const v = view(), link = v.mapping.answer('line').items[2];
+    const draw = () => writeAnswers(store, v, new Map([[link, 1]]));
+    store.setState({ useTopology: false });
+    assert(!draw());
+    store.setState({ useTopology: true });
+    const { cells } = store.getState().topology!;
+    const cell = cells.get(link.peer!)!;
+    cells.set('duplicate', { ...cell, id: 'duplicate' });
+    assert.throws(view);
+    assert(!draw());
+    cells.delete('duplicate');
+    cells.delete(link.peer!);
+    assert.throws(view);
+    assert(!draw());
+  });
+
+  it('rebuilds the move correspondence when a cell ID changes position and order', () => {
+    function mark(file: string, id: string) {
+      const { view, store, check } = open('ice-dance-pair', file);
+      const v = view();
+      const link = v.mapping.answer('line').items.find(t => t.id === id && t.peer === 'A' || t.peer === id && t.id === 'A');
+      assert(link && writeAnswers(store, v, new Map([[link, 1]])));
+      const { state } = check();
+      assert('line' in state);
+      return state.line;
+    }
+    const original = JSON.stringify(opaque);
+    const renamed = original.replaceAll('"a|b"', '"other / κ"');
+    const moved = renamed.replaceAll('"a"', '"a|b"');
+    assert.deepEqual(mark(original, 'a|b'), [null, 1, null, null, null, null]);
+    assert.deepEqual(mark(renamed, 'other / κ'), mark(original, 'a|b'));
+    assert.deepEqual(mark(moved, 'a|b'), [null, null, null, null, null, 1]);
+  });
+
+  it('clears just the moves affected by a rock and restores them in the same undo operation', () => {
+    const { view, store, check } = open('mountain-climber');
+    const v = view(), links = v.mapping.answer('line');
+    assert(writeAnswers(store, v, new Map([[links.items[2], 2], [links.items[3], 1]])));
+    const full = check();
+    store.getState().setActiveLayer('problem');
+    const edit = view();
+    assert(writeClue(store, edit, 'cells', edit.mapping.problem.cells.items[0], 'boulder'));
+    const changed = view().answer.layers[0];
+    assert.equal(changed.fixed[2], 0);
+    assert.equal(changed.values[2], null);
+    assert.equal(changed.values[3], 1);
+    store.getState().setActiveLayer('answer');
+    const next = view();
+    assert(!writeAnswers(store, next, new Map([[next.mapping.answer('line').items[2], 0]])));
+    store.getState().undo();
+    assert.deepEqual(check(), full);
+  });
+
+  it('requires the right move geometry, drawing options and palette for the installed rule', () => {
+    for (const genre of ['perplexing-path', 'mountain-climber', 'ice-dance-pair']) {
+      const { api, spec, board } = open(genre).view();
+      const options = api.genreOptions(genre, board);
+      const { genre: id, ...raw } = board;
+      assert.equal(id, genre);
+      assert.throws(() => acceptedBoard({ ...api, profile: () => ({ topology: 'knight' }) }, spec, raw));
+      for (const line of [Array(4).fill(null), Array(7).fill(null), [3, null, null, null, null, null]])
+        assert.throws(() => initialLayers({ ...api, initial: () => ({ line }) }, spec, board));
+      const choices = initialLayers(api, spec, board)[0].choices;
+      if (choices) for (const wrong of [choices.slice(1), [...choices].reverse(), choices.map(() => choices[0])])
+        assert.throws(() => initialLayers({ ...api, genreOptions: () => ({ ...options, tools: { line: wrong } }) }, spec, board));
+      if (spec.lineMode) assert.throws(() => initialLayers({ ...api, genreOptions: () =>
+        ({ ...options, lineClass: undefined, answerMarks: undefined }) }, spec, board));
+    }
+  });
+
   it('keeps a pin, room corner and cell with the same key independent after moving or renaming a vertex', () => {
     const original = JSON.stringify(opaque);
     const renamed = original.replaceAll('"a|b"', '"pin / 角"');

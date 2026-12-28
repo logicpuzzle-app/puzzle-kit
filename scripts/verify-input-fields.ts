@@ -23,7 +23,17 @@ export function verifyFields(store: ProgramSession['store'], view: () => InputVi
     assert.deepEqual(request(), edited);
     state.undo();
   };
-  if (view().spec.genre === 'japanese-sums') {
+  if (view().spec.genre === 'starry-knights') {
+    for (const pieceCount of [0, 145, 2.5, '2']) {
+      assert(!change({ pieceCount }));
+      assert.deepEqual(request(), initial);
+    }
+    for (const pieceCount of [2, 144]) {
+      assert(change({ pieceCount }));
+      assert.equal(view().board.pieceCount, pieceCount);
+      restore();
+    }
+  } else if (view().spec.genre === 'japanese-sums') {
     for (const numbers of [[], [0], [1, 1], [1, 3], ['1'], Array.from({ length: 10 }, (_, i) => i + 1)]) {
       assert(!change({ numbers }));
       assert.deepEqual(request(), initial);
