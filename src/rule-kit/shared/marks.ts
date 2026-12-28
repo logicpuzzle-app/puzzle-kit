@@ -26,7 +26,8 @@ export const branches = [
   { name: 'yellow', ink: '#b67c05' }, { name: 'magenta', ink: '#bd347a' }, { name: 'cyan', ink: '#008ba9' },
 ] as const;
 export function lineSlot(targets: TargetTable, line: LineElement, mode?: InputProfile['lineMode']) {
-  const slot = line.edgeId === undefined ? undefined : targets.index.edge.get(line.edgeId);
+  const slot = line.edgeId === undefined ? undefined :
+    targetSlot(targets, { kind: 'edge', id: line.edgeId, panel: line.rulePanel });
   const p = slot === undefined ? undefined : targets.items[slot]?.placement;
   requireInput(line.ruleExcluded === undefined && line.ruleSide === undefined);
   requireInput(mode === 'branches' ? branches.some(b => b.name === line.ruleColor) :
@@ -41,7 +42,7 @@ export function lineSlot(targets: TargetTable, line: LineElement, mode?: InputPr
 
 export function stroke(target: Target, layer: 'problem' | 'answer'): LineElement {
   requireInput(target.placement);
-  return { id: generateId('l'), ...target.placement, style: 'solid', thickness: 'normal',
+  return { id: generateId('l'), ...target.placement, ...(target.panel && { rulePanel: target.panel }), style: 'solid', thickness: 'normal',
     layer, color: layer === 'problem' ? '#222222' : '#1155aa' };
 }
 
@@ -186,7 +187,7 @@ export function readProblem(mapping: InputTargets, spec: InputProfile, api: Inpu
   }
   const refs = Object.fromEntries(locations.map(k => [k, new Map()])) as Record<Location, Map<number, SymbolElement | LineElement>>;
   for (const [key, symbol] of Object.entries(problem.symbols)) {
-    requireInput(symbol.ruleChord === undefined && symbol.id === key && symbol.layer === 'problem' && symbol.symbolType === 'rule-clue' && symbol.ruleClue);
+    requireInput(symbol.rulePanel === undefined && symbol.ruleChord === undefined && symbol.id === key && symbol.layer === 'problem' && symbol.symbolType === 'rule-clue' && symbol.ruleClue);
     const { field, value } = symbol.ruleClue;
     requireInput(typeof field === 'string' && Object.hasOwn(refs, field) && (field as string) !== 'borders' &&
       Object.keys(symbol.ruleClue).length === 2 && (typeof value === 'string' || typeof value === 'number'));
@@ -197,7 +198,7 @@ export function readProblem(mapping: InputTargets, spec: InputProfile, api: Inpu
     refs[field].set(slot, symbol);
   }
   for (const [key, line] of Object.entries(problem.lines)) {
-    requireInput(line.id === key && line.layer === 'problem');
+    requireInput(line.rulePanel === undefined && line.id === key && line.layer === 'problem');
     const { field, slot } = mapping.problem.borders.pairs ? readSide(mapping, line) :
       { field: 'borders' as const, slot: lineSlot(mapping.problem.borders, line) };
     if (field === 'borders') {

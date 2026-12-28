@@ -246,6 +246,7 @@
   {"genre":"subway","operator":"curved_tracks::Track::Subway","layer":"vertexLine","topology":"octovertex","tools":["vertex-station","vertex-turn-station","station","edge-station","outside-station","park","park-nw","park-ne","park-se","park-sw"]},
   {"genre":"subwhirl","operator":"curved_tracks::Track::Subwhirl","layer":"vertexLine","topology":"octovertex","tools":["vertex-area-total","vertex-question","vertex-blocker","blocker","edge-blocker","outside-blocker"]},
   {"genre":"t-junction","operator":"bar_puzzles::Kind::Tjunction","layer":"value","tools":["depth-count","wall"]},
+  {"genre":"tachiawase-block","operator":"split_grid::TachiawaseBlock","layer":"border","topology":"paired-square","tools":["area-total","question"]},
   {"genre":"taj-mahal","operator":"taj_mahal::TajMahal","layer":"vertexLine","topology":"vertex","tools":["circle","neighbor-count","vertex-circle","vertex-neighbor-count"],"fields":["shape"],"vertexSegments":true},
   {"genre":"takoyaki","operator":"constellation_paths::Paths::Takoyaki","layers":["shade","line"],"tools":["wall-number","wall"],"shadeChoices":2},
   {"genre":"tally-loop","operator":"tally_loop::TallyLoop","layer":"line","tools":["signed-number","unused"]},

@@ -5,7 +5,8 @@ import { acceptedBoard, sampleData, type InputModule, type InputProfile } from '
 import { pointDomain } from './pointDomain';
 import { vertexSegments } from './vertexSegments';
 import { hexInput, hexLayout } from './hexLayout';
-import { bindHex, bindPoints, bindSegments, inputTargets, type InputTargets } from './targets';
+import { panelLayout } from './panels.js';
+import { bindHex, bindPanels, bindPoints, bindSegments, inputTargets, type InputTargets } from './targets';
 import type { CellSample } from '../boardPlan';
 import type { PuzzleStore } from '../../store/slices/types';
 
@@ -15,6 +16,7 @@ export function inputContext(state: Pick<PuzzleStore, 'puzzle' | 'grid' | 'useTo
 }
 
 function resolveAnswers(mapping: InputTargets, spec: InputProfile, api: InputModule, board: ReturnType<typeof acceptedBoard>) {
+  if (spec.topology === 'paired-square') return bindPanels(mapping, panelLayout(board, api, api.genreOptions(spec.genre, board)));
   if (hexInput(spec.topology)) return bindHex(mapping, hexLayout(board, api, api.genreOptions(spec.genre, board)));
   if (spec.vertexSegments) return bindSegments(mapping, vertexSegments(board, api, api.genreOptions(spec.genre, board)));
   return spec.topology === 'pairs' ? bindPoints(mapping, pointDomain(board, api.genreOptions(spec.genre, board))) : mapping;

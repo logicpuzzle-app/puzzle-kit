@@ -64,6 +64,7 @@ function sameProjection(state: PuzzleStore, view: InputView) {
   const current = inputProjection(inputContext(state), view.spec, view.api);
   if (structuralKey(current.board) !== structuralKey(view.board) ||
       structuralKey(current.mapping.rows) !== structuralKey(view.mapping.rows) ||
+      view.mapping.panels && structuralKey(current.mapping.answer('border').items) !== structuralKey(view.mapping.answer('border').items) ||
       view.spec.vertexSegments && structuralKey(current.mapping.points) !== structuralKey(view.mapping.points)) return;
   return current.mapping;
 }
@@ -79,7 +80,7 @@ function commit(store: Store, view: InputView, changes: PuzzleAction[], problem:
   if (!next.puzzle) return false;
   if (problem) {
     try {
-      if ((view.mapping.hex || view.mapping.faces || view.spec.topology === 'cell-arcs') && !sameProjection(current, view)) return false;
+      if ((view.mapping.hex || view.mapping.faces || view.mapping.panels || view.spec.topology === 'cell-arcs') && !sameProjection(current, view)) return false;
       const { layout } = inputProjection(inputContext({ ...current, puzzle: next.puzzle }), view.spec, view.api);
       for (const previous of view.answer.layers) {
         const currentLayer = layout.layers.find(item => item.layer === previous.layer);
@@ -213,16 +214,20 @@ export function writeClue(store: Store, view: InputView, field: Location, target
   return writeClues(store, view, field, new Map([[target, value]]));
 }
 
-export function writeClues(store: Store, view: InputView, field: Location, marks: ReadonlyMap<Target, Mark>) {
+export function writeClues(store: Store, view: InputView, toolField: Location, marks: ReadonlyMap<Target, Mark>) {
   const { mapping, source, board, refs } = view;
   const inputs = source.puzzle.problem.ruleParameters?.inputs;
-  const targets = mapping.problem[field];
+  const arrays = new Set(inputs?.arrays);
   if (!inputs || !editable(store, view, 'problem')) return false;
   // Validate placement on the complete candidate in inputProjection.
   // Testing a moved endpoint against the old board would see two starts.
   const changes: PuzzleAction[] = [];
   let corner = false;
   for (const [target, value] of marks) {
+    // A single drag may add clues to both panels. Only the right panel
+    // needs an optional array, even if it is the first mark of the drag.
+    const field = toolField === 'cells' && target.panel === 'right' ? 'secondCells' : toolField;
+    const targets = mapping.problem[field];
     const slot = targetSlot(targets, target);
     if (slot === undefined || targets.items[slot] !== target) return false;
     const previous = refs[field].get(slot);
@@ -233,13 +238,14 @@ export function writeClues(store: Store, view: InputView, field: Location, marks
       if (field === 'borders' && value !== 1) return false;
       if (target.side && field === 'edgeClues' && !(view.spec.genre === 'honey-dozen' && value === 'dozen' ||
           view.spec.genre === 'turtle-shell-loop' && sideCount(value))) return false;
+      if (field !== 'cells') arrays.add(field);
       changes.push(add(problemMark(target, field, value)));
       corner ||= field === 'outside' && target.kind === 'vertex';
     }
   }
-  if (changes.length && field !== 'cells' && (!inputs.arrays.includes(field) || (corner && !inputs.corners))) {
+  if (changes.length && (arrays.size !== inputs.arrays.length || (corner && !inputs.corners))) {
     changes.unshift(parameters(view, {
-      ...inputs, arrays: [...new Set([...inputs.arrays, field])], ...(corner && { corners: true }),
+      ...inputs, arrays: [...arrays], ...(corner && { corners: true }),
     }));
   }
   return commit(store, view, changes, true);
@@ -255,7 +261,7 @@ export function writeAnswers(store: Store, view: InputView, marks: ReadonlyMap<T
   try {
     const state = store.getState();
     if (view.spec.topology === 'pairs' || view.spec.topology === 'cell-arcs' ||
-        view.spec.vertexSegments || view.mapping.hex || view.mapping.faces) {
+        view.spec.vertexSegments || view.mapping.hex || view.mapping.faces || view.mapping.panels) {
       const resolved = sameProjection(state, view);
       if (!resolved) return false;
       live = resolved;

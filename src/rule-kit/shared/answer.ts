@@ -13,6 +13,7 @@ import { pointBoard } from './pointDomain';
 import { isMovePattern } from './moves';
 import { moveEntry, readMove } from './moveEntries';
 import { branches, lineSlot, requireInput, stroke } from './marks';
+import { panelBoard } from './panels.js';
 import { arcBoard } from './arcs.js';
 import { triangleBoard, isTriangle } from './triangles.js';
 import { targetSlot, type InputTargets, type Target } from './targets';
@@ -47,6 +48,10 @@ export function checkedLayers(spec: InputProfile, api: InputModule, board: Board
   function project(phase: Phase, raw: Answers): Answers | null {
     const data = Object.fromEntries(layers.map(({ layer, fixed, max, allowed }) =>
       [layer, { fixed, max, allowed, phase, values: raw[layer] }]));
+    if (spec.topology === 'paired-square') {
+      const border = algorithm<Value[]>({ inputPanelLayer: { board: panelBoard(board), layer: data.border } });
+      return border && { border };
+    }
     if (spec.topology === 'cell-arcs') {
       const cellArc = algorithm<Value[]>({ inputArcLayer: { board: arcBoard(board), layer: data.cellArc } });
       return cellArc && { cellArc };
@@ -118,7 +123,7 @@ export function answerEntry({ layer, categorical, lineMode, sharedEdges }: Check
   }
   return { id: generateId('y'), cellId, layer: 'answer', pointType: 'edge',
     symbolType: value ? 'rule-exit' : 'cross', size: 'medium', rotation: 0, color,
-    ...(sharedEdges && { objectKey: layer }) };
+    ...(target.panel && { rulePanel: target.panel }), ...(sharedEdges && { objectKey: layer }) };
 }
 
 function readLayer(layout: CheckedLayer, answer: PuzzleElements) {
@@ -191,7 +196,8 @@ function readLayer(layout: CheckedLayer, answer: PuzzleElements) {
         requireInput(mark.objectKey === 'line' || mark.objectKey === 'border');
         if (mark.objectKey !== layer) continue;
       }
-      const slot = index.edge.get(mark.cellId);
+      const slot = targetSlot(layout.targets, { kind: 'edge', id: mark.cellId, panel: mark.rulePanel });
+      if (layout.targets.byPanel) requireInput(mark.objectKey === undefined);
       requireInput(slot !== undefined && mark.pointType === 'edge' && mark.rotation === 0 && !mark.ruleClue &&
         (mark.symbolType === 'cross' || (items[slot].end !== undefined && mark.symbolType === 'rule-exit')));
       put(slot, key, mark, mark.symbolType === 'cross' ? 0 : 1);
@@ -202,6 +208,10 @@ function readLayer(layout: CheckedLayer, answer: PuzzleElements) {
 
 export function readAnswer(layout: Layout, answer: PuzzleElements, mode: 'check' | 'judge') {
   onlyMarks(answer, layout.layers.flatMap(layer => layer.fields));
+  if (!layout.layers.some(layer => layer.targets.byPanel)) {
+    requireInput(Object.values(answer.lines).every(mark => mark.rulePanel === undefined) &&
+      Object.values(answer.symbols).every(mark => mark.rulePanel === undefined));
+  }
   const layers = layout.layers.map(layer => readLayer(layer, answer));
   const values = Object.fromEntries(layers.map(mark => [mark.layer, mark.values]));
   const state = layout.project(mode, values);
