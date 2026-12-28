@@ -61,11 +61,19 @@ text[paint-order="stroke"][font-size="13"]:not([class]) { font-size:13px; text-a
 circle[r="12"][fill^="var(--pearl-"] + :is(text.wall-num,text.pearl-number) { font-size:13px }
 .kit-explicit-dot { fill:var(--blue); stroke:white; stroke-width:1.2 }
 .kit-explicit-dot.trial { fill:currentColor }
+.kit-blank-value:not(.trial) { color:var(--blue) }
 `;
 
 // Keep longer labels inside one pitch and leave space for a second clue in
 // the corner. Use the same type size throughout a board for each mark.
 function clueInk(board?: BoardWithGenre) {
+  if (board?.genre === 'falling-letters' || board?.genre === 'japanese-sums' || board?.genre === 'doppelblock') {
+    // A contradictory attempt (a digit on a shaded cell) must remain legible.
+    const max = board.genre === 'falling-letters' ? board.cells.length : board.w;
+    const size = max > 999 ? 14 : max > 99 ? 18 : 24;
+    return `.user-num,.wall-num,.given-num { font-size:${size}px }
+      .user-num,.trial-fill > text { paint-order:stroke fill; stroke:white; stroke-width:2.5 }`;
+  }
   if (board?.genre === 'lix-loop') {
     const fill = board.grayClues ? '' : ':root { --board-unused:#eff6ff }';
     return fill + '.arrow-clue { font-size:15px }';
@@ -83,14 +91,43 @@ export function diagram(content: string, box = '0 0 48 48', paired = false, boar
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
 }
 
+function trialClass(level = 0) {
+  return level ? (level === 1 ? ' trial' : ' trial trial2') : '';
+}
+
+/** The pack draws both kinds of zero at the center. Keep numbers readable
+ * and show independent explicit negatives in the two lower corners. */
+export function shadedNumbers(api: InputModule, board: BoardWithGenre, state: Answers, marks?: Answers,
+  trial?: { levels: Record<string, number[]> }) {
+  const positive = (layer: string) => state[layer]?.map(n => n === 0 ? null : n) ?? [];
+  const drawing = { shade: positive('shade'), value: positive('value') };
+  let art = api.boardContent(board, drawing, undefined, undefined, trial);
+  if (!marks) return art;
+  marks.shade.forEach((n, i) => {
+    const blank = marks.value[i] === 0;
+    if (n !== 0 && !blank) return;
+    const [x, y] = api.center(board, i);
+    if (n === 0) {
+      const color = trialClass(trial?.levels.shade[i]);
+      art += `<circle class="kit-explicit-dot${color}" cx="${x - 14}" cy="${y + 14}" r="3.5"/>`;
+    }
+    if (blank) {
+      const color = trialClass(trial?.levels.value[i]);
+      const cross = `M${x + 11} ${y + 11}l7 7m0 -7l-7 7`;
+      art += `<g class="kit-blank-value${color}" stroke-linecap="round" fill="none">` +
+        `<path d="${cross}" stroke="white" stroke-width="5"/><path d="${cross}" stroke="currentColor" stroke-width="2.4"/></g>`;
+    }
+  });
+  return art;
+}
+
 /** Only explicit player zeros need a dot. Never overlay givens, blanks, or
  * the center of a clue. Use the installed drawing's own projected centers. */
 export function clueDots(api: InputModule, board: BoardWithGenre, marks: Answers, levels?: number[]) {
   return marks.shade.flatMap((value, i) => {
     if (value !== 0 || board.cells[i] === null) return [];
     const [x, y] = api.center(board, i);
-    const level = levels?.[i] ?? 0;
-    const trial = level ? (level === 1 ? ' trial' : ' trial trial2') : '';
+    const trial = trialClass(levels?.[i]);
     return [`<circle class="kit-explicit-dot${trial}" cx="${x - 13}" cy="${y + 13}" r="3.5"/>`];
   }).join('');
 }

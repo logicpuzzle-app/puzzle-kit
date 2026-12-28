@@ -161,6 +161,17 @@ function SingleField({ inputs, view, field }: Props) {
       inputs.reject(false);
     } else inputs.reject(!setInputFields(session.store, view, values));
   }
+  if (field === 'numbers' && view.spec.genre === 'japanese-sums') {
+    const max = view.answer.layers.find(l => l.layer === 'value')!.max;
+    if (!problem || preview) return <span data-input-field={field}>{title} 1–{max}</span>;
+    return <label data-input-field={field}>{title}
+      <select className="input-office" value={value === undefined ? '' : max}
+        onChange={e => apply(e.target.value ? Array.from({ length: Number(e.target.value) }, (_, i) => i + 1) : undefined)}>
+        <option value="">{auto} (1–4)</option>
+        {Array.from({ length: 9 }, (_, i) => <option key={i} value={i + 1}>1–{i + 1}</option>)}
+      </select>
+    </label>;
+  }
   if (field === 'shape' && view.spec.genre === 'la-paz') {
     const label = en ? 'Clue cells may be shaded. Ignore numbers in shaded cells.' :
       'ヒントのマスも黒く塗れる（黒く塗った数字は無視）';
