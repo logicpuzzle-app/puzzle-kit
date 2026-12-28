@@ -4,8 +4,8 @@ import { expect, requireRulePack, test } from './fixtures';
 
 requireRulePack('engine');
 
-async function open(page: Page, key: string) {
-  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'ja'));
+async function open(page: Page, key: string, language: 'ja' | 'en' = 'ja') {
+  await page.addInitScript(lang => localStorage.setItem('puzzlekit-language', lang), language);
   let installed = false;
   page.on('response', response => {
     if (new URL(response.url()).pathname === '/rule-engine/kit/inputs.js' && response.ok()) installed = true;
@@ -22,7 +22,7 @@ async function open(page: Page, key: string) {
   const site = (slot: number) => svg.locator('[data-input-slot="' + slot + '"]');
   const save = async () => {
     const [file] = await Promise.all([
-      page.waitForEvent('download'), bar.getByRole('button', { name: 'ルール付き保存' }).click(),
+      page.waitForEvent('download'), bar.getByRole('button', { name: language === 'ja' ? 'ルール付き保存' : 'Save with rules' }).click(),
     ]);
     const buffer = await readFile(await file.path());
     const { format, board } = JSON.parse(buffer.toString());
@@ -34,7 +34,7 @@ async function open(page: Page, key: string) {
     return { marks, settings: problem.ruleParameters.inputs, arrows, answer, buffer };
   };
   const history = (name: string) => page.locator('button[title="' + name + '"]:visible').first().click();
-  return { svg, site, tool, save, bar, undo: () => history('元に戻す'), redo: () => history('やり直す') };
+  return { svg, site, tool, save, bar, undo: () => history(language === 'ja' ? '元に戻す' : 'Undo'), redo: () => history(language === 'ja' ? 'やり直す' : 'Redo') };
 }
 
 async function center(target: Locator): Promise<[number, number]> {
@@ -409,6 +409,13 @@ async function paired(page: Page, key: string) {
   const content = async () => decodeURIComponent((await svg.locator('image').getAttribute('href'))!);
   return { ...workspace, select, play, group, content };
 }
+
+test('the English editor names the black cell and keeps its installed clue value', async ({ page }) => {
+  const { site, save } = await open(page, 'implicit-directors', 'en');
+  await page.locator('.kit-palette').getByRole('button', { name: 'Black cell', exact: true }).click();
+  await site(0).click();
+  expect((await save()).marks).toEqual([{ field: 'cells', value: 'sea' }]);
+});
 
 test('shade and colored lines survive trial, erase, undo and reopening together', async ({ page }) => {
   const { play, select, site, save, content, group } = await paired(page, 'rb-loop');
