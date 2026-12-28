@@ -1400,6 +1400,72 @@ for (const [name, key, row, col] of cellMoves) {
   });
 }
 
+test('Ququ keeps all four triangles addressable with a drag, keyboard or tap', async ({ page, isMobile }) => {
+  const { tool, site, svg, play, save, content } = await paired(page, 'rule-0400');
+  const pick = (target: Locator) => isMobile ? target.tap() : target.click();
+  const history = (name: string) => page.getByRole('button', { name, exact: true }).first().click();
+  const problem = (file: { buffer: Buffer }) => JSON.parse(file.buffer.toString()).board.state.problem;
+  await tool('number');
+  await expect(svg).toHaveAttribute('data-input-board', 'triangleClues');
+  await expect(svg.locator('[data-input-slot]')).toHaveCount(256);
+  const area = page.locator('[data-tools=problem] input[type=number]').first();
+  await expect(area).toHaveAttribute('max', '256');
+  await area.fill('2');
+  await pick(site(0));
+  await tool('question');
+  await pick(site(2));
+  const puzzle = await save();
+  const hints = Object.values(problem(puzzle).symbols) as { cellId: string }[];
+  expect(hints).toMatchObject([
+    { ruleTriangle: 'top', ruleClue: { field: 'triangleClues', value: 2 } },
+    { ruleTriangle: 'bottom', ruleClue: { field: 'triangleClues', value: 'question' } },
+  ]);
+  expect(hints[0].cellId).toBe(hints[1].cellId);
+  await play();
+  await expect(svg).toHaveAttribute('data-input-board', 'triangleShade');
+  await expect(site(0)).toHaveAccessibleName(/1行1列の上の三角形 2 固定/);
+  await expect(site(2)).toHaveAttribute('aria-disabled', 'true');
+  const original = await content();
+  await site(0).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(site(1)).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(site(7)).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(site(1)).toBeFocused();
+  await page.keyboard.press('Enter');
+  const black = await content();
+  expect(black).not.toEqual(original);
+  await page.locator('[data-answer-tool="0"]').click();
+  await pick(site(3));
+  const both = await save();
+  expect(Object.values(both.answer.symbols)).toMatchObject([
+    { cellId: hints[0].cellId, ruleTriangle: 'right', symbolType: 'rule-shade' },
+    { cellId: hints[0].cellId, ruleTriangle: 'left', symbolType: 'dot' },
+  ]);
+  await history('元に戻す');
+  expect(await content()).toEqual(black);
+  await history('やり直す');
+  await page.locator('[data-answer-tool="1"]').click();
+  await page.mouse.move(...await center(site(4)));
+  await page.mouse.down();
+  await page.mouse.move(...await center(site(5)), { steps: 4 });
+  await page.mouse.up();
+  const drawn = await save();
+  expect(Object.keys(drawn.answer.symbols)).toHaveLength(4);
+  await history('元に戻す');
+  expect((await save()).answer).toEqual(both.answer);
+  await page.reload();
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+    name: 'triangles.json', mimeType: 'application/json', buffer: drawn.buffer,
+  });
+  await expect(svg).toBeVisible();
+  const restored = await save();
+  expect(restored.answer).toEqual(drawn.answer);
+  expect(problem(restored)).toEqual(problem(puzzle));
+});
+
 test('Turtle Shell Loop keeps crossed, fixed and drawn diagonals separate on a shared corner', async ({ page, isMobile }) => {
   const { site, svg, tool, save, play } = await paired(page, 'turtle-shell-loop');
   const pick = (target: Locator) => isMobile ? target.tap() : target.click();

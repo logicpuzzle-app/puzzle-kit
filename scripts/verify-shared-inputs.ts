@@ -92,6 +92,11 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
           [shade ? 'shade' : value ? 'value' : genre === 'turtle-shell-loop' ? 'vertexLine' : 'line']);
         assert.equal(current.board.shared.topology, brick ? 'hex-staggered' : 'hexo');
         assert.equal(current.board.answer, shade ? 'shade' : value ? 'number' : 'path');
+      } else if (genre === 'ququ') {
+        assert.deepEqual(old, ['layout', 'layers']);
+        assert.deepEqual(layers, ['triangleShade']);
+        assert.equal(current.board.shared.topology, 'triangle-four');
+        assert.equal(current.board.answer, 'shade');
       } else if (segmentsAtVertices.has(genre)) {
         // Check the Engine menu by itself, before any optional catalog has supplied additional tools.
         assert.deepEqual(old, genre === 'unrectangles' ? ['layout'] : ['layout', 'inputs'], row.key);
@@ -176,8 +181,9 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
   for (const genre of pointLines) assert(changed.has(genre), genre);
   for (const genre of segmentsAtVertices) assert(changed.has(genre), genre);
   for (const genre of hexPrograms) assert(changed.has(genre), genre);
+  assert(changed.has('ququ'));
   const segments = connections.size + slopingEdges.size + pointLines.size + segmentsAtVertices.size;
-  assert.equal(changed.size - hexPrograms.size - segments - mappings - paths - walls - pairedCells - mixed.size - diagonals.size - vertices.size, 158);
+  assert.equal(changed.size - 1 - hexPrograms.size - segments - mappings - paths - walls - pairedCells - mixed.size - diagonals.size - vertices.size, 158);
   console.log('Engine workspaces', { total: before.length, original, installed, improved, mappings, paths, walls, pairedCells, mixed: mixed.size });
 });
 
@@ -267,7 +273,7 @@ for (const program of programs) it(program.doc.id!, () => {
     const v = view();
     const start = request();
     assert(clueTools(v).includes(tool), 'No input tool: ' + tool);
-    const field = locationOf(tool);
+    const field = locationOf(tool, v.spec);
     const choice = chooseClue(v, tool);
     const label = api.clueLabel({ id: shared.genre }, tool, v.board);
     const icon = api.markIcon(tool, shared.genre, v.board);
