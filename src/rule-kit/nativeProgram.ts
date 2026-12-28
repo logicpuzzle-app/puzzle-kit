@@ -89,8 +89,8 @@ export function nativeShape(constraints: readonly Constraint[]) {
   if (needsRing && !plan?.ring) return null;
   if (relation?.shared) {
     const { shared } = relation;
-    if (!nativeLayer(shared.layer)) return null;
-    return { tools: new Set(shared.tools), outputs: new Set([shared.layer]), numberedRooms: false, lamps: false };
+    if (!shared.layers.every(nativeLayer)) return null;
+    return { tools: new Set(shared.tools), outputs: new Set(shared.layers), numberedRooms: false, lamps: false };
   }
   for (const c of constraints) {
     if (c.type === 'tool') {

@@ -8,7 +8,13 @@ export interface InputProfile {
   genre: string;
   operator: string;
   tools: string[];
-  layer: string;
+  /** Kept for clients reading a single-output program. Use layers for all programs. */
+  layer?: AnswerLayer;
+  layers: AnswerLayer[];
+  lineMode?: 'color' | 'directed';
+  shadeChoices?: number;
+  /** The provider omits explicit negative marks on cells with clues. */
+  clueDot?: boolean;
   fields?: string[];
   minimum?: Record<string, number | undefined>;
   rim?: boolean;
@@ -60,6 +66,8 @@ export interface Vocabulary {
   emptyValue?: boolean;
   zeroIsNumber?: boolean;
   rimLines?: boolean;
+  lineClass?: unknown;
+  answerMarks?: unknown;
   tools?: Partial<Record<AnswerLayer, Palette | ((board: BoardWithGenre) => Palette)>>;
   labels?: Record<string, string>;
   combineClue?: (prior: Mark, value: Mark, board: BoardWithGenre) => Mark;
@@ -104,7 +112,18 @@ export function installedInputs(module: unknown, revision: unknown): module is I
     api?.revision === revision && functions.every(name => typeof api[name] === 'function');
 }
 
-const profiles = new Map<string, InputProfile>(signatures.map(p => [p.operator, p]));
+const profiles = new Map<string, InputProfile>(signatures.map(({ layer, layers, ...spec }) => {
+  const names = layers ?? [layer];
+  if (!names.every((name): name is AnswerLayer =>
+    name === 'shade' || name === 'line' || name === 'value' || name === 'border') ||
+      (names.length !== 1 && !(names.length === 2 && names.includes('shade') && names.includes('line'))))
+    throw Error('Unsupported shared answer layers');
+  const { lineMode } = spec;
+  if (lineMode !== undefined && lineMode !== 'color' && lineMode !== 'directed')
+    throw Error('Unsupported line choices');
+  const single = names.length === 1 ? { layer: names[0] } : {};
+  return [spec.operator, { ...spec, ...single, layers: names, lineMode }];
+}));
 
 // Only names in the installed tool vocabulary have these prefixes. Entity
 // keys are opaque and are always resolved independently by inputTargets.
@@ -135,8 +154,8 @@ export function sharedEditor(operator: string) {
 export function sharedProfile(constraints: readonly Constraint[]) {
   const relation = constraints.find(c => c.type === 'relation');
   const spec = relation && profiles.get(relation.operator);
-  if (!spec || constraints.length !== spec.tools.length + 2 ||
-      !constraints.some(c => c.type === 'output' && c.layer === spec.layer) ||
+  if (!spec || constraints.length !== spec.tools.length + spec.layers.length + 1 ||
+      !spec.layers.every(layer => constraints.some(c => c.type === 'output' && c.layer === layer)) ||
       !spec.tools.every(t => constraints.some(c => c.type === 'tool' && c.tool === t))) return;
   return spec;
 }
@@ -186,7 +205,7 @@ export function acceptedBoard(api: InputModule, spec: InputProfile, raw: unknown
   const data = boardData(spec, raw);
   if (!data) throw Error('Invalid input fields');
   const board = { ...data, genre: spec.genre };
-  const descriptor = { id: spec.genre, tools: spec.tools, layers: [spec.layer], variants: [] };
+  const descriptor = { id: spec.genre, tools: spec.tools, layers: spec.layers, variants: [] };
   const options = api.genreOptions(spec.genre, board);
   if (structuralKey(api.profile(board)) !== structuralKey(sharedEditor(spec.operator)!.profile) ||
       !!options.rimLines !== !!spec.rim || !api.validPuzzle(board, descriptor))
@@ -199,17 +218,40 @@ export function acceptedBoard(api: InputModule, spec: InputProfile, raw: unknown
   return board;
 }
 
+// A two-valued line may encode a color or the direction along its edge.
+// Require the installed drawing and codes to agree with the profile.
+function pairedPalette(spec: InputProfile, layer: AnswerLayer, options: Vocabulary, choices?: Palette) {
+  if (layer === 'line' && ((spec.lineMode === 'color') !== (typeof options.lineClass === 'function') ||
+      (spec.lineMode === 'directed') !== (typeof options.answerMarks === 'function'))) return false;
+  const count = layer === 'shade' ? spec.shadeChoices : spec.lineMode && 3;
+  if (!count) return !choices;
+  const codes = new Set(choices?.map(([code]) => code));
+  return choices?.length === count && codes.size === count &&
+    choices.every(([, label], i) => codes.has(String(i)) && typeof label === 'string' && !!label.trim());
+}
+
 /** A matching declaration is insufficient if the installed layer no longer
  * lines up with the advertised edges, exits or cells. */
-export function initialLayer(api: InputModule, spec: InputProfile, board: BoardWithGenre) {
+export function initialLayers(api: InputModule, spec: InputProfile, board: BoardWithGenre) {
   const { h, w } = board;
-  const count = spec.layer === 'line' || spec.layer === 'border'
-    ? (h - 1) * w + h * (w - 1) + (spec.rim ? 2 * (h + w) : 0) : h * w;
-  const fixed = api.initial(board, [spec.layer])[spec.layer];
-  if (!Array.isArray(fixed) || fixed.length !== count || !Array.from(fixed).every(
-    v => v === null || Number.isInteger(v) && v >= 0 && v <= 65535,
-  )) throw Error('Incompatible answer layer');
-  return fixed;
+  const options = api.genreOptions(spec.genre, board);
+  const initial = api.initial(board, spec.layers);
+  if (Object.keys(initial).length !== spec.layers.length) throw Error('Unexpected answer layers');
+  return spec.layers.map(layer => {
+    const count = layer === 'line' || layer === 'border'
+      ? (h - 1) * w + h * (w - 1) + (spec.rim ? 2 * (h + w) : 0) : h * w;
+    const fixed = initial[layer];
+    const tools = options.tools?.[layer];
+    const choices = typeof tools === 'function' ? tools(board) : tools;
+    const max = layer === 'value' ? options.valueMax?.(board) : choices ? Math.max(...choices.map(([n]) => Number(n))) : 1;
+    if (max === undefined || !Number.isSafeInteger(max) || max < 0 || max > 65535 ||
+        !Object.hasOwn(initial, layer) || !Array.isArray(fixed) || fixed.length !== count ||
+        !Array.from(fixed).every(v => v === null || Number.isInteger(v) && v >= 0 && v <= (spec.layers.length > 1 ? max : 65535)))
+      throw Error('Incompatible answer layer');
+    if (spec.layers.length > 1 && !pairedPalette(spec, layer, options, choices))
+      throw Error('Incompatible answer palette');
+    return { layer, fixed, max, choices };
+  });
 }
 
 export function sampleData(sample: CellSample): InputBoard {
@@ -217,7 +259,7 @@ export function sampleData(sample: CellSample): InputBoard {
 }
 
 export function inputPlan(shared: InputProfile, raw?: unknown): ProgramBoardPlan | undefined {
-  const { layer, operator } = shared;
+  const { layers, operator } = shared;
   const plan = {
     shared, relation: operator, bounds: rectangularBounds, region: shared.tools.includes('region'),
     outside: shared.tools.some(t => locationOf(t) === 'outside'), typedEdges: false, areaArrow: false,
@@ -229,6 +271,8 @@ export function inputPlan(shared: InputProfile, raw?: unknown): ProgramBoardPlan
     const { h, w, cells, ...inputFields } = data;
     sample = { h, w, cells, inputFields };
   }
+  if (layers.length === 2) return { ...plan, sample, answer: 'path', path: 'line', shade: true, edgeCrosses: true };
+  const [layer] = layers;
   if (layer === 'line' || layer === 'border') return { ...plan, sample, answer: 'path', path: layer, edgeCrosses: true };
   if (layer === 'shade') return { ...plan, sample, answer: 'shade' };
   if (layer === 'value') return { ...plan, sample, answer: 'number', digits: { min: 0, marks: [] } };

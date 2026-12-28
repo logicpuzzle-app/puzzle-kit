@@ -11,11 +11,13 @@ const profilesByGenre = new Map(profiles.map(spec => [spec.genre, spec]));
 
 export function inputProfile(row) {
   const spec = profilesByGenre.get(row.id);
-  if (!spec || row.source !== 'native' || !isDeepStrictEqual(row.player, { layers: [spec.layer] }) ||
+  if (!spec || row.source !== 'native') return;
+  const layers = spec.layers ?? [spec.layer];
+  if (!isDeepStrictEqual(row.player, { layers }) ||
       !isDeepStrictEqual(row.editor.tools, spec.tools)) return;
   const cs = row.solver.constraints;
-  if (cs.length !== spec.tools.length + 2 ||
-      !cs.some(c => c.type === 'output' && c.layer === spec.layer) ||
+  if (cs.length !== spec.tools.length + layers.length + 1 ||
+      !layers.every(layer => cs.some(c => c.type === 'output' && c.layer === layer)) ||
       !cs.some(c => c.type === 'relation' && c.operator === spec.operator) ||
       !spec.tools.every(tool => cs.some(c => c.type === 'tool' && c.tool === tool))) return;
   return spec;

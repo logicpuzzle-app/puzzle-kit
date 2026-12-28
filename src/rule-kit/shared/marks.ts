@@ -8,23 +8,24 @@ import {
   type ClueMark, type InputSettings, type Location,
 } from './profile';
 import { decodeFigures, encodeFigures } from './shapes';
-import type { InputTargets, Target } from './targets';
+import type { InputTargets, Target, TargetTable } from './targets';
 
 export function requireInput(valid: unknown): asserts valid {
   if (!valid) throw Error('Invalid or unresolved board mark');
 }
 
-function slotOf(targets: InputTargets['answer'], point: SymbolElement) {
+function slotOf(targets: TargetTable, point: SymbolElement) {
   const kind = point.pointType;
   requireInput(kind && Object.hasOwn(targets.index, kind));
   const slot = targets.index[kind].get(point.cellId);
   requireInput(slot !== undefined && point.rotation === 0);
   return slot;
 }
-export function lineSlot(targets: InputTargets['answer'], line: LineElement, directed = false) {
+export function lineSlot(targets: TargetTable, line: LineElement, mode?: InputProfile['lineMode']) {
   const slot = line.edgeId === undefined ? undefined : targets.index.edge.get(line.edgeId);
   const p = slot === undefined ? undefined : targets.items[slot]?.placement;
-  requireInput(slot !== undefined && p && (directed
+  requireInput(mode === 'color' ? line.ruleColor === 'red' || line.ruleColor === 'blue' : line.ruleColor === undefined);
+  requireInput(slot !== undefined && p && (mode === 'directed'
     ? line.directed === 'midpoint' && (line.arrowDirection === 'forward' || line.arrowDirection === 'backward')
     : !line.directed && !line.arrowDirection) && !line.isFree && line.boundaryClue === undefined &&
     line.style === 'solid' && line.lineTarget === p.lineTarget && line.fromType === p.fromType &&

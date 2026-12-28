@@ -114,8 +114,8 @@ export function clueValue(view: InputView, choice: Choice, previous: Mark, draft
   return merged === previous ? null : merged;
 }
 
-export function answerChoices(view: InputView, english: boolean): [number, string][] {
-  const { api, spec, board, layout } = view;
+export function answerChoices(view: InputView, english: boolean, layout = view.answer.layers[0]): [number, string][] {
+  const { api, spec, board } = view;
   const options = api.genreOptions(spec.genre, board);
   if (layout.choices) return layout.choices.map(([v, text]) => [Number(v), english ? answerEnglish(text) : text]);
   if (layout.categorical) {
@@ -134,6 +134,9 @@ const terms: Record<string, string> = {
   'つなぐ（×）': 'Join (×)', 道: 'Road',
   空き: 'Blank', 空きマス: 'Blank', 横棒: 'Horizontal', 縦棒: 'Vertical', 十字: 'Cross', 丸: 'Circle', 三角: 'Triangle',
   四角: 'Square', 駒なし: 'No piece', 向きなし: 'No direction', 横はしご: 'Horizontal', 縦はしご: 'Vertical',
+  丸なし: 'No circle', 偽物: 'Fake', 本物: 'Real', 星: 'Star', 星なし: 'No star',
+  合流点: 'Junction', 合流点なし: 'No junction', 明のマス: 'Light cell', 暗のマス: 'Dark cell', 通らない: 'Unused',
+  赤の線: 'Red line', 青の線: 'Blue line',
   電球なし: 'No bulb', 赤の電球: 'Red bulb', 緑の電球: 'Green bulb', 青の電球: 'Blue bulb',
   木を倒す: 'Fell tree', 倒さない辺: 'No tree', '順方向 ↘': 'Forward ↘', '逆方向 ↖': 'Reverse ↖',
   '＼ 右下がり': '↘', '／ 右上がり': '↗', '× 斜線なし': '× No slash',
