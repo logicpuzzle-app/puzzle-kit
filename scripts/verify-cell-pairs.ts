@@ -42,6 +42,102 @@ export function verifyCellPairs(runtime: RuleRuntime) {
     return table.items[at];
   }
 
+  it('keeps the wall and the sum of 12 independent on the same oblique hexagon side', () => {
+    function exercise(file: string, first: string, last: string) {
+      const { session, store, view, check, target } = open('honey-dozen', file);
+      store.getState().setActiveLayer('problem');
+      const v = view(), { borders, edgeClues, cells } = v.mapping.problem;
+      assert.deepEqual(borders.items.map(a => [a.id, a.peer]), [
+        [first, 'cell-0-0'], [first, 'A'], ['cell-0-0', 'A'], ['cell-0-0', last], ['A', last],
+      ]);
+      assert.deepEqual(sites(v, 'borders', false).map(s => s.slot), [0, 1, 2, 3, 4]);
+      for (const field of ['borders', 'edgeClues'] as const) {
+        const points = sites(v, field, false);
+        for (const site of points) {
+          assert(site.ends && !site.hex && site.label.startsWith('辺'));
+          assert.equal(hit(points, site.point)?.target, site.target);
+        }
+      }
+      for (const bad of [edgeClues.items[2], cells.items[1], { ...borders.items[2] }, view().mapping.problem.borders.items[2]]) {
+        assert(!writeClue(store, v, 'borders', bad, 1));
+      }
+      const { topology } = store.getState();
+      const cell = topology!.cells.get('A')!;
+      topology!.cells.set('ambiguous', { ...cell, id: 'ambiguous' });
+      assert.throws(view);
+      assert(!writeClue(store, v, 'borders', borders.items[2], 1));
+      topology!.cells.delete('ambiguous');
+      topology!.cells.delete('A');
+      assert.throws(view);
+      assert(!writeClue(store, v, 'edgeClues', edgeClues.items[2], 'dozen'));
+      topology!.cells.set('A', cell);
+      const wall = view();
+      assert(writeClue(store, wall, 'borders', wall.mapping.problem.borders.items[2], 1));
+      assert(!writeClue(store, v, 'edgeClues', edgeClues.items[2], 'dozen'));
+      const ink = view();
+      assert(!writeClue(store, ink, 'edgeClues', ink.mapping.problem.edgeClues.items[2], 3));
+      assert(writeClue(store, ink, 'edgeClues', ink.mapping.problem.edgeClues.items[2], 'dozen'));
+      const numbered = view();
+      assert(writeClue(store, numbered, 'cells', numbered.mapping.problem.cells.items[1], 3));
+      assert.deepEqual(check().puzzle.borders, [0, 0, 1, 0, 0]);
+      assert.deepEqual(check().puzzle.edgeClues, [null, null, 'dozen', null, null]);
+      const erase = view();
+      assert(writeClue(store, erase, 'borders', erase.mapping.problem.borders.items[2], null));
+      assert.deepEqual(check().puzzle.borders, [0, 0, 0, 0, 0]);
+      assert.deepEqual(check().puzzle.edgeClues, [null, null, 'dozen', null, null]);
+      store.getState().undo();
+      store.getState().setActiveLayer('answer');
+      const play = view(), other = target(play, 'value', 'A');
+      assert(!writeAnswers(store, play, new Map([[target(play, 'value', 'cell-0-0'), 5]])));
+      for (const bad of [0, 10]) assert(!writeAnswers(store, play, new Map([[other, bad]])));
+      assert(writeAnswers(store, play, new Map([[other, 9]])));
+      const actual = check();
+      assert.deepEqual(actual.state.value, [null, 3, 9, null]);
+      assert.deepEqual(actual.puzzle.borders, [0, 0, 1, 0, 0]);
+      const saved = JSON.parse(writeBoardFile(session, 'play', runtime));
+      const { session: copy } = readBoardFile(saved, runtime, false);
+      assert.deepEqual(programRequest(copy.program, copy.store.getState(), 'check'), actual);
+      const lines = Object.values(store.getState().puzzle.problem.lines);
+      assert.deepEqual(new Set(lines.map(l => l.ruleSide)), new Set(['dozen', 'region']));
+      const id = lines.find(l => l.ruleSide === 'dozen')!.id;
+      for (const change of [
+        { toType: 'vertex' }, { from: 'removed' }, { to: 'cell-0-0' }, { ruleSide: 'region' }, { edgeId: first },
+        { ruleExcluded: true }, { ruleSide: undefined }, { from: first, to: last }, { ruleColor: 'red' },
+      ]) {
+        const bad = structuredClone(saved);
+        Object.assign(bad.board.state.problem.lines[id], change);
+        assert.throws(() => readBoardFile(bad, runtime, false));
+      }
+      return actual;
+    }
+    const source = JSON.stringify(opaque);
+    const base = exercise(source, 'a|b', 'a');
+    const renamed = source.replaceAll('"a|b"', '" 蜂 / 端 "');
+    assert.deepEqual(exercise(renamed, ' 蜂 / 端 ', 'a'), base);
+    assert.deepEqual(exercise(renamed.replaceAll('"a"', '"a|b"'), ' 蜂 / 端 ', 'a|b'), base);
+  });
+
+  it('moves Slicy sides with cell positions and drops input from stale boards', () => {
+    const { store, view, check } = open('slicy');
+    store.getState().setActiveLayer('problem');
+    const before = view(), a = before.mapping.problem.borders.items[0];
+    assert(!writeClue(store, before, 'edgeClues', before.mapping.problem.edgeClues.items[1], 'dozen'));
+    const current = store.getState();
+    const moved = JSON.stringify(opaque).replaceAll('"a|b"', '"swap"').replaceAll('"a"', '"a|b"').replaceAll('"swap"', '"a"');
+    assert(current.importPuzzle(moved));
+    store.setState({ puzzle: { ...store.getState().puzzle, problem: current.puzzle.problem, answer: createEmptyElements() },
+      currentSchemaId: null, activeLayer: 'problem' });
+    assert(!writeClue(store, before, 'borders', a, 1));
+    const after = view(), { borders } = after.mapping.problem;
+    assert.equal(borders.items[0].id, 'a');
+    assert.equal(borders.items[4].peer, a.id);
+    assert(writeClue(store, after, 'borders', borders.items[0], 1));
+    assert.deepEqual(check().puzzle.borders, [1, 0, 0, 0, 0]);
+    const blocked = view();
+    assert(writeClue(store, blocked, 'cells', blocked.mapping.problem.cells.items[0], 'unused'));
+    assert.deepEqual(check().state.shade, [0, null, null, null]);
+  });
+
   it('binds the two RGB layers by cell ID and rejects missing, ambiguous and stale references', () => {
     function exercise(file: string, first: string, last: string) {
       const { session, store, view, check, target } = open('rgb-loop', file);
