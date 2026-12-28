@@ -1,6 +1,7 @@
 import { algorithm, hit as pick } from '../../algorithms/runtime';
 import { inPolygon } from '../../utils/topology/hit';
 import type { InputView } from '../../rule-kit/shared/actions';
+import { isTriangle } from '../../rule-kit/shared/triangles';
 import { answerChoices } from '../../rule-kit/shared/tools';
 import type { Location } from '../../rule-kit/shared/profile';
 import type { Target } from '../../rule-kit/shared/targets';
@@ -16,12 +17,38 @@ export interface Site {
   ends?: [Point, Point];
   diamond?: { x: number; y: number }[];
   hex?: { x: number; y: number }[];
+  triangles?: { h: number; w: number };
 }
 
 const mid = ([x, y]: Point, [u, v]: Point): Point => [(x + u) / 2, (y + v) / 2];
 
 export function sites(view: InputView, field: Location | undefined, english: boolean, layout = view.answer.layers[0]): Site[] {
   const { api, board, mapping } = view;
+  if (mapping.faces) {
+    const triangles = { h: board.h, w: board.w };
+    const faces = new Map(mapping.faces);
+    const names = english ? { top: 'top', right: 'right', bottom: 'bottom', left: 'left' } :
+      { top: '上', right: '右', bottom: '下', left: '左' };
+    const palette = new Map(answerChoices(view, english, layout));
+    const table = field ? mapping.problem[field] : layout.targets;
+    return table.items.map((target, slot) => {
+      const { position, part } = target;
+      if (!position || !isTriangle(part))
+        throw Error('Unresolved triangle');
+      const i = mapping.problem.cells.index.cell.get(target.id);
+      const offset = faces.get(part);
+      if (i === undefined || !offset) throw Error('Missing triangle owner');
+      const [x, y] = api.center(board, i);
+      const { row, col } = position;
+      const where = english ? `row ${row + 1}, column ${col + 1}, ${names[part]} triangle` :
+        `${row + 1}行${col + 1}列の${names[part]}の三角形`;
+      const clue = board.triangleClues?.[slot];
+      const text = clue === 'question' ? (english ? '?' : '？') : clue ?? (field ? '' : palette.get(layout.values[slot]!));
+      const locked = !field && layout.fixed[slot] !== null;
+      const label = [where, text, locked && (english ? 'Fixed' : '固定')].filter(Boolean).join(' ');
+      return { target, slot, point: [x + offset[0], y + offset[1]], radius: 10, locked, label, triangles };
+    });
+  }
   if (!field && mapping.mesh && mapping.hex?.mesh) {
     const { nodes, points } = mapping.mesh;
     const editable = new Set<number>();
@@ -144,7 +171,11 @@ function sample(items: Site[]) {
 
 export function hit(items: Site[], [x, y]: Point) {
   if (!items.length) return;
-  const { radius, ends } = items[0];
+  const { radius, ends, triangles } = items[0];
+  if (triangles) {
+    const slot = algorithm<number>({ inputTriangleHit: { ...triangles, x, y } });
+    return slot === null ? undefined : items[slot];
+  }
   const slot = pick('points', x, y, ends ? radius : radius * Math.SQRT2, sample(items));
   const site = slot === null ? undefined : items[slot];
   const outline = site?.diamond ?? site?.hex;
@@ -158,6 +189,10 @@ export function neighbor(items: Site[], current: Site, key: string) {
   const direction = keys.get(key);
   const at = items.indexOf(current);
   if (!direction || at < 0) return;
+  if (current.triangles) {
+    const next = algorithm<number>({ inputTriangleCursor: { ...current.triangles, at, direction } });
+    return next === null ? undefined : items[next];
+  }
   // In a tilted or hexagonal grid the closest point on the same screen
   // axis can be two rows away. Navigate the displayed row and column labels.
   const points = items.map(({ target, point, diamond, hex }) =>

@@ -35,7 +35,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
   const showClues = useBoard(s => s.showProblemLayer);
   const { api, board, layout } = view;
   const selected = view.answer.layers.find(part => part.layer === inputs.layer)!;
-  const field = problem ? locationOf(choice.tool) : undefined;
+  const field = problem ? locationOf(choice.tool, view.spec) : undefined;
   const growth = field === 'cells' && choice.tool === 'growth';
   const items = useMemo(() => sites(view, field, english, selected), [view, field, english, selected]);
   const [scale, setScale] = useState(100);

@@ -147,6 +147,7 @@ function vertexLabel(id: string, key: string, en: boolean) {
 export function toolName(api: InputModule, board: BoardWithGenre, key: string, en: boolean) {
   if (en && board.genre === 'falling-letters' && (key === 'black' || key === 'white'))
     return key === 'black' ? 'Fixed black' : 'Fixed white';
+  if (board.genre === 'ququ' && en) return key === 'number' ? 'Triangle area' : 'Unknown area (?)';
   const special = vertexLabel(board.genre, key, en);
   if (special) return special;
   const name = api.clueLabel({ id: board.genre }, key, board);
