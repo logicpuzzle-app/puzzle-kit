@@ -192,6 +192,21 @@ export function compareModules(embedded, rebuilt) {
     count++;
     return expected;
   }
+  for (const genre of ['tawamurenga', 'pointing-at-the-crowd', 'honey-circuit', 'arrow-loop', 'hex-loop', 'hex-turn',
+    'bouba-kiki-loop', 'ornamented-tree', 'rgb-loop', 'tring-tring']) {
+    const cells = Array(9).fill(null);
+    const board = { genre, h: 3, w: 3, cells };
+    const { pairs, centers, shade, line } = check({ inputHexLayout: board });
+    assert.equal(centers.filter(Boolean).length, 7);
+    assert.equal(pairs.length, line ? 12 : 0);
+    const layer = (fixed, max = 1) => fixed && { phase: 'check', fixed, values: fixed.map(() => null), max,
+      allowed: max === 3 ? [1, 2, 3, 0] : max === 2 ? [1, 2, 0] : undefined };
+    const args = { board, shade: layer(shade), line: layer(line, genre === 'rgb-loop' ? 3 : genre === 'bouba-kiki-loop' ? 2 : 1) };
+    assert.deepEqual(check({ inputHexLayers: args }), { ...(shade && { shade }), ...(line && { line }) });
+    check({ inputHexLayers: { ...args, line: layer([]) } }, false);
+    check({ inputHexLayout: { ...board, cells: cells.with(genre === 'tawamurenga' ? 2 : 0, 1) } }, false);
+    check({ inputHexLayout: { ...board, brickLayout: 4 } }, false);
+  }
   for (const genre of ['kouchoku', 'unparalleled', 'taj-mahal', 'oddstitch', 'unrectangles', 'untangram']) {
     const vertexClues = genre === 'taj-mahal' ? Array.from({ length: 9 }, (_, i) => i === 4 ? 'circle' : null)
       : ['kouchoku', 'unparalleled'].includes(genre) ? ['dot', null, 'dot', null, null, null, 'dot', null, 'dot'] : undefined;
