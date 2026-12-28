@@ -1,7 +1,7 @@
 import {
   createAddLineAction, createAddNumberAction, createAddSurfaceAction, createAddSymbolAction,
   createRemoveLineAction, createRemoveNumberAction, createRemoveSurfaceAction, createRemoveSymbolAction,
-  createBatchAction, type PuzzleAction,
+  createAddSpecialAction, createRemoveSpecialAction, createBatchAction, type PuzzleAction,
 } from '../../store/actions';
 import { applyActionToState } from '../../store/slices/historySlice';
 import type { PuzzleStore } from '../../store/slices/types';
@@ -9,8 +9,9 @@ import type { StoreApi } from 'zustand';
 import { structuralKey } from '../sets';
 import { answerEntry, readAnswer, type Entry } from './answer';
 import { inputContext, inputProjection } from './board';
-import { blankInput, clue, requireInput, settingsFor, stroke } from './marks';
+import { blankInput, clue, growthArrow, requireInput, settingsFor, stroke } from './marks';
 import type { Fields, InputModule, InputSettings, InputProfile, Location, Mark } from './profile';
+import type { Drawing } from './shapes';
 import type { Target } from './targets';
 
 function remove(entry: Entry) {
@@ -69,7 +70,7 @@ function commit(store: Store, view: InputView, changes: PuzzleAction[], problem:
       const { layout } = inputProjection(inputContext({ ...current, puzzle: next.puzzle }), view.spec, view.api);
       for (const [slot, entry] of view.answer.entries) {
         const value = view.answer.values[slot];
-        if (layout.fixed[slot] !== null || value === null || value > layout.max) changes.push(remove(entry));
+        if (layout.fixed[slot] !== null || value === null || !layout.accepts(value)) changes.push(remove(entry));
       }
       next = apply();
       requireInput(next.puzzle);
@@ -90,7 +91,12 @@ function commit(store: Store, view: InputView, changes: PuzzleAction[], problem:
 // validated input data and cannot supply a handler.
 export function inputWorkspace(store: Store, spec: InputProfile, api: InputModule) {
   return {
-    fresh: (rows: number, cols: number) => settingsFor(blankInput(api, spec, rows, cols), spec),
+    fresh: (rows: number, cols: number) => {
+      const blank = blankInput(api, spec, rows, cols);
+      // There are no addressable cells until the workspace is mounted.
+      requireInput(!blank.growthArrows?.length);
+      return settingsFor(blank, spec);
+    },
     clearProblem() {
       let view: InputView;
       try {
@@ -121,6 +127,52 @@ export function setInputFields(store: Store, view: InputView, values: Fields) {
   const prior = view.source.puzzle.problem.ruleParameters?.inputs;
   if (!prior || structuralKey(prior.values) === structuralKey(values)) return false;
   return commit(store, view, [parameters(view, { ...prior, values: structuredClone(values) })], true);
+}
+
+export function setFigures(store: Store, view: InputView, figures: Drawing[]) {
+  const prior = view.source.puzzle.problem.ruleParameters?.inputs;
+  if (!prior || !view.spec.fields?.includes('figures') || structuralKey(prior.figures ?? []) === structuralKey(figures))
+    return false;
+  return commit(store, view, [parameters(view, { ...prior, figures: structuredClone(figures) })], true);
+}
+
+/** Preserve the meaning of every higher-numbered clue when an unused
+ * miniature is removed. The whole renumbering is a single history entry. */
+export function deleteFigure(store: Store, view: InputView, index: number) {
+  const prior = view.source.puzzle.problem.ruleParameters?.inputs;
+  const figures = prior?.figures;
+  if (!figures || !Number.isInteger(index) || !figures[index] || view.board.cells.includes(index + 1)) return false;
+  const changes: PuzzleAction[] = [parameters(view, { ...prior, figures: figures.filter((_, i) => i !== index) })];
+  for (const marker of Object.values(view.source.puzzle.problem.symbols)) {
+    const mark = marker.ruleClue;
+    if (mark?.field === 'cells' && typeof mark.value === 'number' && mark.value > index + 1) {
+      changes.push(remove(marker), add({ ...marker, ruleClue: { ...mark, value: mark.value - 1 } }));
+    }
+  }
+  return commit(store, view, changes, true);
+}
+
+export function writeGrowth(store: Store, view: InputView, path: readonly Target[], erase = false) {
+  const { mapping, source, spec } = view;
+  const { ruleParameters, specials } = source.puzzle.problem;
+  const prior = ruleParameters?.inputs;
+  if (!prior || !spec.fields?.includes('growthArrows') || !path.length || !editable(store, view, 'problem')) return false;
+  const cells = mapping.problem.cells;
+  for (const point of path) {
+    const slot = cells.index.cell.get(point.id);
+    if (point.kind !== 'cell' || slot === undefined || cells.items[slot] !== point) return false;
+  }
+  const arrows = Object.values(specials);
+  if (erase || path.length === 1) {
+    const ids = new Set(path.map(point => point.id));
+    const deletions = arrows.filter(arrow => arrow.points.some(id => ids.has(id)));
+    return commit(store, view, deletions.map(arrow => createRemoveSpecialAction(arrow.id, arrow)), true);
+  }
+  const order = 1 + Math.max(-1, ...arrows.map(arrow => Number(arrow.data!.growthOrder)));
+  const arrow = growthArrow(path.map(point => point.id), order, specials);
+  const changes: PuzzleAction[] = [createAddSpecialAction(arrow)];
+  if (!prior.growth) changes.unshift(parameters(view, { ...prior, growth: true }));
+  return commit(store, view, changes, true);
 }
 
 export function writeClue(store: Store, view: InputView, field: Location, target: Target, value: Mark) {
@@ -166,7 +218,7 @@ export function writeAnswers(store: Store, view: InputView, marks: ReadonlyMap<T
   for (const [target, value] of marks) {
     const slot = layout.targets.index[target.kind].get(target.id);
     if (slot === undefined || layout.targets.items[slot] !== target || layout.fixed[slot] !== null ||
-        (value !== null && (!Number.isInteger(value) || value < 0 || value > layout.max))) return false;
+        (value !== null && !layout.accepts(value))) return false;
     if (answer.values[slot] === value) continue;
     const previous = answer.entries.get(slot);
     if (previous) changes.push(remove(previous));

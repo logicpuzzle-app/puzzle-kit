@@ -1,6 +1,7 @@
 import { rectangularBounds, sizeIssue } from '../../constraints/helpers/boardBounds.js';
 import { structuralKey, type Constraint } from '../sets.js';
 import type { CellSample, ProgramBoardPlan } from '../boardPlan.js';
+import { validField, type Drawing, type Figure } from './shapes.js';
 import signatures from './profiles.json' with { type: 'json' };
 
 export interface InputProfile {
@@ -22,6 +23,8 @@ export interface InputSettings {
   arrays: Exclude<Location, 'cells'>[];
   corners?: true;
   values: Fields;
+  figures?: Drawing[];
+  growth?: true;
 }
 export interface ClueMark {
   field: Exclude<Location, 'borders'>;
@@ -36,7 +39,9 @@ export interface InputBoard {
   edgeClues?: Mark[];
   vertexClues?: Mark[];
   outside?: Mark[];
-  [field: string]: Mark[] | Parameter | undefined;
+  figures?: Figure[];
+  growthArrows?: number[][];
+  [field: string]: Mark[] | Parameter | Figure[] | number[][] | undefined;
 }
 export type BoardWithGenre = InputBoard & { genre: string };
 export type Palette = [string, string][];
@@ -166,13 +171,13 @@ export function boardData(spec: InputProfile, raw: unknown): InputBoard | undefi
   for (const [k, v] of Object.entries(board)) {
     if (k === 'h' || k === 'w') continue;
     if (!Object.hasOwn(sizes, k)) {
-      if (!spec.fields?.includes(k) || !parameter(v)) return;
+      if (!spec.fields?.includes(k) || !(validField(k, v, h, w) ?? parameter(v))) return;
       continue;
     }
     const n = sizes[k as Location];
     if (n === undefined || !Array.isArray(v) ||
         (v.length !== n && !(k === 'outside' && spec.corners && v.length === n - 4))) return;
-    if (!Array.from(v).every(k === 'borders' ? x => x === 0 || x === 1 : token)) return;
+    if (!Array.from<unknown>(v).every(k === 'borders' ? x => x === 0 || x === 1 : token)) return;
   }
   return board;
 }

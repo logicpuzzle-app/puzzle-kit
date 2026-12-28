@@ -22,11 +22,14 @@ export function checkedLayer(spec: InputProfile, api: InputModule, board: BoardW
   const max = layer === 'value' ? options.valueMax?.(board) : choices ? Math.max(...choices.map(([n]) => Number(n))) : 1;
   requireInput(fixed?.length === targets.answer.items.length && max !== undefined &&
     Number.isSafeInteger(max) && max >= 0 && max <= 65535);
+  // Some alphabets have gaps. Zero remains available for an empty cell.
+  const allowed = choices && [0, ...choices.map(([n]) => Number(n))];
+  const accepts = (n: number) => Number.isInteger(n) && n >= 0 && n <= max && (!allowed || allowed.includes(n));
   const project = (phase: 'check' | 'judge' | 'unique' | 'multiple', values: Value[]) =>
-    algorithm<Value[]>({ inputLayer: { fixed, max, phase, values } });
+    algorithm<Value[]>({ inputLayer: { fixed, max, allowed, phase, values } });
   const categorical = layer === 'value' || (layer === 'shade' && max > 1);
   const directed = layer === 'line' && max === 2;
-  return { layer, fixed, max, choices, categorical, directed, project, targets: targets.answer };
+  return { layer, fixed, max, choices, accepts, categorical, directed, project, targets: targets.answer };
 }
 
 export function answerEntry({ layer, categorical, directed }: CheckedLayer, target: Target, value: number): Entry {

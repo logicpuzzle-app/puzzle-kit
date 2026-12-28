@@ -16,6 +16,7 @@ export const cardinals = {
 export function clueTools({ api, spec, board }: InputView) {
   const options = api.genreOptions(spec.genre, board);
   return spec.tools.filter(tool => {
+    if (tool === 'number' && spec.fields?.includes('figures') && !board.figures?.length) return false;
     if (board.shape === 'classic' && locationOf(tool) === 'vertexClues') return false;
     if (spec.fields?.includes('pieceSize') && /^[A-Z]$/.test(tool))
       return options.canPlace?.(board, 'cells', 0, tool) ?? true;
@@ -33,7 +34,7 @@ export function numberRange(view: InputView, tool: string) {
   if (!n || n.format === 'series') return;
   const options = api.genreOptions(board.genre, board);
   let max = n.max ?? board.cells.length;
-  if (tool === 'number' || tool === 'number-zero') max = options.numberMax?.(board) ?? max;
+  if (tool === 'number' || tool === 'number-zero') max = board.figures?.length ?? options.numberMax?.(board) ?? max;
   if (tool === 'arrow-number') max = options.arrowNumberMax ?? max;
   const bounds: [number, number] = [view.spec.minimum?.[tool] ?? n.min, max];
   return options.editorNumberRange?.(tool, bounds) ?? bounds;
@@ -42,7 +43,7 @@ export function numberRange(view: InputView, tool: string) {
 const multi: Record<string, string[]> = {
   compass: ['arm-0', 'arm-1', 'arm-2', 'arm-3'],
   fraction: ['frac-top', 'frac-bottom'],
-  lengths: ['room-lengths'], kana: ['kana-letter'], 'goal-count': ['symbol-count'],
+  lengths: ['room-lengths'], kana: ['kana-letter'], 'goal-count': ['symbol-count'], 'neighbor-count': ['symbol-count'],
 };
 function parts(tool: string) {
   if (tool.startsWith('uto-')) return tool === 'uto-gray' ? ['uto-area-a'] : ['uto-area-a', 'uto-area-b'];
@@ -54,12 +55,13 @@ export function valueLabels(view: InputView, tool: string, en: boolean) {
   if (tool === 'letter' || tool === 'outside-letter') return [en ? 'Letter' : '文字'];
   if (tool === 'compass') return ['↑','→','↓','←'];
   if (tool === 'fraction') return en ? ['Numerator', 'Denominator'] : ['分子', '分母'];
-  if (tool === 'goal-count') return [en ? 'Count' : '個数'];
+  if (tool === 'goal-count' || tool === 'neighbor-count') return [en ? 'Count' : '個数'];
   if (tool === 'kana') return [en ? 'Kana' : '仮名'];
   if (tool.startsWith('uto-')) return (en ? ['Area 1', 'Area 2'] : ['面積1', '面積2']).slice(0, parts(tool)!.length);
   const n = view.api.numberInput(tool);
   if (n?.format === 'series' || tool === 'lengths') {
     if (en && tool === 'outside-track-counts') return ['Cross', 'Tee', 'Straight', 'Bend'];
+    if (en && tool === 'split-counts') return ['Down', 'Right'];
     if (en && tool === 'sum-dots') return ['Sum', 'Dots'];
     return n?.slots ?? [en ? 'Sequence' : '数列'];
   }
@@ -70,7 +72,7 @@ export function chooseClue(view: InputView, tool: string): Choice {
   const range = numberRange(view, tool);
   const values = valueLabels(view, tool, false).map(() => {
     if (range) return String(Math.max(range[0], 1));
-    if (tool === 'letter' || tool === 'outside-letter') return 'A';
+    if (tool === 'letter' || tool === 'outside-letter') return typeof view.board.alphabet === 'string' ? view.board.alphabet[0] : 'A';
     if (tool === 'kana') return 'ア';
     if (tool === 'compass' || tool.startsWith('uto-')) return '';
     return '1';
@@ -128,6 +130,8 @@ export function answerChoices(view: InputView, english: boolean): [number, strin
 }
 
 const terms: Record<string, string> = {
+  '白丸 ○': 'Hollow circle ○', '黒丸 ●': 'Filled circle ●', 風船: 'Balloon', 鉄球: 'Iron ball',
+  'つなぐ（×）': 'Join (×)', 道: 'Road',
   空き: 'Blank', 空きマス: 'Blank', 横棒: 'Horizontal', 縦棒: 'Vertical', 十字: 'Cross', 丸: 'Circle', 三角: 'Triangle',
   四角: 'Square', 駒なし: 'No piece', 向きなし: 'No direction', 横はしご: 'Horizontal', 縦はしご: 'Vertical',
   電球なし: 'No bulb', 赤の電球: 'Red bulb', 緑の電球: 'Green bulb', 青の電球: 'Blue bulb',

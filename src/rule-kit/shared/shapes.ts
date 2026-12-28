@@ -1,0 +1,19 @@
+import { algorithm } from '../../algorithms/runtime.js';
+
+export interface Figure { h: number; w: number; edges: number[] }
+export type Point = [row: number, col: number];
+export type Segment = [Point, Point];
+export interface Drawing { h: number; w: number; segments: Segment[] }
+
+export function decodeFigures(decode: unknown) {
+  return algorithm<Drawing[]>({ inputShapes: { decode } });
+}
+
+export function encodeFigures(encode: unknown) {
+  return algorithm<Figure[]>({ inputShapes: { encode } });
+}
+
+export function validField(key: string, value: unknown, h: number, w: number) {
+  if (key === 'figures') return decodeFigures(value) !== null;
+  if (key === 'growthArrows') return algorithm({ inputShapes: { paths: { h, w, paths: value } } }) !== null;
+}

@@ -1,12 +1,13 @@
 import { createEmptyElements } from '../../store/slices/elements/state';
-import type { LineElement, PuzzleElements, SymbolElement } from '../../types';
-import { generateId } from '../../utils/idGenerator';
+import type { LineElement, PuzzleElements, SpecialElement, SymbolElement } from '../../types';
+import { generateId, generateSpecialId } from '../../utils/idGenerator';
 import { samePair } from '../../utils/endpointPairs';
 import { onlyMarks } from '../boardInput';
 import {
   acceptedBoard, inputSizes, locations, type Fields, type InputBoard, type InputModule, type InputProfile,
   type ClueMark, type InputSettings, type Location,
 } from './profile';
+import { decodeFigures, encodeFigures } from './shapes';
 import type { InputTargets, Target } from './targets';
 
 export function requireInput(valid: unknown): asserts valid {
@@ -42,20 +43,64 @@ export function clue(target: Target, field: ClueMark['field'], value: ClueMark['
     ruleClue: { field, value }, size: 'medium', rotation: 0, layer: 'problem', color: '#222222' };
 }
 
+function parameterField(key: string) {
+  return key !== 'growthArrows' && key !== 'figures';
+}
+
 export function settingsFor(data: InputBoard, spec: InputProfile): InputSettings {
   const values: Fields = {};
   for (const key of spec.fields ?? []) {
+    if (!parameterField(key)) continue;
     const value = data[key];
     if (value !== undefined) values[key] = structuredClone(value as Fields[string]);
   }
   const arrays = locations.filter((k): k is InputSettings['arrays'][number] => k !== 'cells' && data[k] !== undefined);
   const corners = data.outside && data.outside.length > 2 * (data.h + data.w);
-  return { arrays, values, ...(corners && { corners: true }) };
+  const settings: InputSettings = { arrays, values, ...(corners && { corners: true }) };
+  if (data.figures !== undefined) {
+    const figures = decodeFigures(data.figures);
+    requireInput(figures);
+    settings.figures = figures;
+  }
+  if (data.growthArrows !== undefined) settings.growth = true;
+  return settings;
+}
+
+export function growthArrow(points: string[], growthOrder: number, existing: PuzzleElements['specials']): SpecialElement {
+  let id = generateSpecialId();
+  while (Object.hasOwn(existing, id)) id = generateSpecialId();
+  return { id, type: 'arrow', layer: 'problem', points, color: '#cb6b2a', data: { growthOrder } };
+}
+
+// SpecialElement points are cell references. The normal board projection
+// migrates them with the other clues, including for the Grid-only worker.
+function growthPaths(mapping: InputTargets, specials: PuzzleElements['specials']) {
+  const paths = new Map<number, number[]>();
+  for (const [key, arrow] of Object.entries(specials)) {
+    const order = arrow.data?.growthOrder;
+    requireInput(arrow.id === key && arrow.type === 'arrow' && arrow.layer === 'problem' &&
+      typeof order === 'number' && Number.isSafeInteger(order) && order >= 0 && !paths.has(order) &&
+      Object.keys(arrow.data!).length === 1 && Array.isArray(arrow.points));
+    paths.set(order, arrow.points.map(id => {
+      const slot = mapping.problem.cells.index.cell.get(id);
+      requireInput(slot !== undefined);
+      return slot;
+    }));
+  }
+  return [...paths.keys()].sort((a, b) => a - b).map(order => paths.get(order)!);
 }
 
 export function problemMarks(mapping: InputTargets, spec: InputProfile, data: InputBoard) {
   const out = createEmptyElements();
   out.ruleParameters = { inputs: settingsFor(data, spec) };
+  data.growthArrows?.forEach((path, order) => {
+    const arrow = growthArrow(path.map(slot => {
+      const target = mapping.problem.cells.items[slot];
+      requireInput(target?.kind === 'cell');
+      return target.id;
+    }), order, out.specials);
+    out.specials[arrow.id] = arrow;
+  });
   for (const field of locations) data[field]?.forEach((value, i) => {
     if (value === null || (field === 'borders' && !value)) return;
     const target = mapping.problem[field].items[i];
@@ -72,16 +117,28 @@ export function problemMarks(mapping: InputTargets, spec: InputProfile, data: In
 }
 
 export function readProblem(mapping: InputTargets, spec: InputProfile, api: InputModule, problem: PuzzleElements) {
-  onlyMarks(problem, ['lines', 'symbols', 'ruleParameters']);
   const settings = problem.ruleParameters?.inputs;
   requireInput(settings && Object.keys(problem.ruleParameters!).length === 1 &&
-    Object.keys(settings).every(key => ['arrays', 'values', 'corners'].includes(key)) &&
+    Object.keys(settings).every(key => ['arrays', 'values', 'corners', 'growth', 'figures'].includes(key)) &&
     Array.isArray(settings.arrays) && new Set(settings.arrays).size === settings.arrays.length &&
     settings.values && typeof settings.values === 'object' && !Array.isArray(settings.values) &&
-    Object.keys(settings.values).every(k => spec.fields?.includes(k)) &&
+    Object.keys(settings.values).every(k => parameterField(k) && spec.fields?.includes(k)) &&
     (settings.corners === undefined || (settings.corners === true && spec.corners && settings.arrays.includes('outside'))));
   const { h, w } = mapping;
   const data: InputBoard = { h, w, cells: Array(h * w).fill(null), ...settings.values };
+  if (settings.figures !== undefined) {
+    requireInput(spec.fields?.includes('figures'));
+    const figures = encodeFigures(settings.figures);
+    requireInput(figures);
+    data.figures = figures;
+  }
+  const allowed: (keyof PuzzleElements)[] = ['lines', 'symbols', 'ruleParameters'];
+  if (settings.growth !== undefined) {
+    requireInput(settings.growth === true && spec.fields?.includes('growthArrows'));
+    allowed.push('specials');
+    data.growthArrows = growthPaths(mapping, problem.specials);
+  }
+  onlyMarks(problem, allowed);
   const sizes = inputSizes(spec, h, w);
   for (const name of settings.arrays) {
     requireInput(typeof name === 'string' && Object.hasOwn(sizes, name) && (name as string) !== 'cells');
