@@ -13,6 +13,8 @@ interface Frame {
 export type Target = {
   kind: 'cell' | 'vertex' | 'edge';
   id: string;
+  /** Logical coordinates in this board's active cell or vertex matrix. */
+  position?: { row: number; col: number };
   placement?: LineSlot['placement'];
   /** Index in this projection's cells, for entering/leaving via a frame edge. */
   end?: number;
@@ -27,6 +29,10 @@ function targets(items: Target[]) {
   return { items, index };
 }
 
+function gridTargets(kind: 'cell' | 'vertex', rows: string[][]) {
+  return targets(rows.flatMap((line, row) => line.map((id, col) => ({ kind, id, position: { row, col } }))));
+}
+
 /** Construct one table for one physical board and mode. Interior edge clues,
  * room walls and paths may share edges but never share annotation records. */
 export function inputTargets(ctx: LitsContext, spec: InputProfile) {
@@ -35,11 +41,11 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
   if (!board || ctx.grid.gridType !== 'square' || board.rows.some(row => row.length !== board.w) ||
       board.cells.size !== board.h * board.w) throw Error('Incomplete input board');
   const { rows, h, w } = board;
-  const cells = targets(rows.flat().map(id => ({ kind: 'cell', id })));
+  const cells = gridTargets('cell', rows);
   const points = vertexRows(ctx.grid, { topology: ctx.topology, useTopology: ctx.referenceMode === 'topology' });
   if (points.length !== h + 1 || points.some(row => row.length !== w + 1)) throw Error('Incomplete input vertices');
   const vertices = points.flat();
-  const vertexClues = targets(vertices.map(id => ({ kind: 'vertex', id })));
+  const vertexClues = gridTargets('vertex', points);
   const edges = borders(ctx, board, createEmptyElements());
   if (!edges) throw Error('Unresolved input edge');
   const layout = lineLayout(ctx, rows, edges);
@@ -61,7 +67,7 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
     layer === 'line' ? line! : layer === 'border' ? edgeClues : cells;
   const problem: Record<Location, ReturnType<typeof targets>> =
     { cells, borders: edgeClues, edgeClues, vertexClues, outside };
-  return { h, w, rows, problem, answer };
+  return { h, w, rows, points, problem, answer };
 }
 
 export type TargetTable = ReturnType<typeof targets>;
