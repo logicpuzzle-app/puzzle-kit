@@ -194,7 +194,7 @@ export function boardData(spec: InputProfile, raw: unknown): InputBoard | undefi
     if (k === 'h' || k === 'w') continue;
     if (!Object.hasOwn(sizes, k)) {
       if (spec.genre === 'la-paz' && k === 'shape' && v !== 'liar') return;
-      if (!spec.fields?.includes(k) || !(validField(k, v, h, w) ?? parameter(v))) return;
+      if (!spec.fields?.includes(k) || !(validField(spec.genre, k, v, h, w) ?? parameter(v))) return;
       continue;
     }
     const n = sizes[k as Location];

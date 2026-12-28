@@ -28,8 +28,13 @@ export function directions(view: InputView) {
   return view.api.genreOptions(view.spec.genre, view.board).arrowDirections ?? cardinals;
 }
 
-export function numberRange(view: InputView, tool: string) {
+// The seven non-empty subsets are written in the provider's canonical order.
+// A bare question mark has its own stamp and needs no direction.
+export const lixTypes: readonly string[] = ['L', 'I', 'X', 'LI', 'LX', 'IX', 'LIX', '?'];
+
+export function numberRange(view: InputView, tool: string): [number, number] | undefined {
   const { board, api } = view;
+  if (tool === 'circle-count') return [0, board.cells.length];
   const n = api.numberInput(tool);
   if (!n || n.format === 'series') return;
   const options = api.genreOptions(board.genre, board);
@@ -41,6 +46,7 @@ export function numberRange(view: InputView, tool: string) {
 }
 
 const multi: Record<string, string[]> = {
+  'circle-count': ['circle-count'],
   compass: ['arm-0', 'arm-1', 'arm-2', 'arm-3'],
   fraction: ['frac-top', 'frac-bottom'],
   lengths: ['room-lengths'], kana: ['kana-letter'], 'goal-count': ['symbol-count'], 'neighbor-count': ['symbol-count'],
@@ -51,6 +57,8 @@ function parts(tool: string) {
 }
 export function valueLabels(view: InputView, tool: string, en: boolean) {
   const range = numberRange(view, tool);
+  if (tool === 'lix-clue') return [en ? 'Most frequent' : '最多の種類'];
+  if (tool === 'circle-count') return [en ? 'Visible cells' : '見通し'];
   if (range) return [en ? 'Number' : '数字'];
   if (tool === 'letter' || tool === 'outside-letter') return [en ? 'Letter' : '文字'];
   if (tool === 'compass') return ['↑','→','↓','←'];
@@ -73,6 +81,7 @@ export function chooseClue(view: InputView, tool: string): Choice {
   const values = valueLabels(view, tool, false).map(() => {
     if (range) return String(Math.max(range[0], 1));
     if (tool === 'letter' || tool === 'outside-letter') return typeof view.board.alphabet === 'string' ? view.board.alphabet[0] : 'A';
+    if (tool === 'lix-clue') return 'L';
     if (tool === 'kana') return 'ア';
     if (tool === 'compass' || tool.startsWith('uto-')) return '';
     return '1';
@@ -97,6 +106,11 @@ export function clueValue(view: InputView, choice: Choice, previous: Mark, draft
     rows: String(board.h), cols: String(board.w), direction, num: fields[0], 'castle-color': wall,
   };
   parts(tool)?.forEach((key, i) => { named[key] = fields[i] ?? ''; });
+  if (tool === 'lix-clue') {
+    if (!Object.hasOwn(cardinals, direction) || fields.length !== 1 || !lixTypes.includes(fields[0])) return;
+    named['lix-dir'] = direction;
+    named['lix-types'] = fields[0];
+  }
   const custom = options.editorValue?.(tool, key => {
     const value = named[key] ?? '';
     const valueAsNumber = value ? Number(value) : NaN;
@@ -136,6 +150,7 @@ const terms: Record<string, string> = {
   四角: 'Square', 駒なし: 'No piece', 向きなし: 'No direction', 横はしご: 'Horizontal', 縦はしご: 'Vertical',
   丸なし: 'No circle', 偽物: 'Fake', 本物: 'Real', 星: 'Star', 星なし: 'No star',
   合流点: 'Junction', 合流点なし: 'No junction', 明のマス: 'Light cell', 暗のマス: 'Dark cell', 通らない: 'Unused',
+  根元: 'Root', 根元なし: 'No root', ピースのマス: 'Piece cell',
   赤の線: 'Red line', 青の線: 'Blue line', 基地: 'Base', 基地なし: 'No base',
   電球なし: 'No bulb', 赤の電球: 'Red bulb', 緑の電球: 'Green bulb', 青の電球: 'Blue bulb',
   木を倒す: 'Fell tree', 倒さない辺: 'No tree', '順方向 ↘': 'Forward ↘', '逆方向 ↖': 'Reverse ↖',

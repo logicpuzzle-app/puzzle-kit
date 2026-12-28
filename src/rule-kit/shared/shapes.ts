@@ -13,7 +13,12 @@ export function encodeFigures(encode: unknown) {
   return algorithm<Figure[]>({ inputShapes: { encode } });
 }
 
-export function validField(key: string, value: unknown, h: number, w: number) {
+export function pieceRows(piece: unknown) {
+  return typeof piece === 'string' ? algorithm<string[]>({ inputShapes: { piece } }) : null;
+}
+
+export function validField(genre: string, key: string, value: unknown, h: number, w: number) {
+  if (genre === 'magic-shape' && key === 'shape') return pieceRows(value) !== null;
   if (key === 'outsideShading' || key === 'grayClues') return typeof value === 'boolean';
   if (key === 'figures') return decodeFigures(value) !== null;
   if (key === 'growthArrows') return algorithm({ inputShapes: { paths: { h, w, paths: value } } }) !== null;
