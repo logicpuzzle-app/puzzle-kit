@@ -52,7 +52,8 @@ describe('Penpa+ print geometry', () => {
     const grid = drawing.layers[0].items.find((i) => i.role === 'grid');
     if (grid?.type !== 'path') throw Error();
     expect(grid.dash![0] + grid.dash![1]).toBeCloseTo(2 * pt);
-    expect(grid.dash![2]).toBe(1);
+    expect(grid.dash![0] + grid.width).toBeCloseTo(defaults.dash);
+    expect(grid.dash![2]).toBeCloseTo(grid.dash![0] / 2);
   });
 
   it('keeps outside clues, cell centers, vertex edges, grey fills and notes distinct', () => {

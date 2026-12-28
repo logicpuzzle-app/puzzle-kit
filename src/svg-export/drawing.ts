@@ -165,7 +165,9 @@ export function draw(board: Board, s: Settings, includeSolution: boolean): Drawi
   if (s.dashed) {
     const periods = Math.max(1, Math.round(cell / (s.dash + s.gap)));
     const period = cell / periods;
-    const length = Math.min(s.dash, period * 0.95);
+    // At grid intersections both round caps count towards the visible dash.
+    // Keep a positive path even when the requested dash is narrower than the pen.
+    const length = Math.max(0.001, Math.min(s.dash, period * 0.95) - s.grid);
     dash = s.align ? [length, period - length, length / 2] : [s.dash, s.gap, 0];
   }
   function gridLine(a: Point, b: Point) {
@@ -369,9 +371,9 @@ export function draw(board: Board, s: Settings, includeSolution: boolean): Drawi
         const digits = /^\d+$/.test(m.text);
         let size =
           corner === undefined ? s.clueSize : m.white ? Math.min(s.labelSize, 0.32 * cell) : s.labelSize;
-        if (corner === undefined && digits) {
+        if (corner === undefined && digits && radius) {
           // Use the same height as a single digit, even for a longer clue.
-          if (radius) size = Math.min(size, (radius * cell * 1.68) / Math.hypot(0.74, 0.63));
+          size = Math.min(size, (radius * cell * 1.68) / Math.hypot(0.74, 0.63));
         }
         // The full-width glyph has roughly 0.2 em of side bearing.
         const shift = cell / 2 - s.inset * pt;
