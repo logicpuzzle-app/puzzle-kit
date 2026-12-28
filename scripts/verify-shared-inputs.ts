@@ -39,6 +39,10 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
     ['key-west', ['value', 'line']], ['fire-walk', ['value', 'line']],
   ]);
   const diagonals = new Set(['kin-kon-kan', 'wagiri', 'crossstitch', 'nanameguri', 'slash-pack', 'nikuzuke']);
+  const vertices = new Set([
+    'mejilink', 'heyapin', 'decoration-tree', 'crosswall', 'line-of-sight',
+    'diamond-chain', 'myopia', 'redemption', 'sheep-wolf-slitherlink', 'venn',
+  ]);
   let mappings = 0, paths = 0, walls = 0, pairedCells = 0;
   for (const row of before) {
     const current = after.get(row.key);
@@ -54,7 +58,13 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
     if (current.board?.shared) {
       assert(!was && now, row.key);
       const { genre, layers } = current.board.shared;
-      if (diagonals.has(genre)) {
+      if (vertices.has(genre)) {
+        const marks = genre === 'heyapin' || genre === 'diamond-chain';
+        assert.deepEqual(old, ['layout', marks ? 'layers' : 'inputs'], row.key);
+        assert.equal(current.board.shared.topology, 'vertex');
+        assert.deepEqual(layers, [marks ? 'vertexMark' : 'vertexLine']);
+        assert.equal(current.board.answer, marks ? 'vertexMark' : 'path');
+      } else if (diagonals.has(genre)) {
         assert.deepEqual(old, genre === 'slash-pack' ? ['layout'] : ['layout', 'inputs'], row.key);
         assert.equal(current.board.shared.topology, genre === 'nikuzuke' ? 'square-with-diagonal-links' : 'square-diagonal');
         assert.equal(layers.length, 1);
@@ -104,7 +114,8 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
   assert.equal(pairedCells, 3);
   for (const genre of mixed.keys()) assert(changed.has(genre), genre);
   for (const genre of diagonals) assert(changed.has(genre), genre);
-  assert.equal(changed.size - mappings - paths - walls - pairedCells - mixed.size - diagonals.size, 158);
+  for (const genre of vertices) assert(changed.has(genre), genre);
+  assert.equal(changed.size - mappings - paths - walls - pairedCells - mixed.size - diagonals.size - vertices.size, 158);
   console.log('Engine workspaces', { total: before.length, original, installed, improved, mappings, paths, walls, pairedCells, mixed: mixed.size });
 });
 

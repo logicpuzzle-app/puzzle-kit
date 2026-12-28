@@ -1121,3 +1121,182 @@ test('Nikuzuke disallows outside diagonals and locks printed links in the border
   expect(marks).toEqual([{ field: 'vertexClues', value: 'cross' }, { field: 'edgeClues', value: 'link' }]);
   expect(Object.values(answer.lines)).toMatchObject([{ lineTarget: 'edge' }]);
 });
+
+test('Mejilink locks missing dividers and keeps the outside opening separate from an empty loop', async ({ page }) => {
+  const { site, tool, save, svg, play } = await paired(page, 'rule-0145');
+  await page.locator('[data-input-field=shape] input').check();
+  await tool('outside-open');
+  await site(0).click();
+  await play();
+  await expect(svg).toHaveAttribute('data-input-board', 'vertexLine');
+  await expect(site(0)).toHaveAttribute('aria-disabled', 'true');
+  await page.locator('[data-answer-tool="1"]').click();
+  await site(1).click();
+  const file = await save();
+  expect(file.settings.values.shape).toBe('allow-empty-loop');
+  expect(file.marks).toEqual([{ field: 'outside', value: 'open' }]);
+  expect(Object.values(file.answer.lines)).toMatchObject([{ fromType: 'vertex', toType: 'vertex' }]);
+  expect(Object.keys(file.answer.symbols)).toHaveLength(0);
+});
+
+test('Heyapin stores a corner pin and an explicit empty point in the vertex layer', async ({ page }) => {
+  const { site, tool, save, play, svg } = await paired(page, 'rule-0280');
+  await page.locator('[data-input-field=sharedPinsOnly] input').check();
+  await tool('region');
+  await site(0).click();
+  await tool('area-total');
+  await page.locator('.kit-palette').getByRole('spinbutton').fill('1');
+  await site(0).click();
+  await play();
+  await expect(svg).toHaveAttribute('data-input-board', 'vertexMark');
+  await expect(page.getByText('格子点を選んで印を置くか消します。', { exact: true })).toBeVisible();
+  await page.locator('[data-answer-tool="1"]').click();
+  await site(1).focus();
+  await page.keyboard.press('Enter');
+  await page.locator('[data-answer-tool="0"]').click();
+  await site(0).click();
+  const file = await save();
+  expect(file.settings.values.sharedPinsOnly).toBe(true);
+  expect(file.marks).toEqual([{ field: 'cells', value: 1 }]);
+  expect(Object.values(file.answer.symbols)).toMatchObject([
+    { pointType: 'vertex', symbolType: 'rule-vertex' }, { pointType: 'vertex', symbolType: 'cross' },
+  ]);
+});
+
+test('Decoration Tree preserves all three branch colors and the black junction across reload', async ({ page }) => {
+  const { site, tool, save, play, content } = await paired(page, 'rule-0495');
+  await tool('vertex-black');
+  await site(1).click();
+  await play();
+  for (const n of [1, 2, 3]) {
+    await page.locator('[data-answer-tool="' + n + '"]').click();
+    await site(n - 1).click();
+  }
+  const image = await content();
+  const file = await save();
+  expect(file.marks).toEqual([{ field: 'vertexClues', value: 'black' }]);
+  expect(Object.values(file.answer.lines)).toMatchObject(['yellow', 'magenta', 'cyan'].map(ruleColor =>
+    ({ ruleColor, fromType: 'vertex', toType: 'vertex' })));
+  await page.reload();
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+    name: 'tree.json', mimeType: 'application/json', buffer: file.buffer,
+  });
+  await expect(site(0)).toBeVisible();
+  expect(await content()).toEqual(image);
+  expect((await save()).answer).toEqual(file.answer);
+});
+
+test('Crosswall can combine area and depth without replacing either value', async ({ page }) => {
+  const { site, tool, save, play } = await paired(page, 'rule-0520');
+  const number = page.locator('.kit-palette').getByRole('spinbutton');
+  await tool('number');
+  await number.fill('3');
+  await site(0).click();
+  await tool('depth-count');
+  await number.fill('1');
+  await site(0).click();
+  await play();
+  await page.locator('[data-answer-tool="1"]').click();
+  await site(0).click();
+  await site(0).click();
+  const file = await save();
+  expect(file.marks).toEqual([{ field: 'cells', value: '3@1' }]);
+  expect(Object.keys(file.answer.lines)).toHaveLength(0);
+});
+
+test('Line of Sight distinguishes directionless questions from directed counts', async ({ page }) => {
+  const { site, tool, save } = await paired(page, 'rule-0676');
+  const palette = page.locator('.kit-palette');
+  const direction = palette.getByRole('combobox');
+  await palette.locator('[data-input-field=shape] input').check();
+  await tool('sight-question');
+  await direction.selectOption('none');
+  await site(0).click();
+  await direction.selectOption('left');
+  await site(1).click();
+  await tool('diagonal-count');
+  await direction.selectOption('down');
+  await palette.getByRole('spinbutton').fill('0');
+  await site(2).click();
+  const file = await save();
+  expect(file.settings.values.shape).toBe('all-vertices');
+  expect(file.marks).toEqual(['none:?', 'left:?', 'down:0'].map(value => ({ field: 'cells', value })));
+});
+
+test('Diamond Chain skips fixed centers on the frame and around a wall', async ({ page }) => {
+  const { site, tool, save, play, svg } = await paired(page, 'diamond-chain');
+  await tool('wall');
+  await site(0).click();
+  await play();
+  await expect(site(0)).toHaveAttribute('aria-disabled', 'true');
+  await page.locator('[data-answer-tool="1"]').click();
+  const firstFree = svg.locator('[data-input-slot][aria-disabled="false"]').first();
+  await firstFree.click();
+  const file = await save();
+  expect(file.marks).toEqual([{ field: 'cells', value: 'wall' }]);
+  expect(Object.values(file.answer.symbols)).toMatchObject([{ pointType: 'vertex', symbolType: 'rule-vertex' }]);
+});
+
+test('Myopia combines both kinds of arrows in all directions and undoes one step', async ({ page }) => {
+  const { site, tool, save, undo, redo } = await paired(page, 'myopia');
+  for (const kind of ['near', 'far']) for (const dir of ['u', 'r', 'd', 'l']) {
+    await tool(kind + '-' + dir);
+    await site(0).click();
+  }
+  await undo();
+  expect((await save()).marks).toEqual([{ field: 'cells', value: 'near-urdl/far-urd' }]);
+  await redo();
+  expect((await save()).marks).toEqual([{ field: 'cells', value: 'near-urdl/far-urdl' }]);
+});
+
+test('Redemption keeps zero and unknown endpoints separate from a crossed out edge', async ({ page }) => {
+  const { site, tool, save, play } = await paired(page, 'redemption');
+  await tool('vertex-number-zero');
+  await page.locator('.kit-palette').getByRole('spinbutton').fill('0');
+  await site(0).click();
+  await tool('vertex-question');
+  await site(1).click();
+  await play();
+  await page.locator('[data-answer-tool="0"]').click();
+  await site(0).click();
+  const file = await save();
+  expect(file.marks).toEqual([0, 'question'].map(value => ({ field: 'vertexClues', value })));
+  expect(Object.values(file.answer.symbols)).toMatchObject([{ pointType: 'edge', symbolType: 'cross' }]);
+});
+
+test('Sheep Wolf Slitherlink preserves animals, side counts and the all-vertices switch', async ({ page }) => {
+  const { site, tool, save, play } = await paired(page, 'sheep-wolf-slitherlink');
+  await page.locator('[data-input-field=shape] input').check();
+  await tool('sheep');
+  await site(0).click();
+  await tool('wolf');
+  await site(1).click();
+  await tool('side-count');
+  await page.locator('.kit-palette').getByRole('spinbutton').fill('2');
+  await site(2).click();
+  await play();
+  await page.locator('[data-answer-tool="1"]').click();
+  await site(0).click();
+  const file = await save();
+  expect(file.marks).toEqual(['sheep', 'wolf', 2].map(value => ({ field: 'cells', value })));
+  expect(file.settings.values.shape).toBe('all-vertices');
+  expect(Object.values(file.answer.lines)).toMatchObject([{ fromType: 'vertex', toType: 'vertex' }]);
+});
+
+test('Venn uses the eight clue colors with an uncolored line layer', async ({ page }) => {
+  const { site, tool, save, play } = await paired(page, 'venn');
+  const colors = ['white', 'cyan', 'magenta', 'blue', 'yellow', 'green', 'red', 'black'];
+  for (const [i, name] of colors.entries()) {
+    await tool(name);
+    await site(i).click();
+  }
+  await play();
+  await expect(page.locator('[data-answer-tool]')).toHaveCount(2);
+  await page.locator('[data-answer-tool="1"]').click();
+  await site(0).click();
+  const { marks, answer } = await save();
+  expect(marks).toEqual(colors.map(value => ({ field: 'cells', value })));
+  expect(Object.values(answer.lines)).toHaveLength(1);
+  expect(Object.values(answer.lines)[0]).not.toHaveProperty('ruleColor');
+});
