@@ -657,6 +657,7 @@ export const ja = {
   'ruleDb.grayInk': '灰色マス',
   'ruleDb.ink': '黒マス',
   'ruleDb.whiteDot': '白マス',
+  'ruleDb.sharedPointLines': '始点を選ぶと終点候補が出ます。線は実線の輪、除外は×付きの輪で示します。',
   'ruleDb.sharedVertexMoves': '隣り合う格子点を2つタップするか、点から点へドラッグします。斜めにも引けます。',
   'ruleDb.sharedMoves': '2マスを順にタップするか、マスからマスへドラッグします。同じ線で消せます。',
   'ruleDb.sharedEdges': '辺をタップするか、線に沿ってドラッグします。同じ印で消せます。',

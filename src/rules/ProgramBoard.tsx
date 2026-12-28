@@ -1,4 +1,5 @@
 import { isMovePattern } from '../rule-kit/shared/moves';
+import { useInputs } from './shared/context';
 import { InputPalette } from './shared/InputPalette';
 import { useRelationKeys } from './useRelationKeys';
 import { ArrowBSymbol } from '../components/canvas/symbols/ArrowSymbols';
@@ -409,6 +410,7 @@ function chooseAnswer(store: ProgramSession['store'], choice: Choice) {
 }
 
 function AnswerTools({ session }: Props) {
+  const inputs = useInputs();
   const { t, i18n } = useTranslation();
   const { store: useBoard, program } = session;
   const { issue, setIssue, guide, related } = useFeedback(session, i18n.language);
@@ -482,6 +484,7 @@ function AnswerTools({ session }: Props) {
   const label = feedback instanceof RoomDigitOverflow ? t(feedback.messageKey, feedback.values) :
     t(issue ? 'ruleDb.violation.' + issue.reason : message ? 'ruleDb.' + message :
       session.plan.shared ? (session.plan.shared.topology === 'octovertex' ? 'ruleDb.sharedVertexMoves' :
+        session.plan.shared.topology === 'pairs' && inputs?.layer === 'line' ? 'ruleDb.sharedPointLines' :
         isMovePattern(session.plan.shared.topology) ? 'ruleDb.sharedMoves' :
         session.plan.answer === 'path' ? 'ruleDb.sharedEdges' :
         session.plan.answer === 'vertexMark' ? 'ruleDb.markVertex' : 'ruleDb.sharedCells') : hint);

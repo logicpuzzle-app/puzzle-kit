@@ -6,7 +6,7 @@ import { readAnswer } from '../../rule-kit/shared/answer';
 import { locationOf } from '../../rule-kit/shared/tools';
 import type { CanvasProps } from '../../components/canvas/CanvasOverride';
 import { useInputs, type CommonInputs } from './context';
-import { clueDots, diagonalVertices, diagram, linkBoard, mirrorBoard, mixedEdges, shadedNumbers } from './diagram';
+import { clueDots, diagonalVertices, diagram, linkBoard, mirrorBoard, mixedEdges, pointLines, shadedNumbers } from './diagram';
 import { neighbor, sites, type Point, type Site } from './sites';
 import { useMoveInput } from './useMoveInput';
 import { startStroke } from './stroke';
@@ -77,6 +77,8 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
     if (visible.genre === 'kin-kon-kan')
       return diagram(mirrorBoard(api, visible, state, trial), box, false, visible);
     const dots = view.spec.clueDot && answer && showClues ? clueDots(api, visible, answer.values, trial?.levels.shade) : '';
+    if (view.spec.topology === 'pairs')
+      return diagram(pointLines(view, visible, answer?.values, trial), box, false, visible);
     // Keep Shape Grid's given frame visible and the centers of its cells clear.
     if (view.spec.topology === 'octovertex')
       return diagram(diagonalVertices(view, visible, state, trial), box, false, visible);
@@ -212,7 +214,15 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
               onKeyDown={e => key(e, site)} fill="transparent" />;
           })}
           {moves.start && <g className="kit-move-preview" pointerEvents="none">
-            {moves.choices.map(site => <circle key={site.slot} cx={site.point[0]} cy={site.point[1]} r="15" />)}
+            {moves.choices.map(site => {
+              if (view.spec.topology !== 'pairs')
+                return <circle key={site.slot} cx={site.point[0]} cy={site.point[1]} r="15" />;
+              const value = moves.marked.get(site);
+              return <g key={site.slot} transform={`translate(${site.point.join(' ')})`} data-move-value={value}>
+                <circle r="15" />
+                {value === 0 && <path d="M7 -15l8 8m0 -8l-8 8" />}
+              </g>;
+            })}
             {moves.hover && <line x1={moves.start.point[0]} y1={moves.start.point[1]}
               x2={moves.hover.point[0]} y2={moves.hover.point[1]} />}
             <circle className="kit-move-start" cx={moves.start.point[0]} cy={moves.start.point[1]} r="17" />
