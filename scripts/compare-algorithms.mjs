@@ -192,6 +192,19 @@ export function compareModules(embedded, rebuilt) {
     count++;
     return expected;
   }
+  for (const genre of ['kouchoku', 'unparalleled', 'taj-mahal', 'oddstitch', 'unrectangles', 'untangram']) {
+    const vertexClues = genre === 'taj-mahal' ? Array.from({ length: 9 }, (_, i) => i === 4 ? 'circle' : null)
+      : ['kouchoku', 'unparalleled'].includes(genre) ? ['dot', null, 'dot', null, null, null, 'dot', null, 'dot'] : undefined;
+    const board = { genre, h: 2, w: 2, cells: [genre === 'unrectangles' ? 'unused' : null, null, null, null], vertexClues };
+    const { pairs, fixed } = check({ inputVertexSegments: board });
+    assert.equal(pairs.length, fixed.length);
+    assert.equal(pairs.length, genre === 'oddstitch' || genre === 'taj-mahal' ? 8 : vertexClues ? 6 : 28);
+    const layer = { fixed, max: 1, phase: 'check', values: fixed.map(() => null) };
+    assert.deepEqual(check({ inputSegmentLayer: { board, layer } }), fixed);
+    check({ inputSegmentLayer: { board, layer: { ...layer, max: 2 } } }, false);
+    check({ inputSegmentLayer: { board, layer: { ...layer, fixed: fixed.slice(1) } } }, false);
+    check({ inputVertexSegments: { ...board, w: 1 } }, false);
+  }
   for (const [genre, cells, ends] of [
     ['dot-square', ['dot', null, 'dot', 'dot'], [0, 2, 3]],
     ['dot-triangle', [null, null, null, null], []],
