@@ -227,6 +227,8 @@ export function acceptedBoard(api: InputModule, spec: InputProfile, raw: unknown
   const options = api.genreOptions(spec.genre, board);
   if (structuralKey(api.profile(board)) !== structuralKey(sharedEditor(spec.operator)!.profile) ||
       !!options.rimLines !== !!spec.rim || !!options.diamondGrid !== !!spec.diamond ||
+      (spec.genre === 'nikuzuke' && typeof options.canPlace !== 'function') ||
+      (spec.genre === 'kin-kon-kan' && typeof options.editorValue !== 'function') ||
       !api.validPuzzle(board, descriptor))
     throw Error('Invalid board for installed inputs');
   const { canPlace } = options;
