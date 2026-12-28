@@ -7,6 +7,7 @@ import { Figures } from './Figures';
 import type { CommonInputs } from './context';
 
 const titles: Record<string, [string, string]> = {
+  visitAllCells: ['火のマスも含めてすべてのマスを通る', 'Visit all cells, including fire'],
   outsideShading: ['黒マスをすべて輪の外に置く', 'All shaded cells outside the loop'],
   grayClues: ['ヒントのマスを灰色で表示', 'Gray clue cells'],
   linkMode: ['結び方', 'Links'], pieceCount: ['ピースの数', 'Pieces'],
@@ -172,16 +173,19 @@ function SingleField({ inputs, view, field }: Props) {
       </select>
     </label>;
   }
-  if (field === 'shape' && view.spec.genre === 'la-paz') {
-    const label = en ? 'Clue cells may be shaded. Ignore numbers in shaded cells.' :
-      'ヒントのマスも黒く塗れる（黒く塗った数字は無視）';
-    if (!problem || preview) return value === 'liar' ? <span data-input-field={field}>{label}</span> : null;
+  if (field === 'shape' && (view.spec.genre === 'la-paz' || view.spec.genre === 'balloon-box')) {
+    const balloons = view.spec.genre === 'balloon-box';
+    const mode = balloons ? 'separate-string' : 'liar';
+    const label = balloons ? (en ? 'Join adjacent cells of the same string outside balloons' :
+      '灰マスの外で同じひものマスが辺で接したら結ぶ') :
+      en ? 'Clue cells may be shaded. Ignore numbers in shaded cells.' : 'ヒントのマスも黒く塗れる（黒く塗った数字は無視）';
+    if (!problem || preview) return value === mode ? <span data-input-field={field}>{label}</span> : null;
     return <label data-input-field={field}>
-      <input type="checkbox" checked={value === 'liar'} onChange={e => apply(e.target.checked ? 'liar' : undefined)} />
+      <input type="checkbox" checked={value === mode} onChange={e => apply(e.target.checked ? mode : undefined)} />
       {label}
     </label>;
   }
-  if (field === 'outsideShading' || field === 'grayClues') {
+  if (field === 'outsideShading' || field === 'grayClues' || field === 'visitAllCells') {
     if (!problem || preview) return value ? <span data-input-field={field}>{title}</span> : null;
     return <label data-input-field={field}>
       <input type="checkbox" checked={value === true} onChange={e => apply(e.target.checked || undefined)} />

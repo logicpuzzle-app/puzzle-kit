@@ -27,6 +27,11 @@ const words: Record<string, string> = {
 // The same stamp may represent a wall, a tile boundary, or a required
 // contact. Keep the meaning printed by the installed editor in each view.
 const clueNames: Record<string, string> = {
+  '高さが変わる辺': 'Change of height', '辺の平均（整数部分）': 'Edge average (integer part)', 'マスの高さ': 'Height',
+  '島の橋の本数': 'Bridge count', '橋の本数が不明な島': 'Island with unknown count', 火: 'Fire',
+  '風船のマス': 'Balloon cell', '風船の面積': 'Balloon area', '面積を示さないひもの端': 'String end without area',
+  '軸の長さ': 'Pencil length', '長さを示さない軸': 'Pencil without length',
+  '上向きの芯': 'Tip up', '右向きの芯': 'Tip right', '下向きの芯': 'Tip down', '左向きの芯': 'Tip left',
   '花（枝先）': 'Flower (tip)', '実（直線）': 'Fruit (straight)', 'ハチドリ（曲がり角）': 'Hummingbird (bend)',
   'スライボン（三つまた）': 'Slybon (junction)', 丸の見通し: 'Circle with sight count',
   '部屋の黒マス数 ?': 'Unknown room count', 数字のない矢印マス: 'Unnumbered arrow cell', '矢印付きの？': 'Arrow with ?',
@@ -85,8 +90,11 @@ export function installedLabels(program: InstalledProgram | undefined, english: 
       const values = options.tools?.[layer];
       const choices = typeof values === 'function' ? values(board) : values;
       if (choices) return choices.map(([, name]) => english ? answerEnglish(name) : name).join(' / ');
-      if (spec.layers.length === 2 && layer === 'border') return english ? 'Border / ×' : '境界線 / ×';
-      if (spec.layers.length === 2) return layer === 'shade'
+      if (spec.layers.length < 2) return;
+      if (layer === 'value') return options.zeroIsNumber ? (english ? 'Number including 0' : '数字（0を含む）') :
+        (english ? 'Number / Blank' : '数字 / 空き');
+      if (layer === 'border') return english ? 'Border / ×' : '境界線 / ×';
+      return layer === 'shade'
         ? (english ? 'Shade / White dot' : '黒く塗る / 白い点') : (english ? 'Line / ×' : '線 / ×');
     },
   };

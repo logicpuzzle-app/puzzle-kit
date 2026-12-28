@@ -7,6 +7,8 @@
   justify-content: center;
   gap: 5px;
 }
+.kit-answer-group[data-shared-edge][data-answer-layer="line"] .kit-location { color: #155eb0; }
+.kit-answer-group[data-shared-edge][data-answer-layer="border"] .kit-location { color: #a3460a; }
 .kit-answer-group {
   border: 1px solid transparent;
   border-radius: 5px;

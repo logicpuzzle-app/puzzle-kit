@@ -70,6 +70,8 @@ function Clues({ inputs, view }: Props) {
           }} />}
     </label>)}
     {range && <small>{range.join('–')}</small>}
+    {tool === 'edge-area-total' && view.spec.genre === 'topo' &&
+      <small>{en ? 'Enter 2 to show 2.5' : '2を入れると2.5と表示'}</small>}
     {series && !numeric?.slots && <small>{en ? 'Comma-separated' : 'カンマ区切り'} {numeric?.symbols?.join(' ')}</small>}
   </>;
 }
@@ -96,10 +98,14 @@ function Answers({ inputs, view, layout }: Props & { layout: InputView['answer']
     </label>}
   </>;
   if (view.answer.layers.length === 1) return tools;
-  const name = layer === 'value' ? (english ? 'Numbers' : '数字') :
+  const name = layer === 'value' && view.spec.genre === 'fire-walk' ? (english ? 'Fire turns' : '火の曲がり方') :
+    layer === 'value' && view.spec.genre === 'pencils' ? (english ? 'Tip' : '芯') :
+    layer === 'line' && view.spec.genre === 'balloon-box' ? (english ? 'String' : 'ひも') :
+    layer === 'line' && layout.sharedEdges ? (english ? 'Path' : '線') :
+    layer === 'value' ? (english ? 'Numbers' : '数字') :
     pairedCells ? (english ? 'Shading' : '塗り') : layer === 'shade' ? (english ? 'Cells' : 'マス') :
     layer === 'border' ? (english ? 'Borders' : '境界') : (english ? 'Edges' : '辺');
-  return <div className="kit-answer-group" role="group" aria-label={name} data-answer-layer={layer} data-active={selected}>
+  return <div className="kit-answer-group" role="group" aria-label={name} data-answer-layer={layer} data-shared-edge={layout.sharedEdges || undefined} data-active={selected}>
     <span className="kit-location">{name}</span>
     {tools}
     <button className="btn-office" type="button" data-input-erase={layer}

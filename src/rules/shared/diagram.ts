@@ -1,3 +1,5 @@
+import type { InputView } from '../../rule-kit/shared/actions';
+import { sites } from './sites';
 import type { Answers, BoardWithGenre, InputModule } from '../../rule-kit/shared/profile';
 
 // Give a trusted pack's drawing the Kit palette. An SVG image is an isolated
@@ -74,6 +76,30 @@ function clueInk(board?: BoardWithGenre) {
     return `.user-num,.wall-num,.given-num { font-size:${size}px }
       .user-num,.trial-fill > text { paint-order:stroke fill; stroke:white; stroke-width:2.5 }`;
   }
+  if (board?.genre === 'pencils' || board?.genre === 'balloon-box' || board?.genre === 'fire-walk') {
+    const digits = board.cells.reduce<number>((width, c) => typeof c === 'number' ? Math.max(width, String(c).length) : width, 1);
+    const size = digits > 3 ? 13 : digits > 2 ? 16 : board.genre === 'fire-walk' ? 22 : 19;
+    // A fire turn replaces the center of its square. Keep the small
+    // question mark or number above that inset, including on a solution.
+    const corner = board.genre === 'fire-walk' ?
+      'g[transform$="scale(.5)"] > text.given-num { transform:translate(-2px,-10px); font-size:18px; stroke:var(--mark-turning-fill) }' : '';
+    return `${corner}
+      .kit-no-line:not(.trial) { color:var(--blue) }
+      .kit-no-border:not(.trial) { color:#a3460a }
+      .user-border { stroke:#a3460a }
+      .given-num { font-size:${size}px; paint-order:stroke fill; stroke:white; stroke-width:3.5; stroke-linejoin:round }`;
+  }
+  if (board?.genre === 'topo') {
+    // Leave the pack's 26-unit strip around an average clear even when
+    // both cells contain two digits and the average itself is 98.5.
+    return `.user-num,.given-num { font-size:16px }
+      text[font-size="12"] { font-size:10.5px; font-weight:600 }
+      text[font-size="13"] { font-size:13px }`;
+  }
+  if (board?.genre === 'key-west' || board?.genre === 'kazuburo')
+    return `.user-num,.given-num,.wall-num { font-size:21px }
+      text[font-size="13"] { font-size:13px; text-anchor:start }
+      .user-num,.trial-fill > text { paint-order:stroke fill; stroke:white; stroke-width:4 }`;
   if (board?.genre === 'lix-loop') {
     const fill = board.grayClues ? '' : ':root { --board-unused:#eff6ff }';
     return fill + '.arrow-clue { font-size:15px }';
@@ -118,6 +144,47 @@ export function shadedNumbers(api: InputModule, board: BoardWithGenre, state: An
         `<path d="${cross}" stroke="white" stroke-width="5"/><path d="${cross}" stroke="currentColor" stroke-width="2.4"/></g>`;
     }
   });
+  return art;
+}
+
+/** An explicit absence belongs to one layer. In particular a fixed zero
+ * in Balloon Box must not add a cross on the other editable layer. */
+export function mixedEdges(view: InputView, board: BoardWithGenre, state: Answers, marks?: Answers,
+  trial?: { levels: Record<string, number[]> }) {
+  const { api } = view;
+  const split = view.spec.layers.includes('line') && view.spec.layers.includes('border');
+  const drawing = { ...state };
+  const positive = (layer: string) => state[layer]?.map(v => v === 0 ? null : v) ?? [];
+  if (split) {
+    drawing.line = positive('line');
+    drawing.border = positive('border');
+  }
+  if (view.spec.layers.includes('value')) drawing.value = positive('value');
+  let art = api.boardContent(board, drawing, undefined, undefined, trial);
+  if (!marks) return art;
+  marks.value?.forEach((n, i) => {
+    if (n !== 0) return;
+    const [x, y] = api.center(board, i);
+    const color = trialClass(trial?.levels.value[i]);
+    art += `<circle class="kit-explicit-dot${color}" cx="${x - 14}" cy="${y + 14}" r="3.5"/>`;
+  });
+  if (!split) return art;
+  for (const layout of view.answer.layers) {
+    const { layer } = layout;
+    if (layer === 'value' || !marks[layer]?.includes(0)) continue;
+    // Use the live center-to-center or vertex-to-vertex segment. Keep a
+    // path cross and a wall cross on different arms at the same midpoint.
+    for (const { slot, ends, point } of sites(view, undefined, false, layout)) {
+      if (marks[layer][slot] !== 0) continue;
+      if (!ends) throw Error('Missing edge endpoints');
+      const x = point[0] - Math.abs(ends[0][0] - ends[1][0]) / 4;
+      const y = point[1] - Math.abs(ends[0][1] - ends[1][1]) / 4;
+      const color = trialClass(trial?.levels[layer][slot]);
+      const cross = `M${x - 3.5} ${y - 3.5}l7 7m0 -7l-7 7`;
+      art += `<g class="kit-no-${layer}${color}" stroke-linecap="round" fill="none">` +
+        `<path d="${cross}" stroke="white" stroke-width="4.5"/><path d="${cross}" stroke="currentColor" stroke-width="2.4"/></g>`;
+    }
+  }
   return art;
 }
 

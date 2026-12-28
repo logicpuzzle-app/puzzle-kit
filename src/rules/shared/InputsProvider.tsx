@@ -40,7 +40,8 @@ function Inputs({ session, children }: { session: ProgramSession; children: Reac
   const [invalid, setInvalid] = useState<typeof source>();
   const available = view && clueTools(view);
   const growth = draft?.tool === 'growth' && shared?.fields?.includes('growthArrows');
-  const layer = selectedLayer && shared?.layers.includes(selectedLayer) ? selectedLayer : shared!.layers[0];
+  const layer = selectedLayer && shared?.layers.includes(selectedLayer) ? selectedLayer :
+    shared?.genre === 'fire-walk' ? 'line' : shared!.layers[0];
   const palette = view?.answer.layers.find(part => part.layer === layer)?.choices;
   const selected = palette?.length && !palette.some(([n]) => Number(n) === answer) ? Number(palette[0][0]) : answer;
   const choice = draft && (available?.includes(draft.tool) || growth) ? draft : (view ? chooseClue(view, available![0]) :
