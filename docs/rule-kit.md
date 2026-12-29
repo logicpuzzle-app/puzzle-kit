@@ -603,6 +603,25 @@ A shaded number is ignored. Clearing this option locks the clue cells again.
 In Gravel, the board is tilted. Arrow keys move along its logical rows and
 columns. Click inside a diamond to edit it, including near its tips.
 
+### Combining room counts, symbols and paths
+
+- In Heyajirimisaki, place the room count in the corner and the circle
+  or arrow in the center of the same cell. Reapply either stamp to
+  remove that part while keeping the other. A question mark in the corner
+  leaves the room count open.
+- In Bonsai Gardening, draw branches with the line tools. Choose **Root**
+  in the bottom row to mark where the trunk enters. **No root** adds a
+  dot. All cells above the bottom row are locked for these two tools.
+- In LIX Loop, choose a direction and the most frequent type or tied types.
+  Use the separate question mark for a clue without an arrow. **Gray clue
+  cells** changes the background and hides question marks. **All shaded
+  cells outside the loop** changes the rule used for checking.
+- In Magic Shape, use `#` for a piece cell, `.` for a gap and `/` between
+  rows. Preview the piece before choosing **Apply**. For example, `##/#.`
+  makes a three-cell L. The rows must have equal width and the filled
+  cells must connect by their sides in a grid up to 12 by 12. Connections
+  between cells require a line. Boundaries rule it out.
+
 ### Opening a variant example
 
 Select a branch in the variant tree, choose its example number, then use **Open in Kit**. The player and editor share that example's board. **Check progress**, **Submit answer** and **Solve** use its extra condition even after clue edits. Switching to another example, another branch or the standard puzzle keeps the boards separate while the catalog stays open. Use **Save with rules** to keep the branch and its condition. Ordinary board files omit the variant selection.
@@ -809,8 +828,9 @@ patterns and patterns requiring multiple actions separately. Run the
 numbered check below to compare the solver requests and results with the
 native executable. See the checks for [158 input profiles](qa/rule-inputs-20261228/README.md),
 [48 additional rule mappings](qa/rule-mapping-20261228/README.md),
-[15 rules with cell marks and lines](qa/shade-line-20261228/README.md)
-and [five rules with cell marks and borders](qa/shade-border-20261228/README.md).
+[15 rules with cell marks and lines](qa/shade-line-20261228/README.md),
+[five rules with cell marks and borders](qa/shade-border-20261228/README.md),
+and [four rules with combined clues](qa/mixed-clues-20261228/README.md).
 
 In Curve Data, draw a connected figure using the horizontal and vertical
 segments in the figure editor. A referenced figure cannot be deleted.

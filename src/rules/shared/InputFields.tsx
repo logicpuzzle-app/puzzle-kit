@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { setInputFields, type InputView } from '../../rule-kit/shared/actions';
 import type { Parameter } from '../../rule-kit/shared/profile';
+import { pieceRows } from '../../rule-kit/shared/shapes';
 import { chooseClue } from '../../rule-kit/shared/tools';
 import { Figures } from './Figures';
 import type { CommonInputs } from './context';
@@ -27,16 +28,17 @@ function parse(field: string, draft: string) {
   return parts.map(Number);
 }
 
+function Piece({ rows }: { rows: string[] }) {
+  const width = Math.max(...rows.map(row => row.length));
+  return <svg role="img" aria-label={rows.join('/')} viewBox={`0 0 ${width} ${rows.length}`}
+    width={Math.min(52, 9 * width)} height={Math.min(40, 9 * rows.length)}>
+    {rows.map((row, y) => Array.from(row, (cell, x) => cell === '#' &&
+      <rect key={x} x={x + 0.03} y={y + 0.03} width=".94" height=".94" />))}
+  </svg>;
+}
+
 function PieceList({ pieces }: { pieces: string[] }) {
-  return <span className="kit-shapes">{pieces.map((piece, i) => {
-    const rows = piece.split('/');
-    const width = Math.max(...rows.map(row => row.length));
-    return <svg key={i} role="img" aria-label={piece} viewBox={`0 0 ${width} ${rows.length}`}
-      width={Math.min(52, 9 * width)} height={Math.min(40, 9 * rows.length)}>
-      {rows.map((row, y) => Array.from(row, (cell, x) => cell === '#' &&
-        <rect key={x} x={x + 0.03} y={y + 0.03} width=".94" height=".94" />))}
-    </svg>;
-  })}</span>;
+  return <span className="kit-shapes">{pieces.map((piece, i) => <Piece key={i} rows={piece.split('/')} />)}</span>;
 }
 
 type Props = { inputs: CommonInputs; view: InputView; field: string };
@@ -44,6 +46,7 @@ type Props = { inputs: CommonInputs; view: InputView; field: string };
 export function InputFields(props: Props) {
   const { inputs, view, field } = props;
   const { english: en, choice, problem, preview, erase } = inputs;
+  if (field === 'shape' && view.spec.genre === 'magic-shape') return <PieceField {...props} />;
   if (field === 'figures') return <Figures inputs={inputs} view={view} />;
   if (field === 'growthArrows') {
     const title = en ? 'Growth arrow' : '成長の矢印';
@@ -96,6 +99,33 @@ function WordList({ inputs, view }: Props) {
     </label>
     <button type="submit" className="btn-office" disabled={words === list && letters === saved}>
       {en ? 'Apply' : '適用'}</button>
+  </form>;
+}
+
+function PieceField({ inputs, view, field }: Props) {
+  const { english: en, problem, preview, session } = inputs;
+  const title = en ? 'Piece shape' : 'ピースの見本';
+  const original = view.source.puzzle.problem.ruleParameters!.inputs!.values;
+  const saved = String(original[field] ?? view.api.fresh(view.spec.genre, view.board.h, view.board.w).shape);
+  const [draft, edit] = useState(saved);
+  const next = draft.trim().normalize('NFKC');
+  const editable = problem && !preview;
+  const rows = pieceRows(editable ? next : saved);
+  const piece = rows && <span className="kit-shapes"><Piece rows={rows} /></span>;
+  if (!editable) return <span data-input-field={field}>{title} {piece}</span>;
+  return <form className="kit-fields" data-input-field={field} onSubmit={e => {
+    e.preventDefault();
+    if (rows && next !== saved) inputs.reject(!setInputFields(session.store, view, { ...original, [field]: next }));
+  }}>
+    <label>{title}
+      <input className="input-office w-28" value={draft} maxLength={155} spellCheck={false}
+        aria-invalid={!rows} onChange={e => edit(e.target.value)} />
+    </label>
+    <button type="submit" className="btn-office" disabled={!rows || next === saved}>{en ? 'Apply' : '適用'}</button>
+    {piece}
+    <small>{en ? '# filled, . empty, / next row' : '# は塗り、. は空白、/ で改行'}</small>
+    {!rows && <span role="alert">{en ? 'Use equal rows up to 12 × 12. Connect the filled cells by their sides.'
+      : '各行の長さをそろえ、12行12列以内で塗ったマスを辺でつないでください。'}</span>}
   </form>;
 }
 

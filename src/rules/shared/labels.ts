@@ -26,6 +26,10 @@ const words: Record<string, string> = {
 // The same stamp may represent a wall, a tile boundary, or a required
 // contact. Keep the meaning printed by the installed editor in each view.
 const clueNames: Record<string, string> = {
+  '花（枝先）': 'Flower (tip)', '実（直線）': 'Fruit (straight)', 'ハチドリ（曲がり角）': 'Hummingbird (bend)',
+  'スライボン（三つまた）': 'Slybon (junction)', 丸の見通し: 'Circle with sight count',
+  '部屋の黒マス数 ?': 'Unknown room count', 数字のない矢印マス: 'Unnumbered arrow cell', '矢印付きの？': 'Arrow with ?',
+  方向付きの文字: 'Letters with arrow', ピースの境界: 'Piece boundary', ピースのつなぎ目: 'Piece connection',
   数字入りの灰マス: 'Numbered gray cell', 灰マス: 'Gray cell',
   ドミノの向きの黒マス数: 'Shaded cells along the domino', 個数を示さないマス: 'Unnumbered clue',
   接する黒マスの数: 'Touching shaded cells', 格子点の領域数: 'Regions at a vertex', '列・行の基地数': 'Bases in a column or row',

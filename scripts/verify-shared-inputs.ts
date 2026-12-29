@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { afterAll, it } from 'vitest';
+import opaque from '../e2e/fixtures/slitherlink-opaque-board.json' with { type: 'json' };
+import { createEmptyElements } from '../src/store/slices/elements/state';
+import { readBoardFile, writeBoardFile } from '../src/rule-kit/boardFile';
 import { loadManifest } from './pack-input';
 import { readRuleRuntime } from '../src/rule-kit/runtime';
 import { puzzleKitHost } from '../src/rule-kit/host';
@@ -46,7 +49,7 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
       if (current.board.shared.layers.length === 2) {
         assert(current.board.answer === 'path', row.key);
         const additionalTools = ['whitelink', 'rb-loop', 'cross-border-parity-loop', 'kurarin', 'seiza', 'pento-loop',
-          'tetritory', 'trizone'];
+          'tetritory', 'trizone', 'heyajirimisaki', 'bonsai', 'lix-loop', 'magic-shape'];
         assert.deepEqual(old, additionalTools.includes(current.board.shared.genre) ? ['inputs', 'layers'] : ['layers'], row.key);
         if (current.board.shared.layers.includes('border')) {
           assert.deepEqual(current.board.shared.layers, ['shade', 'border']);
@@ -73,10 +76,60 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
   assert.deepEqual(changed, new Set(signatures.map(p => p.genre)));
   assert.equal(installed - original, changed.size);
   assert.equal(mappings, 48);
-  assert.equal(paths, 15);
+  assert.equal(paths, 19);
   assert.equal(walls, 5);
   assert.equal(changed.size - mappings - paths - walls, 158);
   console.log('Engine workspaces', { total: before.length, original, installed, improved, mappings, paths, walls });
+});
+
+it('Magic Shape binds each bar or join to the live edge, including after an ID collision', () => {
+  const program = programs.find(p => p.doc.id === 'magic-shape')!;
+  const original = JSON.stringify(opaque);
+  const renamed = original.replaceAll('"border / 1"', '"a"');
+  const moved = original.replaceAll('"border / 1"', '"other"').replaceAll('"border / 2"', '"border / 1"');
+  function open(file: string) {
+    const session = createProgramSession(program, program.name);
+    const { store, plan: { shared } } = session;
+    assert(shared && program.inputs);
+    assert(store.getState().importPuzzle(file));
+    const problem = createEmptyElements();
+    problem.ruleParameters = { inputs: { arrays: ['edgeClues'], values: { pieceCount: 1, shape: '##/#.' } } };
+    store.setState({ puzzle: { ...store.getState().puzzle, problem, answer: createEmptyElements() },
+      currentSchemaId: null, activeLayer: 'problem' });
+    const current = () => inputView(store.getState(), shared, program.inputs!);
+    const mark = (id: string) => {
+      const v = current();
+      const { edgeClues } = v.mapping.problem;
+      const slot = edgeClues.index.edge.get(id);
+      assert(slot !== undefined);
+      assert(writeClue(store, v, 'edgeClues', edgeClues.items[slot], 'join'));
+      return programRequest(program, store.getState(), 'check');
+    };
+    return { session, store, current, mark };
+  }
+  const a = open(original), b = open(renamed), c = open(moved);
+  const reference = a.current().mapping.problem.edgeClues.items[0].id;
+  const view = b.current();
+  const { cells, vertexClues, edgeClues } = view.mapping.problem;
+  assert(cells.index.cell.has('a') && vertexClues.index.vertex.has('a') && edgeClues.index.edge.has('a'));
+  const cell = cells.items[cells.index.cell.get('a')!];
+  assert(!writeClue(b.store, view, 'edgeClues', cell, 'bar'));
+  assert(!writeClue(b.store, view, 'edgeClues', a.current().mapping.problem.edgeClues.items[0], 'join'));
+  const expected = a.mark(reference);
+  assert.deepEqual(b.mark('a'), expected);
+  assert(!writeClue(b.store, view, 'edgeClues', edgeClues.items[0], 'bar'));
+  const raw = JSON.parse(writeBoardFile(b.session, 'edit', runtime));
+  const { session: reopened } = readBoardFile(raw, runtime, false);
+  assert.deepEqual(programRequest(reopened.program, reopened.store.getState(), 'check'), expected);
+  const movedRequest = c.mark(reference);
+  assert.notDeepEqual(movedRequest, expected);
+  assert.deepEqual(c.current().board.edgeClues, [null, null, 'join', null]);
+  const topology = c.store.getState().topology!;
+  topology.edges.set('duplicate', { ...topology.edges.get(reference)!, id: 'duplicate' });
+  assert.throws(c.current);
+  topology.edges.delete('duplicate');
+  topology.edges.delete(reference);
+  assert.throws(c.current);
 });
 
 function drawing(src: string, box?: string) {

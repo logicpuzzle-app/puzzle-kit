@@ -617,3 +617,124 @@ test('Tetritory locks the two borders beside a blocked corner and keeps the base
   expect(Object.keys(answer.surfaces)).toHaveLength(2);
   expect(Object.keys(answer.lines)).toHaveLength(1);
 });
+
+test('Heyajirimisaki keeps room counts and central marks independently editable', async ({ page }) => {
+  const { tool, site, save, undo, play, select } = await paired(page, 'rule-0177');
+  const palette = page.locator('.kit-palette');
+  const expectCell = async (value: string | number) => {
+    expect((await save()).marks).toEqual([{ field: 'cells', value }]);
+  };
+  await tool('room-question');
+  await site(0).click();
+  await tool('circle-count');
+  await palette.getByRole('spinbutton', { name: '見通し' }).fill('0');
+  await site(0).click();
+  await expectCell('?/circle:0');
+  await site(0).click();
+  await expectCell('room-question');
+  await undo();
+  await tool('number-zero');
+  await palette.getByLabel('数字', { exact: true }).fill('2');
+  await site(0).click();
+  await expectCell('2/circle:0');
+  await tool('arrow-unknown');
+  await palette.getByRole('combobox', { name: '向き', exact: true }).selectOption('right');
+  await site(0).click();
+  await expectCell('2/right:?');
+  await play();
+  await select('shade', 1);
+  await expect(site(0)).toHaveAttribute('aria-disabled', 'true');
+  await expect(site(1)).toHaveAttribute('aria-disabled', 'false');
+});
+
+test('Bonsai reserves the root for the bottom row and draws only explicit no-root dots', async ({ page }) => {
+  const { tool, site, svg, play, group, select, save, content } = await paired(page, 'bonsai');
+  await tool('bird');
+  await site(0).click();
+  await play();
+  await select('shade', 1);
+  await expect(group('shade')).toContainText('根元なし');
+  await expect(site(0)).toHaveAttribute('aria-disabled', 'true');
+  const allowed = svg.locator('[data-input-slot][aria-disabled=false]');
+  await expect(allowed).toHaveCount(8);
+  await expect(allowed.first()).toHaveAccessibleName('マス 8行1列');
+  const dots = () => content().then(s => s.match(/r="2\.8"/g) ?? []);
+  expect(await dots()).toHaveLength(0);
+  await allowed.first().click();
+  await select('shade', 0);
+  await allowed.nth(1).click();
+  expect(await dots()).toHaveLength(1);
+  await select('line', 1);
+  await site(0).click();
+  const { answer, marks } = await save();
+  expect(marks).toEqual([{ field: 'cells', value: 'bird' }]);
+  expect(Object.keys(answer.lines)).toHaveLength(1);
+  expect(Object.keys(answer.surfaces)).toHaveLength(2);
+});
+
+test('LIX Loop reopens arrow letters, plain questions and both switches in English', async ({ page }) => {
+  const { site, tool, save, svg } = await open(page, 'lix-loop', 'en');
+  const palette = page.locator('.kit-palette');
+  await tool('lix-clue');
+  await palette.getByRole('combobox', { name: 'Direction', exact: true }).selectOption('left');
+  const letters = palette.getByRole('combobox', { name: 'Most frequent', exact: true });
+  await expect(letters.locator('option')).toHaveText(['L', 'I', 'X', 'LI', 'LX', 'IX', 'LIX', '?']);
+  await letters.selectOption('LIX');
+  await site(2).click();
+  await letters.selectOption('?');
+  await site(4).click();
+  await tool('question');
+  await site(6).click();
+  await palette.getByLabel('All shaded cells outside the loop').check();
+  const before = await svg.locator('image').getAttribute('href');
+  await palette.getByLabel('Gray clue cells').check();
+  const after = await svg.locator('image').getAttribute('href');
+  expect(after).not.toBe(before);
+  const file = await save();
+  expect(file.marks).toEqual(['left-LIX', 'left-?', 'question'].map(value => ({ field: 'cells', value })));
+  expect(file.settings.values).toEqual({ outsideShading: true, grayClues: true });
+  await page.reload();
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+    name: 'lix.json', mimeType: 'application/json', buffer: file.buffer,
+  });
+  await expect(svg.locator('image')).toHaveAttribute('href', after!);
+  await expect(palette.getByLabel('Gray clue cells')).toBeChecked();
+  expect((await save()).marks).toEqual(file.marks);
+});
+
+test('Magic Shape validates a piece before applying it and fixes both edge clues', async ({ page }) => {
+  const { tool, site, save, play, select, undo, redo } = await paired(page, 'magic-shape');
+  const field = page.locator('[data-input-field=shape]');
+  const shape = field.locator('input');
+  const apply = field.getByRole('button', { name: '適用' });
+  const original = (await save()).settings;
+  await shape.fill('#./.#');
+  await expect(shape).toHaveAttribute('aria-invalid', 'true');
+  await expect(field.getByRole('alert')).toBeVisible();
+  await expect(apply).toBeDisabled();
+  expect((await save()).settings).toEqual(original);
+  await shape.fill('＃＃＃／．＃．');
+  await expect(field.getByRole('img')).toHaveAccessibleName('###/.#.');
+  await apply.click();
+  await undo();
+  await expect(shape).toHaveValue(original.values.shape);
+  await redo();
+  await expect(shape).toHaveValue('###/.#.');
+  const count = page.locator('[data-input-field=pieceCount]');
+  await count.locator('input').fill('5');
+  await count.getByRole('button').click();
+  await tool('edge-bar');
+  await site(0).click();
+  await tool('edge-join');
+  await site(1).click();
+  await play();
+  await select('line', 1);
+  await expect(site(0)).toHaveAttribute('aria-disabled', 'true');
+  await expect(site(1)).toHaveAttribute('aria-disabled', 'true');
+  await site(2).click();
+  const { marks, settings, answer } = await save();
+  expect(marks).toEqual([{ field: 'edgeClues', value: 'bar' }, { field: 'edgeClues', value: 'join' }]);
+  expect(settings.values).toEqual({ pieceCount: 5, shape: '###/.#.' });
+  expect(Object.keys(answer.lines)).toHaveLength(1);
+});

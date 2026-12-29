@@ -5,7 +5,7 @@ import { digest } from './pack-input';
 import type { InputView } from '../src/rule-kit/shared/actions';
 import { locations, type BoardWithGenre, type Location, type Mark } from '../src/rule-kit/shared/profile';
 import {
-  chooseClue, clueTools, clueValue, directions, locationOf, type Choice,
+  chooseClue, clueTools, clueValue, directions, lixTypes, locationOf, type Choice,
 } from '../src/rule-kit/shared/tools';
 
 // Reproduce printed clues using only values available to a player in the
@@ -19,6 +19,14 @@ function candidates(view: InputView, field: Location, expected: NonNullable<Mark
   for (const tool of clueTools(view)) {
     if (locationOf(tool) !== field) continue;
     const base = chooseClue(view, tool);
+    if (tool === 'lix-clue') {
+      for (const direction of Object.keys(directions(view))) for (const type of lixTypes) {
+        const choice = { ...base, values: [type], direction };
+        const value = clueValue(view, choice, null);
+        if (value != null) possible.set(value, choice);
+      }
+      continue;
+    }
     const fields = [base.values];
     if (base.values.length) {
       fields.push([text], ...digits.map(n => [n]), digits);

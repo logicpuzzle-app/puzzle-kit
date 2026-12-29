@@ -219,6 +219,13 @@ export function compareModules(embedded, rebuilt) {
       assert.deepEqual(check({ inputShadeLine: partial }).line, [phase === 'judge' ? 0 : null]);
     }
   }
+  const square = Array(12).fill('#'.repeat(12)).join('/');
+  for (const piece of ['#', '##/#.', '#/#/#', '###/#.#/###', '.#./.##/...', square]) {
+    assert.deepEqual(check({ inputShapes: { piece } }), piece.split('/'));
+  }
+  for (const piece of [null, 1, [], '', '.', '#/', '##/#', '＃', '..#/#..', '#./.#', '#'.repeat(13), square + '.']) {
+    check({ inputShapes: { piece } }, false);
+  }
   for (const [h, w] of [[1, 6], [6, 1], [3, 5], [50, 50]]) {
     const count = h * (w - 1) + (h - 1) * w;
     const edges = Array.from({ length: count }, (_, i) => count - 1 - i);

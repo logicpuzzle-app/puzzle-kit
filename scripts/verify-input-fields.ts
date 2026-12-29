@@ -23,7 +23,20 @@ export function verifyFields(store: ProgramSession['store'], view: () => InputVi
     assert.deepEqual(request(), edited);
     state.undo();
   };
-  if (view().spec.genre === 'la-paz') {
+  if (view().spec.genre === 'magic-shape') {
+    for (const shape of ['classic', 'liar', '#.#', '#./.#', '/##', '#/'.repeat(12) + '#', ['#']]) {
+      assert(!change({ shape, pieceCount: 7 }));
+      assert.deepEqual(request(), initial);
+    }
+    for (const pieceCount of [0, 145, 1.5, '2']) assert(!change({ shape: '#', pieceCount }));
+    // A legal 12×12 sample is longer than the generic scalar token limit.
+    for (const shape of ['###/.#.', Array(12).fill('#'.repeat(12)).join('/')]) {
+      assert(change({ shape, pieceCount: 7 }));
+      assert.equal(view().board.shape, shape);
+      assert.equal(view().board.pieceCount, 7);
+      restore();
+    }
+  } else if (view().spec.genre === 'la-paz') {
     assert(!change({ shape: 'classic' }));
     assert(!change({ shape: true }));
     assert(change({ shape: 'liar' }));
