@@ -22,14 +22,14 @@ let clues = 0, answers = 0, marks = 0, patterns = 0, combined = 0;
 
 // Use identical installed records in both menus. A deployment can serve
 // the new manifest before the optional module is available in the cache.
-it('fills supported input, mapping and shade/line gaps and preserves every other fallback', () => {
+it('fills supported input, mapping and paired answer gaps and preserves every other fallback', () => {
   const rows = (pack: typeof runtime) => attachRuntime({ source: 'engine', rows: [] }, pack).rows;
   const before = rows(readRuleRuntime(data, puzzleKitHost, 'engine'));
   const after = new Map(rows(runtime).map(row => [row.key, row]));
   assert.equal(after.size, before.length);
   let installed = 0, original = 0, improved = 0;
   const changed = new Set<string>();
-  let mappings = 0, paired = 0;
+  let mappings = 0, paths = 0, walls = 0;
   for (const row of before) {
     const current = after.get(row.key);
     assert(current && row.program && current.program, row.key);
@@ -44,10 +44,19 @@ it('fills supported input, mapping and shade/line gaps and preserves every other
     if (current.board?.shared) {
       assert(!was && now, row.key);
       if (current.board.shared.layers.length === 2) {
-        const additionalTools = ['whitelink', 'rb-loop', 'cross-border-parity-loop', 'kurarin', 'seiza', 'pento-loop'];
+        assert(current.board.answer === 'path', row.key);
+        const additionalTools = ['whitelink', 'rb-loop', 'cross-border-parity-loop', 'kurarin', 'seiza', 'pento-loop',
+          'tetritory', 'trizone'];
         assert.deepEqual(old, additionalTools.includes(current.board.shared.genre) ? ['inputs', 'layers'] : ['layers'], row.key);
-        assert.deepEqual(new Set(current.board.shared.layers), new Set(['line', 'shade']));
-        paired++;
+        if (current.board.shared.layers.includes('border')) {
+          assert.deepEqual(current.board.shared.layers, ['shade', 'border']);
+          assert.equal(current.board.path, 'border');
+          walls++;
+        } else {
+          assert.deepEqual(new Set(current.board.shared.layers), new Set(['line', 'shade']));
+          assert.equal(current.board.path, 'line');
+          paths++;
+        }
       } else if (old[0] === 'mapping') {
         assert.deepEqual(old, ['mapping'], row.key);
         mappings++;
@@ -64,9 +73,10 @@ it('fills supported input, mapping and shade/line gaps and preserves every other
   assert.deepEqual(changed, new Set(signatures.map(p => p.genre)));
   assert.equal(installed - original, changed.size);
   assert.equal(mappings, 48);
-  assert.equal(paired, 15);
-  assert.equal(changed.size - mappings - paired, 158);
-  console.log('Engine workspaces', { total: before.length, original, installed, improved, mappings, paired });
+  assert.equal(paths, 15);
+  assert.equal(walls, 5);
+  assert.equal(changed.size - mappings - paths - walls, 158);
+  console.log('Engine workspaces', { total: before.length, original, installed, improved, mappings, paths, walls });
 });
 
 function drawing(src: string, box?: string) {

@@ -91,7 +91,8 @@ function Answers({ inputs, view, layout }: Props & { layout: InputView['answer']
     </label>}
   </>;
   if (view.answer.layers.length === 1) return tools;
-  const name = layer === 'shade' ? (english ? 'Cells' : 'マス') : (english ? 'Edges' : '辺');
+  const name = layer === 'shade' ? (english ? 'Cells' : 'マス') :
+    layer === 'border' ? (english ? 'Borders' : '境界') : (english ? 'Edges' : '辺');
   return <div className="kit-answer-group" role="group" aria-label={name} data-answer-layer={layer} data-active={selected}>
     <span className="kit-location">{name}</span>
     {tools}

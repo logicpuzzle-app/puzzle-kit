@@ -26,6 +26,9 @@ const words: Record<string, string> = {
 // The same stamp may represent a wall, a tile boundary, or a required
 // contact. Keep the meaning printed by the installed editor in each view.
 const clueNames: Record<string, string> = {
+  数字入りの灰マス: 'Numbered gray cell', 灰マス: 'Gray cell',
+  ドミノの向きの黒マス数: 'Shaded cells along the domino', 個数を示さないマス: 'Unnumbered clue',
+  接する黒マスの数: 'Touching shaded cells', 格子点の領域数: 'Regions at a vertex', '列・行の基地数': 'Bases in a column or row',
   '白丸 ○': 'Hollow circle ○', '黒丸 ●': 'Filled circle ●',
   '線が越えられない壁': 'Wall', '接する辺': 'Required contact', '見本番号': 'Figure number',
   '四角のあるマス': 'Given square', '四角を置けないマス': 'No square',
@@ -75,6 +78,7 @@ export function installedLabels(program: InstalledProgram | undefined, english: 
       const values = options.tools?.[layer];
       const choices = typeof values === 'function' ? values(board) : values;
       if (choices) return choices.map(([, name]) => english ? answerEnglish(name) : name).join(' / ');
+      if (spec.layers.length === 2 && layer === 'border') return english ? 'Border / ×' : '境界線 / ×';
       if (spec.layers.length === 2) return layer === 'shade'
         ? (english ? 'Shade / White dot' : '黒く塗る / 白い点') : (english ? 'Line / ×' : '線 / ×');
     },

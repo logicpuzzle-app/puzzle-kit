@@ -11,7 +11,7 @@ export type AnswerPlan =
   | { answer: 'tiles'; tile: TileKind }
   | { answer: 'number'; digits: NumberSpec }
   | { answer: 'path'; path: PathLayer; shade?: never }
-  | { answer: 'path'; path: 'line'; shade: true };
+  | { answer: 'path'; path: 'line' | 'border'; shade: true };
 
 export const starSymbols = { star: 'star-filled', cross: 'cross' } as const;
 

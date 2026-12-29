@@ -1,4 +1,5 @@
 import { algorithm, hit as pick } from '../../algorithms/runtime';
+import { inPolygon } from '../../utils/topology/hit';
 import type { InputView } from '../../rule-kit/shared/actions';
 import { answerChoices } from '../../rule-kit/shared/tools';
 import type { Location } from '../../rule-kit/shared/profile';
@@ -13,6 +14,7 @@ export interface Site {
   locked: boolean;
   label: string;
   ends?: [Point, Point];
+  diamond?: { x: number; y: number }[];
 }
 
 const mid = ([x, y]: Point, [u, v]: Point): Point => [(x + u) / 2, (y + v) / 2];
@@ -53,14 +55,26 @@ export function sites(view: InputView, field: Location | undefined, english: boo
     const previous = field ? board[field]?.[slot] : layout.fixed[slot] ?? layout.values[slot];
     const kind = field === 'outside' ? 'outside' : target.kind;
     const name = english ? kind : { outside: '盤外', edge: '辺', vertex: '頂点', cell: 'マス' }[kind];
-    const [x, y] = point;
-    const place = kind === 'cell' || kind === 'vertex'
-      ? (english ? `row ${Math.floor(y / 48) + 1}, column ${Math.floor(x / 48) + 1}` :
-        `${Math.floor(y / 48) + 1}行${Math.floor(x / 48) + 1}列`) : String(slot + 1);
+    // Display rotation does not change row/column addresses. The four
+    // corners come from the current board's vertex table, never an ID.
+    let diamond: Site['diamond'];
+    let place = String(slot + 1);
+    if (kind === 'cell' || kind === 'vertex') {
+      if (!target.position) throw Error('Missing input coordinates');
+      const { row, col } = target.position;
+      place = english ? `row ${row + 1}, column ${col + 1}` : `${row + 1}行${col + 1}列`;
+      if (kind === 'cell' && options.diamondGrid) {
+        const { points } = mapping;
+        diamond = [points[row][col], points[row][col + 1], points[row + 1][col + 1], points[row + 1][col]].map(id => {
+          const [x, y] = centers('vertex', id);
+          return { x, y };
+        });
+      }
+    }
     const text = previous == null ? '' : names?.get(Number(previous)) ?? String(previous);
     const clue = field && !english && text ? options.labels?.[text] ?? text : text;
     const label = [name, place, clue, locked && (english ? 'Fixed' : '固定')].filter(Boolean).join(' ');
-    return { target, slot, point, radius, ends, locked, label };
+    return { target, slot, point, radius, ends, locked, label, diamond };
   });
 }
 
@@ -85,6 +99,7 @@ export function hit(items: Site[], [x, y]: Point) {
   const { radius, ends } = items[0];
   const slot = pick('points', x, y, ends ? radius : radius * Math.SQRT2, sample(items));
   const site = slot === null ? undefined : items[slot];
+  if (site?.diamond) return inPolygon({ x, y }, site.diamond) ? site : undefined;
   if (!site || Math.abs(site.point[0] - x) > radius || Math.abs(site.point[1] - y) > radius) return;
   return site;
 }
@@ -93,7 +108,9 @@ const keys = new Map([['ArrowUp', 'Up'], ['ArrowRight', 'Right'], ['ArrowDown', 
 export function neighbor(items: Site[], current: Site, key: string) {
   const direction = keys.get(key);
   if (!direction || items[current.slot] !== current) return;
-  const points = items.map(site => site.point);
+  // In a tilted grid, moving along a screen axis would skip every other cell.
+  const points = items.map(({ target, point, diamond }) =>
+    diamond && target.position ? [target.position.col, target.position.row] : point);
   const index = algorithm<number>({ inputCursor: { at: current.slot, direction, points } });
   return index === null ? undefined : items[index];
 }

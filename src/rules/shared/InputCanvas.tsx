@@ -175,6 +175,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
             const r = radius - 2;
             return <rect key={JSON.stringify([field ?? selected.layer, site.target.kind, site.target.id])} data-input-slot={slot} role="button" aria-label={label}
               aria-disabled={locked || !drawable} tabIndex={slot === (focusIndex ?? 0) ? 0 : -1}
+              transform={site.diamond ? `rotate(-45 ${point[0]} ${point[1]})` : undefined}
               x={point[0] - r} y={point[1] - r} width={2 * r} height={2 * r} rx={site.ends ? r : 3}
               onFocus={() => setFocused({ target: site.target, field, layer: selected.layer, grid, topology, useTopology })}
               onKeyDown={e => key(e, site)} fill="transparent" />;

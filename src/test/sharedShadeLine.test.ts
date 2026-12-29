@@ -9,13 +9,15 @@ import { createProgramSession } from '../rule-kit/session';
 import { inputView, writeAnswers, writeClue } from '../rule-kit/shared/actions';
 import { readAnswer } from '../rule-kit/shared/answer';
 import type { InputModule, Mark, Palette, Vocabulary } from '../rule-kit/shared/profile';
-import { sites, hit } from '../rules/shared/sites';
+import { sites, hit, neighbor } from '../rules/shared/sites';
 
 const revision = '1'.repeat(64);
 const blank = (n: number) => Array<Mark>(n).fill(null);
 const original = JSON.stringify(opaque);
 const redBlue: Palette = [['1', '赤の線'], ['2', '青の線'], ['0', '×']];
 const cases = {
+  border: { genre: 'la-paz', operator: 'la_paz::LaPaz', tools: ['number-zero', 'question', 'unused'] },
+  diamond: { genre: 'gravel', operator: 'gravel::Gravel', tools: ['number', 'white', 'black', 'unused'] },
   color: { genre: 'rb-loop', operator: 'rb_loop::RbLoop', tools: ['red', 'blue', 'purple', 'arrow-number', 'unused'] },
   directed: { genre: 'skating', operator: 'skating::Skating', tools: ['cross', 'unused'] },
   light: { genre: 'cross-border-parity-loop', operator: 'cross_border_parity_loop::CrossBorderParityLoop',
@@ -23,9 +25,10 @@ const cases = {
 };
 function fixture(kind: keyof typeof cases = 'color') {
   const { genre, operator, tools } = cases[kind];
-  const layers = kind === 'light' ? ['line', 'shade'] : ['shade', 'line'];
+  const walls = kind === 'border' || kind === 'diamond';
+  const layers = walls ? ['shade', 'border'] : kind === 'light' ? ['line', 'shade'] : ['shade', 'line'];
   const profile = kind === 'light' ? { regions: true } : {};
-  const options: Vocabulary = kind === 'color' ? { lineClass: () => '', tools: { line: redBlue } } :
+  const options: Vocabulary = walls ? { diamondGrid: kind === 'diamond' } : kind === 'color' ? { lineClass: () => '', tools: { line: redBlue } } :
     kind === 'directed' ? { answerMarks: () => '', tools: { line: [['1', '順方向 ↘'], ['2', '逆方向 ↖'], ['0', '×']] } } :
       { tools: { shade: [['1', '明のマス'], ['2', '暗のマス'], ['0', '通らない']] } };
   // The mock locks the first cell and the first edge together. Omit both
@@ -36,12 +39,18 @@ function fixture(kind: keyof typeof cases = 'color') {
     initial: ({ h, w, cells }) => {
       const shade = Array<number | null>(h * w).fill(null);
       const line = Array<number | null>(h * (w - 1) + w * (h - 1)).fill(null);
-      if (cells[0] === 'red') { shade[0] = 1; line[0] = 0; }
-      return { shade, line };
+      if (cells[0] === (walls ? 'unused' : 'red')) { shade[0] = 1; line[0] = 0; }
+      return { shade, [walls ? 'border' : 'line']: line };
     },
     validPuzzle: () => true, numberInput: () => null, toolValue: t => t, clueLabel: (_, t) => t,
     markIcon: () => '', viewBox: () => '0 0 96 96', boardContent: () => '', outsideSpaces: () => [],
-    center: ({ w }, i) => [i % w * 48 + 24, Math.floor(i / w) * 48 + 24],
+    center: ({ w }, i, vertex = false) => {
+      // These are drawing slots supplied to the mock rendering API.
+      const width = w + Number(vertex), origin = vertex ? 0 : 0.5;
+      const x = i % width + origin, y = Math.floor(i / width) + origin;
+      return kind === 'diamond'
+        ? [(x + y) * 48 / Math.SQRT2, (w + y - x) * 48 / Math.SQRT2] : [x * 48, y * 48];
+    },
   };
   const constraints = [...tools.map(tool => ({ type: 'tool', tool })),
     ...layers.map(layer => ({ type: 'output', layer })), { type: 'relation', operator }];
@@ -72,7 +81,7 @@ function open(kind: keyof typeof cases = 'color', file = original) {
   const current = () => {
     const view = inputView(store.getState(), program.board!.shared!, api);
     const cell = view.answer.layers.find(item => item.layer === 'shade')!;
-    const edge = view.answer.layers.find(item => item.layer === 'line')!;
+    const edge = view.answer.layers.find(item => item.layer === 'line' || item.layer === 'border')!;
     return { view, cell, edge, cells: cell.targets.items, lines: edge.targets.items };
   };
   const project = () => programRequest(program, store.getState(), 'check');
@@ -253,4 +262,75 @@ it('accepts line first with a multi-valued cell and rejects ambiguous or unrelat
   mark.value = '2';
   answer.surfaces.extra = { layer: 'answer', id: 'extra', cellId: mark.cellId, displayMode: 'dot', color: '#444444' };
   expect(project).toThrow();
+});
+
+it('keeps border strokes attached to the live vertices even when cell, edge and vertex IDs collide', () => {
+  const { store, current, project, runtime, session } = open('border', original.replaceAll('"border / 1"', '"a"'));
+  const { view, cells, lines } = current();
+  expect(view.mapping.problem.vertexClues.items[4].id).toBe('a');
+  expect([cells[3].id, lines[0].id]).toEqual(['a', 'a']);
+  expect(writeAnswers(store, view, new Map([[cells[3], 0], [lines[0], 2]]))).toBe(false);
+  expect(writeAnswers(store, view, new Map([[cells[3], 1], [lines[0], 1], [lines[2], 0]]))).toBe(true);
+  const marked = project();
+  expect(marked.state).toEqual({ shade: [null, null, null, 1], border: [1, null, 0, null] });
+  expect(writeAnswers(store, view, new Map([[lines[2], 1]]))).toBe(false);
+  const { session: reopened } = readBoardFile(JSON.parse(writeBoardFile(session, 'play', runtime)), runtime, false);
+  expect(programRequest(reopened.program, reopened.store.getState(), 'check')).toEqual(marked);
+  const line = Object.values(store.getState().puzzle.answer.lines)[0];
+  expect(line).toMatchObject({ fromType: 'vertex', toType: 'vertex', edgeId: 'a' });
+  const saved = { ...line };
+  for (const bad of [{ fromType: 'cell' }, { to: 'vertex-0-0' }, { edgeId: 'edge-0-0' },
+    { edgeId: lines[1].id }, { lineTarget: 'center' }, { ruleColor: 'red' }]) {
+    Object.assign(line, saved, bad);
+    expect(project).toThrow();
+  }
+});
+
+it('locates a moved border by its metadata, without accepting line facts or losing fixed and explicit zeros', () => {
+  const moved = original.replaceAll('"border / 1"', '"0003"').replaceAll('"border / 2"', '"border / 1"');
+  const { store, current, project } = open('border', moved);
+  const { view, lines, cells } = current();
+  const movedBorder = lines.find(target => target.id === 'border / 1')!;
+  expect(writeAnswers(store, view, new Map([[cells[0], 0], [lines[0], 1], [movedBorder, 1]]))).toBe(true);
+  const prior = project();
+  expect(prior.state).toEqual({ shade: [0, null, null, null], border: [1, null, 1, null] });
+  store.getState().setActiveLayer('problem');
+  const edit = current().view;
+  expect(writeClue(store, edit, 'cells', edit.mapping.problem.cells.items[0], 'unused')).toBe(true);
+  const locked = current().view;
+  expect(project().state).toEqual({ shade: [1, null, null, null], border: [0, null, 1, null] });
+  const facts = { border: [0, 0, 1, 1], shade: [1, 0, 1, 0] };
+  const solved = locked.result({ status: 'unique', facts });
+  expect(readAnswer(locked.layout, solved.answer!, 'check').values)
+    .toEqual({ shade: [null, 0, 1, 0], border: [null, 0, 1, 1] });
+  for (const bad of [{ shade: facts.shade, line: facts.border }, { ...facts, line: [] },
+    { ...facts, border: [1, 0, 1, 1] }, { ...facts, border: [0, 0, 2, 1] }, { ...facts, shade: [1, 0, null, 1] }])
+    expect(() => locked.result({ status: 'unique', facts: bad })).toThrow();
+  store.getState().undo();
+  expect(project()).toEqual(prior);
+  store.getState().setActiveLayer('answer');
+  expect(writeAnswers(store, view, new Map([[movedBorder, 0]]))).toBe(false);
+  expect(project()).toEqual(prior);
+  const topology = store.getState().topology!;
+  topology.edges.set('duplicate', { ...topology.edges.get(movedBorder.id)!, id: 'duplicate' });
+  expect(current).toThrow();
+  topology.edges.delete('duplicate');
+  topology.edges.delete(movedBorder.id);
+  expect(project).toThrow();
+});
+
+it('uses the whole projected diamond but not its exterior, with logical labels and arrow keys', () => {
+  const { view, cell, edge, cells, lines } = open('diamond').current();
+  const spots = sites(view, undefined, false, cell), walls = sites(view, undefined, true, edge);
+  const first = spots[0], [x, y] = first.point;
+  expect(first.label).toBe('マス 1行1列');
+  expect(sites(view, 'cells', true)[1].label).toBe('cell row 1, column 2');
+  expect(hit(spots, [x - 28, y])?.target).toBe(cells[0]);
+  expect(hit(spots, [x - 23, y - 23])).toBeUndefined();
+  expect(neighbor(spots, first, 'ArrowRight')?.target).toBe(cells[1]);
+  expect(neighbor(spots, first, 'ArrowDown')?.target).toBe(cells[2]);
+  expect(neighbor(spots, first, 'ArrowLeft')).toBe(first);
+  expect(hit(walls, walls[0].point)?.target).toBe(lines[0]);
+  const { install } = fixture('diamond');
+  expect(install({ genreOptions: () => ({}) }).programs[0].board).toBeUndefined();
 });
