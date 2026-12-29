@@ -81,6 +81,7 @@ export function useMoveInput(inputs: CommonInputs, view: InputView, items: Site[
     reject(false);
   }
   const choices: Site[] = [];
+  const marked = new Map<Site, number>();
   const descriptions = new Map<Site, string>();
   if (start) {
     const names = new Map(answerChoices(view, inputs.english, layout));
@@ -89,12 +90,13 @@ export function useMoveInput(inputs: CommonInputs, view: InputView, items: Site[
       if (at === undefined || fixed[at] !== null) continue;
       choices.push(site);
       const n = values[at];
+      if (view.spec.topology === 'pairs' && n != null) marked.set(site, n);
       const reverse = layout.lineMode === 'directed' && targets.items[at].peer === start.site.target.id;
       const mark = n == null ? undefined : names.get(reverse && n ? 3 - n : n);
       const text = inputs.english ? 'Available endpoint' : '終点候補';
       descriptions.set(site, mark ? text + ' ' + mark : text);
     }
   }
-  return { enabled, start: start?.site, choices, descriptions, hover: hover && descriptions.has(hover) ? hover : undefined,
+  return { enabled, start: start?.site, choices, descriptions, marked, hover: hover && descriptions.has(hover) ? hover : undefined,
     begin, move, cancel, tap, held: (pointer?: number) => !!active.current && (pointer == null || active.current.pointer === pointer) };
 }

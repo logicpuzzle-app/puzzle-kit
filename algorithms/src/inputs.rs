@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 pub(crate) mod moves;
+pub(crate) mod points;
 
 #[derive(Serialize)]
 pub(super) struct Frame {

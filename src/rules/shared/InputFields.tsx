@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { setInputFields, type InputView } from '../../rule-kit/shared/actions';
 import type { Parameter } from '../../rule-kit/shared/profile';
-import { pieceRows, vertexOption } from '../../rule-kit/shared/shapes';
+import { pieceRows, vertexOption, zukeiShapes } from '../../rule-kit/shared/shapes';
 import { chooseClue } from '../../rule-kit/shared/tools';
 import { Figures } from './Figures';
 import type { CommonInputs } from './context';
@@ -136,7 +136,8 @@ function SingleField({ inputs, view, field }: Props) {
   const original = view.source.puzzle.problem.ruleParameters!.inputs!.values;
   const value = original[field];
   const numeric = field === 'pieceCount' || (field === 'pieceSize' && view.spec.fields?.includes('pieceCount'));
-  const title = view.spec.genre === 'the-convoy' && numeric
+  const shape = field === 'shape' && view.spec.genre === 'zukei';
+  const title = shape ? (en ? 'Shape to find' : '探す図形') : view.spec.genre === 'the-convoy' && numeric
     ? (field === 'pieceCount' ? (en ? 'Ships' : '船の数') : (en ? 'Cells per ship' : '船のマス数'))
     : view.spec.genre === 'starry-knights' && field === 'pieceCount'
       ? (en ? 'Stars per row and column' : '各行・各列の星の数')
@@ -151,9 +152,10 @@ function SingleField({ inputs, view, field }: Props) {
   const options: Record<string, string> | undefined = field === 'pieceSize' && !numeric ? { '4': '4', '5': '5' } :
     field === 'linkMode' ? { '': en ? 'Normal' : '通常', magnetic: en ? 'Magnetic' : '磁石（同数禁止）',
       crossing: en ? 'Crossings allowed' : '交差あり' } :
+    shape ? Object.fromEntries(Object.entries(zukeiShapes).map(([key, label]) => [key, label[en ? 1 : 0]])) :
     field === 'shape' ? { new: en ? 'Can turn' : '曲がれる', classic: en ? 'Straight only' : '直線のみ' } :
     field === 'visitIceFields' ? { false: en ? 'Regular cells' : '通常マス', true: en ? 'Ice' : '氷原' } : undefined;
-  const selected = String(value ?? suggested ?? (field === 'shape' ? 'new' : field === 'linkMode' ? '' : false));
+  const selected = String(value ?? suggested ?? (shape ? 'square' : field === 'shape' ? 'new' : field === 'linkMode' ? '' : false));
   const auto = field === 'numbers' ? (en ? 'Automatic' : '自動') : undefined;
 
   function apply(next?: Parameter) {

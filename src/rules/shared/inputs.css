@@ -71,6 +71,9 @@ svg[data-moving=true]:active, svg[data-moving=true]:active [role=button] { curso
   stroke-width: 3;
   fill: #e5862826;
 }
+.kit-move-preview [data-move-value] { stroke-dasharray: none; stroke-width: 2.5; }
+.kit-move-preview [data-move-value="0"] { stroke: #943b21; fill: #d5532612; }
+.kit-move-preview [data-move-value="0"] path { stroke-width: 3; stroke-linecap: round; }
 .kit-stamps { display: contents; }
 .kit-active-tool { display: none; }
 @media (max-width: 720px), (max-height: 610px) {

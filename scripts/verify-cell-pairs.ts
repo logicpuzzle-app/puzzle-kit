@@ -10,7 +10,7 @@ import { acceptedBoard, initialLayers } from '../src/rule-kit/shared/profile';
 import { clueTools, clueValue, mirrorLetters, numberRange } from '../src/rule-kit/shared/tools';
 import { createEmptyElements } from '../src/store/slices/elements/state';
 import { checkedLayers, readAnswer, solution } from '../src/rule-kit/shared/answer';
-import { diagonalVertices, linkBoard, mirrorBoard, mixedEdges, shadedNumbers } from '../src/rules/shared/diagram';
+import { diagonalVertices, linkBoard, mirrorBoard, mixedEdges, pointLines, shadedNumbers } from '../src/rules/shared/diagram';
 
 export function verifyCellPairs(runtime: RuleRuntime) {
   function open(genre: string, file = JSON.stringify(opaque)) {
@@ -40,6 +40,161 @@ export function verifyCellPairs(runtime: RuleRuntime) {
     assert(at !== undefined);
     return table.items[at];
   }
+
+  it('reindexes point connections after adding a clue and removes only strokes touching a deleted dot', () => {
+    function exercise(file: string, first: string, last: string) {
+      const { session, store, view, check } = open('dot-square', file);
+      function dot(id: string, value: 'dot' | null) {
+        store.getState().setActiveLayer('problem');
+        const v = view(), { cells } = v.mapping.problem;
+        assert(writeClue(store, v, 'cells', cells.items[cells.index.cell.get(id)!], value));
+        store.getState().setActiveLayer('answer');
+      }
+      assert.equal(view().mapping.answer('line').items.length, 0);
+      for (const id of ['cell-0-0', 'A', last]) dot(id, 'dot');
+      const v = view(), [ac, ab, cb] = v.mapping.answer('line').items;
+      assert.deepEqual([ac, ab, cb].map(t => [t.id, t.peer]),
+        [['cell-0-0', 'A'], ['cell-0-0', last], ['A', last]]);
+      const { cells, outside, vertexClues } = v.mapping.problem;
+      assert(cells.index.cell.has(first) && outside.index.edge.has(first) && vertexClues.index.vertex.has(first));
+      const empty = check();
+      for (const other of [cells.items[1], outside.items[0], vertexClues.items[0], { ...ab },
+        view().mapping.answer('line').items[1]]) {
+        assert(!writeAnswers(store, v, new Map([[ac, 1], [other, 0]])));
+        assert.deepEqual(check(), empty);
+      }
+      assert(writeAnswers(store, v, new Map([[ac, 1], [ab, 0], [cb, 1]])));
+      const initial = check();
+      assert.deepEqual(initial.state, { line: [1, 0, 1] });
+      dot(first, 'dot');
+      const expanded = check();
+      assert.deepEqual(expanded.state, { line: [null, null, null, 1, 0, 1] });
+      assert(!writeAnswers(store, v, new Map([[ab, 1]])));
+      const next = view(), links = next.mapping.answer('line');
+      assert(writeAnswers(store, next, new Map([[links.items[2], 1]])));
+      const marked = check();
+      assert.deepEqual(marked.state, { line: [null, null, 1, 1, 0, 1] });
+      const saved = JSON.parse(writeBoardFile(session, 'play', runtime));
+      const { session: copy } = readBoardFile(saved, runtime, false);
+      assert.deepEqual(programRequest(copy.program, copy.store.getState(), 'check'), marked);
+      const lines = Object.values(store.getState().puzzle.answer.lines);
+      assert(lines.every(l => l.lineTarget === 'cell' && l.edgeId === undefined));
+      const added = lines.find(l => l.from === first && l.to === last)!;
+      for (const changes of [{ fromType: 'vertex' }, { toType: 'edge' }, { to: 'absent' }, { to: first },
+        { edgeId: first }, { from: 'cell-0-0' }, { ruleColor: 'red' }, { arrowDirection: 'forward' }]) {
+        const bad = structuredClone(saved);
+        Object.assign(bad.board.state.answer.lines[added.id], changes);
+        assert.throws(() => readBoardFile(bad, runtime, false));
+      }
+      dot('A', null);
+      assert.deepEqual(check().state, { line: [null, 1, 0] });
+      assert.equal(Object.keys(store.getState().puzzle.answer.lines).length, 2);
+      store.getState().undo();
+      assert.deepEqual(check(), marked);
+      store.getState().redo();
+      assert.deepEqual(check().state, { line: [null, 1, 0] });
+      dot('cell-0-0', null);
+      dot(first, null);
+      assert.deepEqual(check().state, { line: [] });
+      assert.equal(Object.keys(store.getState().puzzle.answer.lines).length, 0);
+      return marked;
+    }
+    const source = JSON.stringify(opaque);
+    const renamed = source.replaceAll('"a|b"', '"〇 / next | A"');
+    const base = exercise(source, 'a|b', 'a');
+    assert.deepEqual(exercise(renamed, '〇 / next | A', 'a'), base);
+    assert.deepEqual(exercise(renamed.replaceAll('"a"', '"a|b"'), '〇 / next | A', 'a|b'), base);
+  });
+
+  it('rejects point connections after a scope change, missing or duplicate endpoint, or edited clue', () => {
+    const { store, view } = open('dot-triangle');
+    store.getState().setActiveLayer('problem');
+    const edit = view();
+    const { cells } = edit.mapping.problem;
+    assert(writeClues(store, edit, 'cells', new Map(cells.items.map(t => [t, 'dot']))));
+    store.getState().setActiveLayer('answer');
+    const v = view(), at = v.mapping.answer('line').items[2], marks = new Map([[at, 1]]);
+    store.setState({ useTopology: false });
+    assert(!writeAnswers(store, v, marks));
+    store.setState({ useTopology: true });
+    const topology = store.getState().topology!;
+    const cell = topology.cells.get(at.id)!;
+    topology.cells.set('duplicate', { ...cell, id: 'duplicate' });
+    assert.throws(view);
+    assert(!writeAnswers(store, v, marks));
+    topology.cells.delete('duplicate');
+    topology.cells.delete(at.id);
+    assert.throws(view);
+    assert(!writeAnswers(store, v, marks));
+    topology.cells.set(at.id, cell);
+    assert.deepEqual(view().board, v.board);
+    const problem = store.getState().puzzle.problem;
+    const clue = Object.values(problem.symbols).find(c => c.cellId === at.id)!;
+    delete problem.symbols[clue.id];
+    assert(!writeAnswers(store, v, marks));
+    assert.deepEqual(store.getState().puzzle.answer, createEmptyElements());
+  });
+
+  it('keeps point connections visible when hiding the puzzle and validates the installed endpoint vocabulary', () => {
+    const { view, store } = open('dot-square');
+    store.getState().setActiveLayer('problem');
+    const edit = view(), cells = edit.mapping.problem.cells.items;
+    assert(writeClues(store, edit, 'cells', new Map(cells.slice(0, 3).map(t => [t, 'dot']))));
+    const v = view(), { api, board, spec } = v;
+    const art = pointLines(v, api.fresh(board.genre, board.h, board.w), { line: [1, 0, null] },
+      { levels: { line: [1, 2, 0] } });
+    assert(art.includes('class="trail"') && art.includes('class="kit-point-cross trial trial2"'));
+    assert(!art.includes('class="mesh-dot"'));
+    assert(art.includes('mask="url(#point-clear)"'));
+    const full = pointLines(v, board, { line: [1, 0, 1] });
+    assert(!full.includes('class="kit-point-cross"') && full.includes('class="trail"'));
+    const options = api.genreOptions(spec.genre, board);
+    for (const bad of [{ pairEndpoint: () => true }, { pairEndpoint: undefined }, { linePairs: [] },
+      { answerMarks: undefined }, { lineClass: () => 'invalid' }]) {
+      assert.throws(() => initialLayers({ ...api, genreOptions: () => ({ ...options, ...bad }) }, spec, board));
+    }
+    for (const line of [[0, null, null], [null], [null, null, null, null]]) {
+      assert.throws(() => initialLayers({ ...api, initial: () => ({ line }) }, spec, board));
+    }
+  });
+
+  it('locks the incident point connections of an unused cell and undoes the change atomically', () => {
+    const { view, store, check } = open('tectonic-squares');
+    const v = view(), targets = v.mapping.answer('line').items;
+    assert(writeAnswers(store, v, new Map([[targets[0], 0], [targets[2], 1], [targets[4], 1]])));
+    const before = check();
+    store.getState().setActiveLayer('problem');
+    const edit = view();
+    assert(writeClue(store, edit, 'cells', edit.mapping.problem.cells.items[0], 'unused'));
+    store.getState().setActiveLayer('answer');
+    const locked = view();
+    assert.deepEqual(locked.answer.values.line, [null, null, null, null, 1, null]);
+    assert.deepEqual(locked.answer.state.line, [0, 0, 0, null, 1, null]);
+    assert(!writeAnswers(store, locked, new Map([[locked.mapping.answer('line').items[0], 1]])));
+    assert(!pointLines(locked, locked.board, locked.answer.values).includes('kit-point-cross'));
+    store.getState().undo();
+    assert.deepEqual(check(), before);
+  });
+
+  it('keeps Dream Sequence shade targets separate from the clue and its point connections', () => {
+    const { store, view, check, target } = open('dream-sequence');
+    store.getState().setActiveLayer('problem');
+    const edit = view(), cells = edit.mapping.problem.cells.items;
+    assert(writeClues(store, edit, 'cells', new Map(cells.slice(1).map(t => [t, 'dot']))));
+    store.getState().setActiveLayer('answer');
+    const v = view(), shade = target(v, 'shade', 'cell-0-0');
+    assert(!writeAnswers(store, v, new Map([[v.mapping.problem.cells.items[1], 1]])));
+    assert(!writeAnswers(store, v, new Map([[target(v, 'shade', 'a|b'), 1]])));
+    assert(writeAnswers(store, v, new Map([[shade, 1], [v.mapping.answer('line').items[0], 0]])));
+    const before = check();
+    assert.deepEqual(before.state, { shade: [0, 1, null, null], line: [0, null, null] });
+    store.getState().setActiveLayer('problem');
+    const change = view();
+    assert(writeClue(store, change, 'cells', change.mapping.problem.cells.items[1], null));
+    assert.deepEqual(check().state, { shade: [0, 0, null, null], line: [null] });
+    store.getState().undo();
+    assert.deepEqual(check(), before);
+  });
 
   it('keeps crossing cell moves distinct from each other and from edges or pins with the same IDs', () => {
     function cross(file: string, first: string, last: string) {

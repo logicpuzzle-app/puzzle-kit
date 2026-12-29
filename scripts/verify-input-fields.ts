@@ -3,7 +3,7 @@ import type { ProgramSession } from '../src/rule-kit/session';
 import {
   deleteFigure, setFigures, setInputFields, writeAnswers, writeClue, writeGrowth, type InputView,
 } from '../src/rule-kit/shared/actions';
-import type { Drawing } from '../src/rule-kit/shared/shapes';
+import { zukeiShapes, type Drawing } from '../src/rule-kit/shared/shapes';
 import type { Fields } from '../src/rule-kit/shared/profile';
 
 export function verifyFields(store: ProgramSession['store'], view: () => InputView, request: () => unknown) {
@@ -42,6 +42,18 @@ export function verifyFields(store: ProgramSession['store'], view: () => InputVi
       const numbers = Array.from({ length: limit }, (_, i) => i + 1);
       assert(change({ numbers }));
       assert.equal(view().answer.layers.find(l => l.layer === 'value')?.max, limit);
+      restore();
+    }
+  } else if (view().spec.genre === 'zukei') {
+    for (const shape of ['__proto__', 'new', 'classic', '#.#', true, ['square']]) {
+      assert(!change({ shape }));
+      assert.deepEqual(request(), initial);
+    }
+    assert.equal(Object.keys(zukeiShapes).length, 22);
+    for (const shape of Object.keys(zukeiShapes)) {
+      if (view().board.shape === shape) continue;
+      assert(change({ shape }), shape);
+      assert.equal(view().board.shape, shape);
       restore();
     }
   } else if (view().spec.genre === 'magic-shape') {

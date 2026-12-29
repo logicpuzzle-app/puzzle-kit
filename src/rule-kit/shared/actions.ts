@@ -74,7 +74,11 @@ function commit(store: Store, view: InputView, changes: PuzzleAction[], problem:
         requireInput(currentLayer);
         for (const [slot, entry] of previous.entries) {
           const value = previous.values[slot];
-          if (currentLayer.fixed[slot] !== null || value === null || !currentLayer.accepts(value)) changes.push(remove(entry));
+          // A new or removed dot can shift every later answer slot. Look
+          // up retained strokes by their actual endpoints on the new board.
+          const nextSlot = previous.targets.pairs ? targetSlot(currentLayer.targets, previous.targets.items[slot]) : slot;
+          if (nextSlot === undefined || currentLayer.fixed[nextSlot] !== null || value === null || !currentLayer.accepts(value))
+            changes.push(remove(entry));
         }
       }
       next = apply();
@@ -222,7 +226,13 @@ export function writeAnswers(store: Store, view: InputView, marks: ReadonlyMap<T
   // once per gesture before accepting targets from the drawing's projection.
   let live: InputTargets;
   try {
-    live = inputTargets(inputContext(store.getState()), view.spec);
+    const ctx = inputContext(store.getState());
+    if (view.spec.topology === 'pairs') {
+      const current = inputProjection(ctx, view.spec, view.api);
+      if (structuralKey(current.board) !== structuralKey(view.board) ||
+          structuralKey(current.mapping.rows) !== structuralKey(view.mapping.rows)) return false;
+      live = current.mapping;
+    } else live = inputTargets(ctx, view.spec);
   } catch {
     return false;
   }

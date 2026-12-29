@@ -97,6 +97,8 @@ function Answers({ inputs, view, layout }: Props & { layout: InputView['answer']
   const { layer } = layout;
   const selected = layer === inputs.layer;
   const pairedCells = view.spec.layers.includes('shade') && view.spec.layers.includes('value');
+  const count = view.spec.topology === 'pairs' && layer === 'line' && view.source.showAnswerLayer
+    ? layout.values.filter(n => n === 0).length : 0;
   const tools = <>
     {options.map(([number, name]) =>
       <button type="button" key={number} className="btn-office" data-answer-tool={number}
@@ -106,6 +108,8 @@ function Answers({ inputs, view, layout }: Props & { layout: InputView['answer']
         {layout.lineMode === 'color' && number !== 0 && <span aria-hidden="true"
           className={number === 1 ? 'kit-red-line' : view.spec.genre === 'mountain-climber' ? 'kit-green-line' : 'kit-blue-line'} />}
         {pairedCells && !number && <span aria-hidden="true">{layer === 'shade' ? '● ' : '× '}</span>}{name}
+        {!number && count > 0 && <small data-excluded-count={count}
+          aria-label={english ? count + ' excluded connections' : count + '組を除外'}> {count}</small>}
       </button>)}
     {layout.max > 9 && !layout.choices && <label>{english ? 'Number' : '数字'}
       <input type="number" className="input-office w-20" inputMode="numeric" min={min} max={layout.max}
@@ -118,6 +122,7 @@ function Answers({ inputs, view, layout }: Props & { layout: InputView['answer']
   const name = layer === 'value' && view.spec.genre === 'fire-walk' ? (english ? 'Fire turns' : '火の曲がり方') :
     layer === 'value' && view.spec.genre === 'pencils' ? (english ? 'Tip' : '芯') :
     layer === 'line' && view.spec.genre === 'balloon-box' ? (english ? 'String' : 'ひも') :
+    layer === 'line' && view.spec.topology === 'pairs' ? (english ? 'Segments' : '線分') :
     layer === 'line' && layout.sharedEdges ? (english ? 'Path' : '線') :
     layer === 'value' ? (english ? 'Numbers' : '数字') :
     pairedCells ? (english ? 'Shading' : '塗り') : layer === 'shade' ? (english ? 'Cells' : 'マス') :

@@ -6,6 +6,7 @@ import { litsReferenceMode, type LitsContext } from '../../constraints/helpers/l
 import { vertexRows } from '../../constraints/helpers/vertexRows';
 import { createEmptyElements } from '../../store/slices/elements/state';
 import { lineLayout, type LineSlot } from '../lineSlots';
+import type { PointDomain } from './pointDomain.js';
 import type { InputProfile, Location } from './profile';
 
 interface Frame {
@@ -80,12 +81,12 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
       kind, id: nodes.items[a].id, peer: nodes.items[b].id,
     })), kind);
   }
-  const line = !spec.layers.includes('line') ? undefined : isMovePattern(pattern)
+  const line = !spec.layers.includes('line') || pattern === 'pairs' ? undefined : isMovePattern(pattern)
     ? links('cell', cells) : targets([...segments('line'), ...(spec.rim ? sides : [])]);
   // Two answers can share a physical cell and ID. Their gesture targets
   // must still be distinct within (and between) live projections.
   const pairedCells = spec.layers.includes('shade') && spec.layers.includes('value');
-  const shades = pairedCells ? gridTargets('cell', rows) : cells;
+  const shades = pairedCells || spec.genre === 'dream-sequence' ? gridTargets('cell', rows) : cells;
   const mixed = spec.layers.length > 1 && !spec.layers.includes('shade');
   const values = pairedCells || mixed && spec.layers.includes('value') ? gridTargets('cell', rows) : cells;
   // A clue, a path and a wall can use a single edge ID. Actions must be
@@ -104,9 +105,12 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
     if (slot === undefined || frameSlots.has(slot)) throw Error('Missing or duplicate frame stroke');
     frameSlots.add(slot);
   }
-  const answer = (layer: InputProfile['layers'][number]) =>
-    layer === 'vertexMark' ? pins! : layer === 'vertexLine' ? paths! :
-    layer === 'line' ? line! : layer === 'border' ? walls : layer === 'value' ? values : shades;
+  const answer = (layer: InputProfile['layers'][number]) => {
+    const table = layer === 'vertexMark' ? pins : layer === 'vertexLine' ? paths :
+      layer === 'line' ? line : layer === 'border' ? walls : layer === 'value' ? values : shades;
+    if (!table) throw Error('Unresolved answer targets');
+    return table;
+  };
   const problem: Record<Location, ReturnType<typeof targets>> =
     { cells, borders: edgeClues, edgeClues, vertexClues, outside };
   return { h, w, rows, points, problem, answer, frameSlots };
@@ -119,4 +123,14 @@ export function targetSlot(table: TargetTable, target: Target) {
     ? target.peer === undefined ? undefined : table.pairs.get(pair(target.id, target.peer))
     : target.peer === undefined ? table.index[target.kind].get(target.id) : undefined;
 }
-export type InputTargets = ReturnType<typeof inputTargets>;
+export type InputTargets = ReturnType<typeof inputTargets> & { domain?: PointDomain };
+
+/** The board's cell/vertex/edge tables exist before its problem is read.
+ * Pairs depend on that problem and are local to this projection. */
+export function bindPoints(mapping: InputTargets, domain: PointDomain): InputTargets {
+  const cells = mapping.problem.cells.items;
+  const line = targets(domain.pairs.map(([a, b]) => ({
+    kind: 'cell', id: cells[a].id, peer: cells[b].id,
+  })), 'cell');
+  return { ...mapping, domain, answer: layer => layer === 'line' ? line : mapping.answer(layer) };
+}

@@ -1400,6 +1400,96 @@ for (const [name, key, row, col] of cellMoves) {
   });
 }
 
+const pointConnections = [
+  ['Dot Square', 'dot-square'], ['Dot Triangle', 'dot-triangle'], ['Non-Crossing', 'non-crossing'],
+  ['Tricky Tour', 'tricky-tour'], ['Try Angles', 'try-angles'], ['Zig-Zag', 'zig-zag'],
+  ['Zukei', 'zukei'], ['House', 'house'], ['Tectonic Squares', 'tectonic-squares'], ['Dream Sequence', 'dream-sequence'],
+] as const;
+
+for (const [name, key] of pointConnections) {
+  test(name + ' handles point connections after editing their endpoints', async ({ page, isMobile }) => {
+    const { play, svg, site, save, content, tool, select, bar } = await paired(page, key);
+    const pick = (target: Locator) => isMobile ? target.tap() : target.click();
+    const history = (label: string) => page.getByRole('button', { name: label, exact: true }).first().click();
+    const draw = async (n: number) => {
+      if (key === 'dream-sequence') await select('line', n);
+      else await page.locator('[data-answer-tool="' + n + '"]').click();
+    };
+    const lines = async () => Object.values((await save()).answer.lines) as Array<{
+      id: string; from: string; to: string; ruleExcluded?: boolean;
+    }>;
+    // Undo can reinsert an entry at the end. Match all fields by line ID.
+    const byId = (entries: Awaited<ReturnType<typeof lines>>) =>
+      Object.fromEntries(entries.map(line => [line.id, line]));
+    if (key === 'zukei') {
+      const shape = page.locator('[data-input-field=shape] select');
+      await expect(shape.locator('option')).toHaveCount(22);
+      await shape.selectOption('rhombus');
+      expect((await save()).settings.values.shape).toBe('rhombus');
+    }
+    const all = key === 'tectonic-squares';
+    const stamp = all ? 'unused' : key === 'house' ? 'house' : 'dot';
+    await tool(stamp);
+    for (const slot of all ? [0] : [1, 2, 4]) await pick(site(slot));
+    await play();
+    if (key === 'dream-sequence') {
+      await select('shade', 1);
+      await expect(site(0)).toHaveAttribute('aria-disabled', 'true');
+      await pick(site(2));
+    }
+    await draw(1);
+    await expect(svg).toHaveAttribute('data-move-input', 'true');
+    await expect(site(0)).toHaveAttribute('aria-disabled', 'true');
+    const empty = await content();
+    await pick(site(1));
+    await expect(site(4)).toHaveAttribute('data-move-end', 'true');
+    await expect(site(0)).not.toHaveAttribute('data-move-end', 'true');
+    if (!all) await expect(svg.locator('[data-move-end]')).toHaveCount(2);
+    await pick(site(4));
+    const drawn = await content();
+    expect(drawn).not.toEqual(empty);
+    await history('元に戻す');
+    expect(await content()).toEqual(empty);
+    await history('やり直す');
+    expect(await content()).toEqual(drawn);
+    await draw(0);
+    await site(2).focus();
+    await page.keyboard.press('Enter');
+    await site(1).focus();
+    await page.keyboard.press('Space');
+    expect(await content()).toContain('class="kit-point-cross"');
+    await expect(page.locator('[data-excluded-count]')).toHaveAttribute('data-excluded-count', '1');
+    await pick(site(1));
+    await expect(svg.locator('[data-move-value="1"]')).toHaveCount(1);
+    await expect(svg.locator('[data-move-value="0"] path')).toHaveCount(1);
+    await expect(site(2)).toHaveAttribute('aria-description', /×/);
+    await pick(site(1));
+    const pair = await lines();
+    expect(pair).toHaveLength(2);
+    expect(pair.filter(l => l.ruleExcluded)).toHaveLength(1);
+    for (const line of pair) {
+      expect(line).toMatchObject({ fromType: 'cell', toType: 'cell', lineTarget: 'cell' });
+      expect(line).not.toHaveProperty('edgeId');
+    }
+    await draw(1);
+    await page.mouse.move(...await center(site(4)));
+    await page.mouse.down();
+    await page.mouse.move(...await center(site(1)), { steps: 5 });
+    await page.mouse.up();
+    expect(await lines()).toMatchObject([{ ruleExcluded: true }]);
+    await history('元に戻す');
+    await bar.getByRole('button', { name: '作問', exact: true }).click();
+    await tool(stamp);
+    await pick(site(0));
+    expect(byId(await lines())).toEqual(byId(pair));
+    await pick(site(4));
+    expect(await lines()).toMatchObject([{ ruleExcluded: true }]);
+    await history('元に戻す');
+    expect(byId(await lines())).toEqual(byId(pair));
+    if (key === 'dream-sequence') expect(Object.keys((await save()).answer.surfaces)).toHaveLength(1);
+  });
+}
+
 const vertexMoves = [
   ['Subwhirl', 'rule-0415'], ['Barbed Wire', 'barbed-wire'], ['Field Trespass', 'field-trespass'],
   ['Roost', 'roost'], ['Shape Grid', 'shape-grid'], ['Subway', 'subway'], ['Tumbleweed', 'tumbleweed'],

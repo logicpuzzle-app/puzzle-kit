@@ -3,6 +3,7 @@ import { structuralKey, type Constraint } from '../sets.js';
 import type { CellSample, ProgramBoardPlan } from '../boardPlan.js';
 import { validField, type Drawing, type Figure } from './shapes.js';
 import { isMovePattern, moves, type MovePattern } from './moves.js';
+import { pointDomain, type PointDomain } from './pointDomain.js';
 import signatures from './profiles.json' with { type: 'json' };
 
 export interface InputProfile {
@@ -15,7 +16,7 @@ export interface InputProfile {
   lineMode?: 'color' | 'directed' | 'branches';
   shadeChoices?: number;
   /** Vertex lines include the frame. Diagonals are marks, not extra board edges. */
-  topology?: 'square-diagonal' | 'square-with-diagonal-links' | 'vertex' | MovePattern;
+  topology?: 'square-diagonal' | 'square-with-diagonal-links' | 'vertex' | 'pairs' | MovePattern;
   /** The provider omits explicit negative marks on cells with clues. */
   clueDot?: boolean;
   fields?: string[];
@@ -72,6 +73,9 @@ export interface Vocabulary {
   rimLines?: boolean;
   diamondGrid?: boolean;
   lineClass?: unknown;
+  pairEndpoint?: (clue: Mark) => boolean;
+  linePairs?: unknown;
+  drawLink?: unknown;
   vertexPairs?: unknown;
   vertexRun?: unknown;
   lineJunctions?: boolean;
@@ -133,11 +137,14 @@ const profiles = new Map<string, InputProfile>(signatures.map(({ layer, layers, 
     throw Error('Unsupported shared answer layers');
   const { lineMode, topology } = spec;
   const vertex = names.includes('vertexLine') || names.includes('vertexMark');
+  if (topology === 'pairs' && (spec.rim || spec.corners || spec.diamond || lineMode ||
+      (spec.genre === 'dream-sequence' ? names.join(',') !== 'shade,line' : names.join(',') !== 'line')))
+    throw Error('Unsupported point layers');
   if (isMovePattern(topology) && (names.length !== 1 || names[0] !== (topology === 'octovertex' ? 'vertexLine' : 'line') ||
       spec.rim || spec.corners || spec.diamond || (topology === 'octovertex' && lineMode)))
     throw Error('Unsupported move layers');
   if (vertex !== (topology === 'vertex' || topology === 'octovertex') || vertex && (names.length !== 1 || spec.rim || spec.corners) ||
-      topology !== undefined && !isMovePattern(topology) && topology !== 'vertex' && topology !== 'square-diagonal' && topology !== 'square-with-diagonal-links')
+      topology !== undefined && !isMovePattern(topology) && topology !== 'pairs' && topology !== 'vertex' && topology !== 'square-diagonal' && topology !== 'square-with-diagonal-links')
     throw Error('Unsupported shared input topology');
   if (lineMode !== undefined && lineMode !== 'branches' && lineMode !== 'color' && lineMode !== 'directed')
     throw Error('Unknown line choices');
@@ -209,7 +216,11 @@ const doppelBounds = {
   ...rectangularBounds, minSide: 2,
   squareSides: Array.from({ length: rectangularBounds.maxSide - 1 }, (_, i) => i + 2),
 };
+// Every cell is an endpoint in Tectonic Squares, including unused cells.
+// Other point puzzles can be sparse even on large boards.
+const allPointsBounds = { ...rectangularBounds, maxArea: 256 };
 function inputBounds(spec: InputProfile) {
+  if (spec.genre === 'tectonic-squares') return allPointsBounds;
   return spec.genre === 'doppelblock' ? doppelBounds : rectangularBounds;
 }
 
@@ -269,6 +280,7 @@ export function acceptedBoard(api: InputModule, spec: InputProfile, raw: unknown
 // A two-valued line may encode a color or the direction along its edge.
 // Require the installed drawing and codes to agree with the profile.
 function compatiblePalette(spec: InputProfile, layer: AnswerLayer, options: Vocabulary, choices?: Palette) {
+  if (spec.topology === 'pairs') return !choices && (layer === 'line' || layer === 'shade');
   if (spec.topology === 'octovertex')
     return layer === 'vertexLine' && !choices && options.lineClass === undefined && options.answerMarks === undefined;
   if (isMovePattern(spec.topology)) {
@@ -319,14 +331,16 @@ function compatiblePalette(spec: InputProfile, layer: AnswerLayer, options: Voca
 
 /** A matching declaration is insufficient if the installed layer no longer
  * lines up with the advertised edges, exits or cells. */
-export function initialLayers(api: InputModule, spec: InputProfile, board: BoardWithGenre) {
+export function initialLayers(api: InputModule, spec: InputProfile, board: BoardWithGenre, domain?: PointDomain) {
   const { h, w } = board;
   const options = api.genreOptions(spec.genre, board);
+  const points = spec.topology === 'pairs' ? domain ?? pointDomain(board, options) : undefined;
   const initial = api.initial(board, spec.layers);
   const strict = spec.layers.length > 1 || !!spec.topology;
   if (Object.keys(initial).length !== spec.layers.length) throw Error('Unexpected answer layers');
   return spec.layers.map(layer => {
-    const count = isMovePattern(spec.topology) ? moves(spec.topology, h, w).length :
+    const expected = points && (layer === 'line' ? points.line : points.shade);
+    const count = expected ? expected.length : isMovePattern(spec.topology) ? moves(spec.topology, h, w).length :
       layer === 'vertexMark' ? (h + 1) * (w + 1) :
       layer === 'vertexLine' ? (h + 1) * w + h * (w + 1) :
       layer === 'line' || layer === 'border'
@@ -337,6 +351,7 @@ export function initialLayers(api: InputModule, spec: InputProfile, board: Board
     const max = layer === 'value' ? options.valueMax?.(board) : choices ? Math.max(...choices.map(([n]) => Number(n))) : 1;
     if (max === undefined || !Number.isSafeInteger(max) || max < 0 || max > 65535 ||
         !Object.hasOwn(initial, layer) || !Array.isArray(fixed) || fixed.length !== count ||
+        (points && (!expected || fixed.some((v, i) => v !== expected[i]))) ||
         !Array.from(fixed).every(v => v === null || Number.isInteger(v) && v >= 0 && v <= (strict ? max : 65535)))
       throw Error('Incompatible answer layer');
     if (strict && (!compatiblePalette(spec, layer, options, choices) ||

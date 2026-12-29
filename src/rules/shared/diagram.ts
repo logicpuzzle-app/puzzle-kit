@@ -186,6 +186,56 @@ function trialClass(level = 0) {
   return level ? (level === 1 ? ' trial' : ' trial trial2') : '';
 }
 
+/** A sparse dot puzzle has a potential segment for every pair of points.
+ * Keep the pack's polygon lanes and House colors. With clues hidden, use
+ * the actual projection: an empty clue sheet has different endpoints. */
+export function pointLines(view: InputView, visible: BoardWithGenre, marks?: Answers,
+  trial?: { levels: Record<string, number[]> }) {
+  const { api, board, mapping: { domain } } = view;
+  if (!domain) throw Error('Missing point projection');
+  const line = marks?.line ?? [];
+  const hidden = board !== visible;
+  const positive = hidden ? [] : line.map(n => n === 0 ? null : n);
+  const base = api.boardContent(visible, { shade: marks?.shade ?? [], line: positive }, undefined, undefined, trial);
+  // For dense exclusions, inspect all of one point's decisions by picking
+  // it. Filling every possible segment with a cross hides the solution.
+  const full = line.every((n, i) => n !== null || domain.line[i] !== null) && line.some(n => n === 1);
+  const sparse = !full && line.filter(n => n === 0).length <= Math.max(8, domain.ends.length);
+  let overlay = '';
+  let exclusions = '';
+  let protectedLines = '';
+  line.forEach((n, i) => {
+    if (n == null || (!sparse && (!hidden || n === 0))) return;
+    const [a, b] = domain.pairs[i];
+    const [x, y] = api.center(board, a);
+    const [u, v] = api.center(board, b);
+    const color = trialClass(trial?.levels.line?.[i]);
+    if (n) {
+      const coords = `x1="${x}" y1="${y}" x2="${u}" y2="${v}"`;
+      if (hidden) overlay += `<g class="${color ? 'trial-stroke' + color : ''}"><line class="trail" ${coords}/></g>`;
+      if (sparse) protectedLines += `<line ${coords}/>`;
+      return;
+    }
+    // The middle of a segment can coincide with a third clue. Place a
+    // small directional dash and cross just outside the first endpoint.
+    const length = Math.hypot(u - x, v - y);
+    const dx = (u - x) / length, dy = (v - y) / length;
+    const at = Math.min(22, length * 0.45);
+    const path = `M${-6 * dx} ${-6 * dy}L${6 * dx} ${6 * dy}M-3 -3l6 6m0 -6l-6 6`;
+    exclusions += `<g transform="translate(${x + at * dx} ${y + at * dy})" class="kit-point-cross${color}"` +
+      ` color="var(--board-mark)" fill="none" stroke-linecap="round">` +
+      `<path d="${path}" stroke="white" stroke-width="4"/><path d="${path}" stroke="currentColor" stroke-width="2"/></g>`;
+  });
+  // Collinear segments with different endpoints can share the same ink.
+  // Never paint an exclusion on a positive line, even during partial play.
+  if (exclusions && protectedLines) {
+    const mask = '<defs><mask id="point-clear"><rect width="100%" height="100%" fill="white"/>' +
+      '<g stroke="black" stroke-width="13" stroke-linecap="round">' + protectedLines + '</g></mask></defs>';
+    exclusions = mask + '<g mask="url(#point-clear)">' + exclusions + '</g>';
+  }
+  return base + overlay + exclusions;
+}
+
 /** A cross at the middle of a diagonal can hide a letter, shape or station.
  * Offset it towards a vertex, using the current board's projected centers.
  * Keep ordinary empty edge midpoints unless an edge can also carry a clue. */
