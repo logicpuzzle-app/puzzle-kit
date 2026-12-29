@@ -13,6 +13,7 @@ import { pointBoard } from './pointDomain';
 import { isMovePattern } from './moves';
 import { moveEntry, readMove } from './moveEntries';
 import { branches, lineSlot, requireInput, stroke } from './marks';
+import { triangleBoard, isTriangle } from './triangles.js';
 import { targetSlot, type InputTargets, type Target } from './targets';
 
 export type Entry = LineElement | NumberElement | SurfaceElement | SymbolElement;
@@ -45,6 +46,10 @@ export function checkedLayers(spec: InputProfile, api: InputModule, board: Board
   function project(phase: Phase, raw: Answers): Answers | null {
     const data = Object.fromEntries(layers.map(({ layer, fixed, max, allowed }) =>
       [layer, { fixed, max, allowed, phase, values: raw[layer] }]));
+    if (spec.topology === 'triangle-four') {
+      const triangleShade = algorithm<Value[]>({ inputTriangleLayer: { board: triangleBoard(board), layer: data.triangleShade } });
+      return triangleShade && { triangleShade };
+    }
     if (targets.hex)
       return algorithm<Answers>({ inputHexLayers: { board: hexBoard(board), ...data } });
     if (spec.vertexSegments) {
@@ -71,6 +76,12 @@ export function checkedLayers(spec: InputProfile, api: InputModule, board: Board
 
 export function answerEntry({ layer, categorical, lineMode, sharedEdges }: CheckedLayer, target: Target, value: number): Entry {
   const color = '#1155aa', cellId = target.id;
+  if (layer === 'triangleShade') {
+    const part = target.part;
+    requireInput(isTriangle(part));
+    return { id: generateId('y'), cellId, layer: 'answer', pointType: 'cell', ruleTriangle: part,
+      symbolType: value ? 'rule-shade' : 'dot', size: 'medium', rotation: 0, color };
+  }
   if (layer === 'vertexLine' && typeof target.part === 'string') {
     return { id: generateId('y'), cellId, layer: 'answer', pointType: 'cell', ruleChord: target.part,
       symbolType: value ? 'rule-chord' : 'cross', size: 'medium', rotation: 0, color };
@@ -117,7 +128,15 @@ function readLayer(layout: CheckedLayer, answer: PuzzleElements) {
   }
   if (layout.targets.parts) {
     for (const [key, mark] of Object.entries(answer.symbols)) {
-      requireInput(mark.pointType === 'cell' && mark.rotation === 0 && typeof mark.ruleChord === 'string' &&
+      if (layout.layer === 'triangleShade') {
+        requireInput(mark.pointType === 'cell' && mark.rotation === 0 && typeof mark.ruleTriangle === 'string' &&
+          mark.ruleClue === undefined && mark.ruleChord === undefined && mark.objectKey === undefined &&
+          (mark.symbolType === 'rule-shade' || mark.symbolType === 'dot'));
+        const slot = targetSlot(layout.targets, { kind: 'cell', id: mark.cellId, part: mark.ruleTriangle });
+        put(slot, key, mark, mark.symbolType === 'rule-shade' ? 1 : 0);
+        continue;
+      }
+      requireInput(mark.ruleTriangle === undefined && mark.pointType === 'cell' && mark.rotation === 0 && typeof mark.ruleChord === 'string' &&
         mark.ruleClue === undefined && mark.objectKey === undefined &&
         (mark.symbolType === 'rule-chord' || mark.symbolType === 'cross'));
       const slot = targetSlot(layout.targets, { kind: 'cell', id: mark.cellId, part: mark.ruleChord });
@@ -141,7 +160,7 @@ function readLayer(layout: CheckedLayer, answer: PuzzleElements) {
     }
   } else if (layer === 'vertexMark') {
     for (const [key, mark] of Object.entries(answer.symbols)) {
-      requireInput(mark.ruleChord === undefined && mark.pointType === 'vertex' && mark.rotation === 0 && !mark.ruleClue &&
+      requireInput(mark.ruleTriangle === undefined && mark.ruleChord === undefined && mark.pointType === 'vertex' && mark.rotation === 0 && !mark.ruleClue &&
         mark.objectKey === undefined && !mark.directions && !mark.directionAngles &&
         (mark.symbolType === 'rule-vertex' || mark.symbolType === 'cross'));
       put(index.vertex.get(mark.cellId), key, mark, mark.symbolType === 'cross' ? 0 : 1);
@@ -160,7 +179,7 @@ function readLayer(layout: CheckedLayer, answer: PuzzleElements) {
       put(at, key, line, code);
     }
     for (const [key, mark] of Object.entries(answer.symbols)) {
-      requireInput(mark.ruleChord === undefined);
+      requireInput(mark.ruleTriangle === undefined && mark.ruleChord === undefined);
       // A cross lacks endpoints. On a board with both kinds of edge
       // answer it must explicitly identify the mark it rules out.
       if (layout.sharedEdges) {

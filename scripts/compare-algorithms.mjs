@@ -227,6 +227,24 @@ export function compareModules(embedded, rebuilt) {
   assert.deepEqual(check({ inputHexToggle: ['chords:258', 'diag-03'] }), { clue: 'diag-35' });
   assert.deepEqual(check({ inputHexToggle: ['diag-35', 'diag-35'] }), { clue: null });
   check({ inputHexToggle: ['chords:512', 'diag-03'] }, false);
+  {
+    const board = { h: 1, w: 2, cells: [null, null], triangleClues: [1, null, null, 8, null, null, 'question', null] };
+    const { faces, fixed } = check({ inputTriangleLayout: board });
+    assert.deepEqual(fixed, [0, null, null, 0, null, null, 0, null]);
+    assert.deepEqual(faces.map(([name]) => name), ['top', 'right', 'bottom', 'left']);
+    for (const [i, [, [dx, dy]]] of faces.entries())
+      assert.equal(check({ inputTriangleHit: { h: 1, w: 2, x: 72 + dx, y: 24 + dy } }), i + 4);
+    check({ inputTriangleHit: { h: 1, w: 2, x: 96, y: 24 } }, false);
+    const next = { h: 1, w: 2, direction: 'Right' };
+    assert.equal(check({ inputTriangleCursor: { ...next, at: 0 } }), 1);
+    assert.equal(check({ inputTriangleCursor: { ...next, at: 1 } }), 7);
+    assert.equal(check({ inputTriangleCursor: { ...next, at: 5 } }), 5);
+    check({ inputTriangleCursor: { ...next, at: 8 } }, false);
+    check({ inputTriangleLayout: { ...board, triangleClues: board.triangleClues.with(0, 9) } }, false);
+    const layer = { fixed, max: 1, allowed: [1, 0], phase: 'check', values: Array(8).fill(null).with(5, 1) };
+    assert.deepEqual(check({ inputTriangleLayer: { board, layer } }), fixed.with(5, 1));
+    check({ inputTriangleLayer: { board, layer: { ...layer, fixed: fixed.with(0, null) } } }, false);
+  }
   for (const genre of ['tawamurenga', 'pointing-at-the-crowd', 'honey-circuit', 'arrow-loop', 'hex-loop', 'hex-turn',
     'bouba-kiki-loop', 'ornamented-tree', 'rgb-loop', 'tring-tring']) {
     const cells = Array(9).fill(null);

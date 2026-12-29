@@ -405,6 +405,8 @@ export interface SymbolElement {
   ruleClue?: import('../rule-kit/shared/profile.js').ClueMark;
   /** The named pair of corners of the referenced cell, in the hexagonal input profile. */
   ruleChord?: string;
+  /** Side of the referenced cell that bounds this triangular hint or mark. */
+  ruleTriangle?: import('../rule-kit/shared/triangles.js').Triangle;
   id: string;
   /** Scoped placement reference; legacy untyped targets must resolve uniquely. */
   cellId: string;

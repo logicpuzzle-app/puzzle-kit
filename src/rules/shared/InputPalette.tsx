@@ -25,11 +25,11 @@ function Clues({ inputs, view }: Props) {
   const arrow = numeric?.format === 'direction' || tool === 'arrow-unknown' || tool === 'sight-question' || tool === 'lix-clue';
   const colors = ['wall', 'inside', 'outer-wall'];
   const labels = valueLabels(view, tool, en);
-  const field = locationOf(tool);
+  const field = locationOf(tool, spec);
   const note = {
     cells: en ? 'Cell' : 'マス', borders: en ? 'Boundary' : '境界',
     vertexClues: en ? 'Vertex' : '頂点', outside: en ? 'Outside' : '盤外',
-    edgeClues: en ? 'Edge' : '辺',
+    edgeClues: en ? 'Edge' : '辺', triangleClues: en ? 'Triangle' : '三角形',
   }[field];
   return <>
     <div className={entries.length > 7 ? "kit-stamps" : "contents"}>

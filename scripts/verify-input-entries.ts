@@ -17,7 +17,7 @@ function candidates(view: InputView, field: Location, expected: NonNullable<Mark
   const digits = text.match(/-?\d+/g) ?? [];
   const sequence = text.match(/seq:([^/]+)/)?.[1];
   for (const tool of clueTools(view)) {
-    if (locationOf(tool) !== field) continue;
+    if (locationOf(tool, view.spec) !== field) continue;
     const base = chooseClue(view, tool);
     if (tool === 'lix-clue') {
       for (const direction of Object.keys(directions(view))) for (const type of lixTypes) {

@@ -6,6 +6,7 @@ import { isMovePattern, moves, type MovePattern } from './moves.js';
 import { pointDomain, type PointDomain } from './pointDomain.js';
 import { denseSegments, vertexSegments, type SegmentDomain } from './vertexSegments.js';
 import { hexInput, hexLayout, hexSides, type HexLayout } from './hexLayout.js';
+import { triangleLayer } from './triangles.js';
 import signatures from './profiles.json' with { type: 'json' };
 
 export interface InputProfile {
@@ -18,7 +19,7 @@ export interface InputProfile {
   lineMode?: 'color' | 'directed' | 'branches' | 'bouba' | 'rgb';
   shadeChoices?: number;
   /** Vertex lines include the frame. Diagonals are marks, not extra board edges. */
-  topology?: 'square-diagonal' | 'square-with-diagonal-links' | 'vertex' | 'pairs' | 'hexo' | 'hex-staggered' | MovePattern;
+  topology?: 'square-diagonal' | 'square-with-diagonal-links' | 'vertex' | 'pairs' | 'hexo' | 'hex-staggered' | 'triangle-four' | MovePattern;
   /** The installed layer enumerates pairs of lattice vertices, including non-edges. */
   vertexSegments?: boolean;
   /** The provider omits explicit negative marks on cells with clues. */
@@ -30,7 +31,7 @@ export interface InputProfile {
   corners?: boolean;
 }
 export type Mark = string | number | null;
-export type Location = 'cells' | 'borders' | 'edgeClues' | 'vertexClues' | 'outside';
+export type Location = 'cells' | 'borders' | 'edgeClues' | 'vertexClues' | 'outside' | 'triangleClues';
 export type Parameter = string | number | boolean | string[] | number[];
 export type Fields = Record<string, Parameter>;
 export interface InputSettings {
@@ -53,6 +54,7 @@ export interface InputBoard {
   borders?: number[];
   edgeClues?: Mark[];
   vertexClues?: Mark[];
+  triangleClues?: Mark[];
   outside?: Mark[];
   figures?: Figure[];
   growthArrows?: number[][];
@@ -60,7 +62,7 @@ export interface InputBoard {
 }
 export type BoardWithGenre = InputBoard & { genre: string };
 export type Palette = [string, string][];
-export type AnswerLayer = 'line' | 'border' | 'shade' | 'value' | 'vertexLine' | 'vertexMark';
+export type AnswerLayer = 'line' | 'border' | 'shade' | 'value' | 'vertexLine' | 'vertexMark' | 'triangleShade';
 export interface NumericInput {
   min: number;
   max?: number;
@@ -87,6 +89,7 @@ export interface Vocabulary {
   vertexRun?: unknown;
   lineJunctions?: boolean;
   vertexMesh?: unknown;
+  triangles?: boolean;
   vertexPiece?: unknown;
   fixed?: Partial<Record<AnswerLayer, unknown>>;
   answerMarks?: unknown;
@@ -138,7 +141,7 @@ const profiles = new Map<string, InputProfile>(signatures.map(({ layer, layers, 
   const names = layers ?? [layer];
   if (!names.every((name): name is AnswerLayer =>
     name === 'shade' || name === 'line' || name === 'value' || name === 'border' ||
-    name === 'vertexLine' || name === 'vertexMark') ||
+    name === 'vertexLine' || name === 'vertexMark' || name === 'triangleShade') ||
       names.length < 1 || new Set(names).size !== names.length ||
       names.length > (names.includes('shade') ? 2 : 3))
     throw Error('Unsupported shared answer layers');
@@ -152,6 +155,10 @@ const profiles = new Map<string, InputProfile>(signatures.map(({ layer, layers, 
         names.join(',') !== (turtle ? 'vertexLine' : mode === 'rgb' ? 'shade,line' : shade ? 'shade' : spec.genre === 'honey-dozen' ? 'value' : 'line'))
       throw Error('Unsupported hexagonal layers');
   }
+  if (names.includes('triangleShade') !== (topology === 'triangle-four') ||
+      topology === 'triangle-four' && (spec.genre !== 'ququ' || names.length !== 1 ||
+        spec.corners || spec.rim || spec.diamond || lineMode))
+    throw Error('Unsupported triangle profile');
   if (spec.vertexSegments && (topology !== 'vertex' || names.join(',') !== 'vertexLine' || lineMode || spec.diamond))
     throw Error('Unsupported vertex segments');
   const vertex = names.includes('vertexLine') || names.includes('vertexMark');
@@ -162,7 +169,7 @@ const profiles = new Map<string, InputProfile>(signatures.map(({ layer, layers, 
       spec.rim || spec.corners || spec.diamond || (topology === 'octovertex' && lineMode)))
     throw Error('Unsupported move layers');
   if (vertex !== (topology === 'vertex' || topology === 'octovertex' || spec.genre === 'turtle-shell-loop') || vertex && (names.length !== 1 || spec.rim || spec.corners) ||
-      topology !== undefined && !hexInput(topology) && !isMovePattern(topology) && topology !== 'pairs' && topology !== 'vertex' && topology !== 'square-diagonal' && topology !== 'square-with-diagonal-links')
+      topology !== undefined && !hexInput(topology) && !isMovePattern(topology) && topology !== 'pairs' && topology !== 'triangle-four' && topology !== 'vertex' && topology !== 'square-diagonal' && topology !== 'square-with-diagonal-links')
     throw Error('Unsupported shared input topology');
   if (lineMode !== undefined && lineMode !== 'branches' && !(hexInput(topology) && (lineMode === 'rgb' || lineMode === 'bouba')) && lineMode !== 'color' && lineMode !== 'directed')
     throw Error('Unknown line choices');
@@ -178,7 +185,8 @@ const locationsByTool = [
   ['edge-', 'edgeClues'], ['vertex-', 'vertexClues'], ['outside-', 'outside'],
 ] as const;
 
-export function locationOf(tool: string): Location {
+export function locationOf(tool: string, spec?: InputProfile): Location {
+  if (spec?.topology === 'triangle-four') return 'triangleClues';
   if (tool === 'region') return 'borders';
   return locationsByTool.find(([prefix]) => tool.startsWith(prefix))?.[1] ?? 'cells';
 }
@@ -208,13 +216,14 @@ export function sharedProfile(constraints: readonly Constraint[]) {
   return spec;
 }
 
-export const locations = ['cells', 'borders', 'edgeClues', 'vertexClues', 'outside'] as const;
+export const locations = ['cells', 'borders', 'edgeClues', 'vertexClues', 'outside', 'triangleClues'] as const;
 export function inputSizes(spec: InputProfile, h: number, w: number) {
   const profile = sharedEditor(spec.operator)!.profile;
   const edges = hexSides(spec, h, w)?.length ?? h * (w - 1) + w * (h - 1);
   return {
     cells: h * w, borders: profile.regions ? edges : undefined,
     edgeClues: profile.edgeClue ? edges : undefined,
+    triangleClues: spec.topology === 'triangle-four' ? 4 * h * w : undefined,
     vertexClues: profile.vertexClue ? (h + 1) * (w + 1) : undefined,
     outside: profile.outsideClue ? 2 * (h + w) + (spec.corners ? 4 : 0) : undefined,
   };
@@ -305,6 +314,9 @@ export function acceptedBoard(api: InputModule, spec: InputProfile, raw: unknown
 // A two-valued line may encode a color or the direction along its edge.
 // Require the installed drawing and codes to agree with the profile.
 function compatiblePalette(spec: InputProfile, layer: AnswerLayer, options: Vocabulary, choices?: Palette) {
+  if (spec.topology === 'triangle-four') return layer === 'triangleShade' &&
+    choices?.length === 2 && choices[0][0] === '1' && choices[1][0] === '0' &&
+    choices.every(([, label]) => typeof label === 'string' && !!label.trim());
   if (hexInput(spec.topology)) {
     if (layer === 'vertexLine') return spec.genre === 'turtle-shell-loop' && !choices;
     if (layer === 'value') return spec.genre === 'honey-dozen' && !choices;
@@ -373,11 +385,12 @@ export function initialLayers(api: InputModule, spec: InputProfile, board: Board
   const points = spec.topology === 'pairs' ? projection?.domain ?? pointDomain(board, options) : undefined;
   const strokes = spec.vertexSegments ? projection?.segments ?? vertexSegments(board, api, options) : undefined;
   const hex = hexInput(spec.topology) ? projection?.hex ?? hexLayout(board, api, options) : undefined;
+  const triangles = spec.topology === 'triangle-four' ? triangleLayer(board, api, options) : undefined;
   const initial = api.initial(board, spec.layers);
   const strict = spec.layers.length > 1 || !!spec.topology;
   if (Object.keys(initial).length !== spec.layers.length) throw Error('Unexpected answer layers');
   return spec.layers.map(layer => {
-    const expected = strokes?.fixed ?? (layer === 'vertexLine' ? hex?.vertexLine : layer === 'value' ? hex?.value :
+    const expected = triangles ?? strokes?.fixed ?? (layer === 'vertexLine' ? hex?.vertexLine : layer === 'value' ? hex?.value :
       layer === 'line' ? hex?.line ?? points?.line : hex?.shade ?? points?.shade);
     const count = expected ? expected.length : isMovePattern(spec.topology) ? moves(spec.topology, h, w).length :
       layer === 'vertexMark' ? (h + 1) * (w + 1) :
@@ -390,7 +403,7 @@ export function initialLayers(api: InputModule, spec: InputProfile, board: Board
     const max = layer === 'value' ? options.valueMax?.(board) : choices ? Math.max(...choices.map(([n]) => Number(n))) : 1;
     if (max === undefined || !Number.isSafeInteger(max) || max < 0 || max > 65535 ||
         !Object.hasOwn(initial, layer) || !Array.isArray(fixed) || fixed.length !== count ||
-        ((points || strokes || hex) && (!expected || fixed.some((v, i) => v !== expected[i]))) ||
+        ((points || strokes || hex || triangles) && (!expected || fixed.some((v, i) => v !== expected[i]))) ||
         !Array.from(fixed).every(v => v === null || Number.isInteger(v) && v >= 0 && v <= (strict ? max : 65535)))
       throw Error('Incompatible answer layer');
     if (strict && (!compatiblePalette(spec, layer, options, choices) ||
@@ -427,5 +440,5 @@ export function inputPlan(shared: InputProfile, raw?: unknown): ProgramBoardPlan
   const path = layers.find(layer => layer === 'line' || layer === 'border' || layer === 'vertexLine');
   if (path && path !== 'vertexLine' && layers.includes('shade')) return { ...plan, sample, answer: 'path', path, shade: true, edgeCrosses: true };
   if (path) return { ...plan, sample, answer: 'path', path, edgeCrosses: true };
-  if (layers.includes('shade')) return { ...plan, sample, answer: 'shade' };
+  if (layers.includes('shade') || layers.includes('triangleShade')) return { ...plan, sample, answer: 'shade' };
 }

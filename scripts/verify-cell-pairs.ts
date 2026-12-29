@@ -42,6 +42,97 @@ export function verifyCellPairs(runtime: RuleRuntime) {
     return table.items[at];
   }
 
+  it('keeps Ququ clues and both shading values on their own triangle of a live cell', () => {
+    function exercise(file: string, first: string, last: string) {
+      const { store, view, session, check } = open('ququ', file);
+      const v = view();
+      const values = () => (check().state as Answers).triangleShade;
+      const places = sites(v, undefined, false);
+      const clues = v.mapping.problem.triangleClues.items;
+      const targets = v.mapping.answer('triangleShade').items;
+      assert.equal(targets.length, 16);
+      assert.deepEqual(targets.slice(0, 4).map(t => [t.id, t.part]),
+        ['top', 'right', 'bottom', 'left'].map(face => [first, face]));
+      assert.equal(targets[15].id, last);
+      for (const site of places) {
+        assert.equal(hit(places, site.point), site);
+        assert.equal(site.target, targets[site.slot]);
+      }
+      assert.deepEqual(numberRange(v, 'number'), [1, 16]);
+      for (const [x, y, slot] of [[24, 24, 0], [47, 1, 0], [47, 47, 2], [48, 24, 7], [24, 48, 8]])
+        assert.equal(hit(places, [x, y]), places[slot]);
+      assert.equal(hit(places, [96, 24]), undefined);
+      assert.equal(neighbor(places, places[1], 'ArrowRight'), places[7]);
+      assert.equal(neighbor(places, places[7], 'ArrowLeft'), places[1]);
+      const changes = new Map([[targets[0], 1], [targets[1], 0], [targets[2], 1], [targets[15], 0]]);
+      const { topology } = store.getState();
+      const owner = topology!.cells.get(first)!;
+      assert(topology!.vertices.has(first) && topology!.edges.has(first));
+      topology!.cells.delete(first);
+      assert.throws(view);
+      assert(!writeAnswers(store, v, changes));
+      topology!.cells.set(first, owner);
+      topology!.cells.set('repeat', { ...owner, id: 'repeat' });
+      assert.throws(view);
+      assert(!writeAnswers(store, v, changes));
+      topology!.cells.delete('repeat');
+      for (const target of [clues[0], { ...targets[0] }, view().mapping.answer('triangleShade').items[0]])
+        assert(!writeAnswers(store, v, new Map([[target, 1]])));
+      assert(!writeAnswers(store, v, new Map([[targets[2], 2]])));
+      assert(writeAnswers(store, v, changes));
+      assert(!writeAnswers(store, v, changes));
+      const marked = Array(16).fill(null).with(0, 1).with(1, 0).with(2, 1).with(15, 0);
+      assert.deepEqual(values(), marked);
+      store.getState().setActiveLayer('problem');
+      const before = view(), inputs = before.mapping.problem.triangleClues.items;
+      assert(!writeClue(store, before, 'triangleClues', before.mapping.answer('triangleShade').items[3], 'question'));
+      for (const value of [0, 17, '2', 'wall'])
+        assert(!writeClue(store, before, 'triangleClues', inputs[0], value));
+      assert(writeClues(store, before, 'triangleClues', new Map<typeof inputs[number], string | number>(
+        [[inputs[0], 16], [inputs[3], 'question']])));
+      const given = view();
+      assert.deepEqual(check().puzzle.triangleClues, Array(16).fill(null).with(0, 16).with(3, 'question'));
+      assert.deepEqual(values(), marked.with(0, 0).with(3, 0));
+      assert.equal(given.answer.layers[0].values[0], null);
+      assert(!writeClue(store, before, 'triangleClues', inputs[1], 1));
+      assert.deepEqual(sites(given, undefined, true).slice(0, 4).map(t => t.locked), [true, false, false, true]);
+      const actual = check();
+      store.getState().undo();
+      assert.deepEqual(values(), marked);
+      store.getState().redo();
+      assert.deepEqual(check(), actual);
+      store.getState().setActiveLayer('answer');
+      const play = view();
+      assert(!writeAnswers(store, play, new Map([[play.mapping.answer('triangleShade').items[0], 1]])));
+      const saved = JSON.parse(writeBoardFile(session, 'play', runtime));
+      const { session: copy } = readBoardFile(saved, runtime, false);
+      assert.deepEqual(programRequest(copy.program, copy.store.getState(), 'check'), actual);
+      const { puzzle } = store.getState();
+      for (const side of ['problem', 'answer'] as const) {
+        const marks = Object.values(puzzle[side].symbols).filter(m => m.cellId === first);
+        assert.equal(marks.length, 2);
+        for (const change of [{ ruleTriangle: undefined }, { ruleTriangle: 'up' }, { ruleTriangle: marks[1].ruleTriangle },
+          { pointType: 'vertex' }, { cellId: 'absent' }, { ruleChord: 'diag-02' }, { rotation: 90 }]) {
+          const bad = structuredClone(saved);
+          Object.assign(bad.board.state[side].symbols[marks[0].id], change);
+          assert.throws(() => readBoardFile(bad, runtime, false));
+        }
+      }
+      const { api, board, spec } = given;
+      const options = api.genreOptions('ququ', board);
+      for (const change of [{ triangles: false }, { fixed: {} }, { answerMarks: null }])
+        assert.throws(() => initialLayers({ ...api, genreOptions: () => ({ ...options, ...change }) }, spec, board));
+      assert.throws(() => initialLayers({ ...api, center: () => [24, 24] }, spec, board));
+      assert.throws(() => initialLayers({ ...api, initial: () => ({ triangleShade: Array(16).fill(null) }) }, spec, board));
+      return actual;
+    }
+    const original = JSON.stringify(opaque);
+    const renamed = original.replaceAll('"a|b"', '" 三角 / 右 "');
+    const base = exercise(original, 'a|b', 'a');
+    assert.deepEqual(exercise(renamed, ' 三角 / 右 ', 'a'), base);
+    assert.deepEqual(exercise(renamed.replaceAll('"a"', '"a|b"'), ' 三角 / 右 ', 'a|b'), base);
+  });
+
   it('anchors every Turtle Shell Loop diagonal to its owning cell and named pair of corners', () => {
     function exercise(file: string, first: string, last: string) {
       const { store, view, check, session } = open('turtle-shell-loop', file);
