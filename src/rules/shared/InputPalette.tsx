@@ -80,22 +80,24 @@ function Answers({ inputs, view, layout }: Props & { layout: InputView['answer']
   const min = Math.min(...options.map(([n]) => n));
   const { layer } = layout;
   const selected = layer === inputs.layer;
+  const pairedCells = view.spec.layers.includes('shade') && view.spec.layers.includes('value');
   const tools = <>
     {options.map(([number, name]) =>
       <button type="button" key={number} className="btn-office" data-answer-tool={number}
         aria-pressed={selected && !erase && answer === number} onClick={() => setAnswer(number, layer)}>
         {layout.lineMode === 'color' && number !== 0 && <span aria-hidden="true" className={number === 1 ? 'kit-red-line' : 'kit-blue-line'} />}
-        {name}
+        {pairedCells && !number && <span aria-hidden="true">{layer === 'shade' ? '● ' : '× '}</span>}{name}
       </button>)}
     {layout.max > 9 && !layout.choices && <label>{english ? 'Number' : '数字'}
       <input type="number" className="input-office w-20" inputMode="numeric" min={min} max={layout.max}
-        value={Number.isNaN(answer) ? '' : answer}
+        value={!selected || erase || Number.isNaN(answer) ? '' : answer}
         onChange={e => setAnswer(e.target.valueAsNumber, layer)} />
       <small>{min}–{layout.max}</small>
     </label>}
   </>;
   if (view.answer.layers.length === 1) return tools;
-  const name = layer === 'shade' ? (english ? 'Cells' : 'マス') :
+  const name = layer === 'value' ? (english ? 'Numbers' : '数字') :
+    pairedCells ? (english ? 'Shading' : '塗り') : layer === 'shade' ? (english ? 'Cells' : 'マス') :
     layer === 'border' ? (english ? 'Borders' : '境界') : (english ? 'Edges' : '辺');
   return <div className="kit-answer-group" role="group" aria-label={name} data-answer-layer={layer} data-active={selected}>
     <span className="kit-location">{name}</span>

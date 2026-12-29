@@ -16,6 +16,7 @@ const words: Record<string, string> = {
   'vertex-number-zero': 'Vertex number (0 allowed)', 'outside-number-zero': 'Outside number (0 allowed)',
   'signed-number': 'Signed number', 'outside-pole-counts': 'Pole counts', 'arrow-number': 'Numbered arrow',
   'outside-track-counts': 'Track counts', 'goal-count': 'Goal count', 'side-count': 'Side count',
+  'outside-run-sums': 'Run sums or ?', 'outside-sum': 'Outside sum',
   'outside-letter': 'Outside letter', 'outside-digit-sums': 'Digit sums', 'outside-stream-runs': 'Run lengths',
   'path-offset': 'Arrow and distance', 'depth-count': 'Count', 'diagonal-count': 'Arrow and count',
   'outside-in': 'Entrance', 'outside-out': 'Exit', 'edge-wall': 'Wall', 'edge-rope': 'Rope',
@@ -64,6 +65,8 @@ function englishName(key: string) {
 }
 
 export function toolName(api: InputModule, board: BoardWithGenre, key: string, en: boolean) {
+  if (en && board.genre === 'falling-letters' && (key === 'black' || key === 'white'))
+    return key === 'black' ? 'Fixed black' : 'Fixed white';
   const name = api.clueLabel({ id: board.genre }, key, board);
   if (en) return Object.hasOwn(clueNames, name) ? clueNames[name] : englishName(key);
   return Object.hasOwn(fruits, name) ? fruits[name] : name;

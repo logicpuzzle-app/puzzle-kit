@@ -16,6 +16,7 @@ export const cardinals = {
 export function clueTools({ api, spec, board }: InputView) {
   const options = api.genreOptions(spec.genre, board);
   return spec.tools.filter(tool => {
+    if (tool === 'number' && spec.genre === 'doppelblock' && !options.valueMax?.(board)) return false;
     if (tool === 'number' && spec.fields?.includes('figures') && !board.figures?.length) return false;
     if (board.shape === 'classic' && locationOf(tool) === 'vertexClues') return false;
     if (spec.fields?.includes('pieceSize') && /^[A-Z]$/.test(tool))
@@ -41,6 +42,8 @@ export function numberRange(view: InputView, tool: string): [number, number] | u
   let max = n.max ?? board.cells.length;
   if (tool === 'number' || tool === 'number-zero') max = board.figures?.length ?? options.numberMax?.(board) ?? max;
   if (tool === 'arrow-number') max = options.arrowNumberMax ?? max;
+  if ((tool === 'number' || tool === 'digit') && view.spec.layers.includes('value') && view.spec.layers.includes('shade'))
+    max = Math.min(max, options.valueMax?.(board) ?? max);
   const bounds: [number, number] = [view.spec.minimum?.[tool] ?? n.min, max];
   return options.editorNumberRange?.(tool, bounds) ?? bounds;
 }

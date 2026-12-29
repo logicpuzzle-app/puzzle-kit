@@ -183,6 +183,61 @@ impl ShadeBorder {
     }
 }
 
+/// These two independently editable layers refer to the same cell lattice.
+/// A shade zero means white. A value zero means the cell has no number.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ShadeValue {
+    h: usize,
+    w: usize,
+    shade: Layer,
+    value: Layer,
+}
+
+#[derive(Serialize)]
+pub(super) struct ProjectedCells {
+    shade: Vec<Option<u16>>,
+    value: Vec<Option<u16>>,
+}
+
+impl ShadeValue {
+    pub fn project(self) -> Option<ProjectedCells> {
+        let Self { h, w, shade, value } = self;
+        if !(1..=50).contains(&h)
+            || !(1..=50).contains(&w)
+            || shade.phase != value.phase
+            || shade.max != 1
+        {
+            return None;
+        }
+        for layer in [&shade, &value] {
+            if layer.values.len() != h * w
+                || layer.fixed.len() != h * w
+                || layer.allowed.is_some()
+                || layer.fixed.iter().flatten().any(|n| *n > layer.max)
+            {
+                return None;
+            }
+        }
+        // Reject contradictory givens and provider facts. Keep even incorrect
+        // player marks visible and pass them to the provider for feedback.
+        let consistent = |s: Option<u16>, n: Option<u16>| !matches!((s, n), (Some(a), Some(b)) if (a == 1) != (b == 0));
+        let solution = matches!(shade.phase, Phase::Unique | Phase::Multiple);
+        for i in 0..h * w {
+            let (s, n) = (shade.fixed[i], value.fixed[i]);
+            if !consistent(s, n)
+                || solution && !consistent(s.or(shade.values[i]), n.or(value.values[i]))
+            {
+                return None;
+            }
+        }
+        Some(ProjectedCells {
+            shade: shade.project()?,
+            value: value.project()?,
+        })
+    }
+}
+
 #[derive(Deserialize)]
 pub(super) enum Direction {
     Left,
@@ -237,6 +292,92 @@ impl Cursor {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn marked_cells() -> ShadeValue {
+        ShadeValue {
+            h: 1,
+            w: 3,
+            shade: Layer {
+                phase: Phase::Check,
+                max: 1,
+                fixed: vec![Some(0), None, None],
+                values: vec![None, Some(1), None],
+                allowed: None,
+            },
+            value: Layer {
+                phase: Phase::Check,
+                max: 13,
+                fixed: vec![Some(13), None, None],
+                values: vec![None, Some(0), None],
+                allowed: None,
+            },
+        }
+    }
+
+    #[test]
+    fn two_cell_layers_keep_unknowns_zeros_and_incorrect_attempts() {
+        let out = marked_cells().project().unwrap();
+        assert_eq!(out.shade, [Some(0), Some(1), None]);
+        assert_eq!(out.value, [Some(13), Some(0), None]);
+        let mut attempt = marked_cells();
+        attempt.shade.phase = Phase::Judge;
+        attempt.value.phase = Phase::Judge;
+        attempt.value.values[1] = Some(12);
+        let result = attempt.project().unwrap();
+        assert_eq!(result.value, [Some(13), Some(12), Some(0)]);
+        assert_eq!(result.shade, [Some(0), Some(1), Some(0)]);
+    }
+
+    #[test]
+    fn two_cell_layers_reject_bad_pairs_together() {
+        let invalid: &[fn(&mut ShadeValue)] = &[
+            |p| p.h = 0,
+            |p| p.w = 51,
+            |p| p.shade.phase = Phase::Judge,
+            |p| p.shade.max = 2,
+            |p| p.value.fixed.clear(),
+            |p| p.shade.values.clear(),
+            |p| p.value.max = 12,
+            |p| p.value.values[1] = Some(14),
+            |p| p.shade.values[0] = Some(0),
+            |p| p.value.values[0] = Some(13),
+            |p| p.value.fixed[0] = Some(0),
+            |p| p.value.allowed = Some(vec![0, 1]),
+        ];
+        for change in invalid {
+            let mut input = marked_cells();
+            change(&mut input);
+            assert!(input.project().is_none());
+        }
+    }
+
+    #[test]
+    fn two_cell_layers_validate_provider_facts_and_omit_givens() {
+        let result = || {
+            let mut p = marked_cells();
+            p.shade.phase = Phase::Multiple;
+            p.value.phase = Phase::Multiple;
+            p.shade.values = vec![Some(0), None, Some(0)];
+            p.value.values = vec![Some(13), Some(0), None];
+            p
+        };
+        let known = result().project().unwrap();
+        assert_eq!(known.shade, [None, None, Some(0)]);
+        assert_eq!(known.value, [None, Some(0), None]);
+        let mut input = result();
+        input.value.values[2] = Some(0);
+        assert!(input.project().is_none());
+        let mut input = result();
+        input.value.phase = Phase::Unique;
+        input.shade.phase = Phase::Unique;
+        assert!(input.project().is_none());
+        let mut input = result();
+        input.value.phase = Phase::Unique;
+        input.shade.phase = Phase::Unique;
+        input.shade.values[1] = Some(1);
+        input.value.values[2] = Some(12);
+        assert_eq!(input.project().unwrap().value, [None, Some(0), Some(12)]);
+    }
+
     #[test]
     fn focus_across_alternating_edges() {
         let step = |at, direction| {

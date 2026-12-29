@@ -23,7 +23,18 @@ export function verifyFields(store: ProgramSession['store'], view: () => InputVi
     assert.deepEqual(request(), edited);
     state.undo();
   };
-  if (view().spec.genre === 'magic-shape') {
+  if (view().spec.genre === 'japanese-sums') {
+    for (const numbers of [[], [0], [1, 1], [1, 3], ['1'], Array.from({ length: 10 }, (_, i) => i + 1)]) {
+      assert(!change({ numbers }));
+      assert.deepEqual(request(), initial);
+    }
+    for (const limit of [1, 3, 9]) {
+      const numbers = Array.from({ length: limit }, (_, i) => i + 1);
+      assert(change({ numbers }));
+      assert.equal(view().answer.layers.find(l => l.layer === 'value')?.max, limit);
+      restore();
+    }
+  } else if (view().spec.genre === 'magic-shape') {
     for (const shape of ['classic', 'liar', '#.#', '#./.#', '/##', '#/'.repeat(12) + '#', ['#']]) {
       assert(!change({ shape, pieceCount: 7 }));
       assert.deepEqual(request(), initial);

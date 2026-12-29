@@ -119,7 +119,7 @@ const profiles = new Map<string, InputProfile>(signatures.map(({ layer, layers, 
   if (!names.every((name): name is AnswerLayer =>
     name === 'shade' || name === 'line' || name === 'value' || name === 'border') ||
       (names.length !== 1 && !(names.length === 2 && names.includes('shade') &&
-        (names.includes('line') || names.includes('border')))))
+        (names.includes('line') || names.includes('border') || names.includes('value')))))
     throw Error('Unsupported shared answer layers');
   const { lineMode } = spec;
   if (lineMode !== undefined && (!names.includes('line') || (lineMode !== 'color' && lineMode !== 'directed')))
@@ -184,11 +184,20 @@ function parameter(v: unknown) {
     Array.from(v).every(x => (typeof x === 'number' || typeof x === 'string') && typeof x === typeof v[0] && token(x));
   return typeof v === 'boolean' || v !== null && token(v);
 }
+// Doppelblock has two black cells in every row and column, even at size 2.
+const doppelBounds = {
+  ...rectangularBounds, minSide: 2,
+  squareSides: Array.from({ length: rectangularBounds.maxSide - 1 }, (_, i) => i + 2),
+};
+function inputBounds(spec: InputProfile) {
+  return spec.genre === 'doppelblock' ? doppelBounds : rectangularBounds;
+}
+
 export function boardData(spec: InputProfile, raw: unknown): InputBoard | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return;
   const board = raw as InputBoard;
   const { h, w, cells } = board;
-  if (sizeIssue(rectangularBounds, h, w) || !Array.isArray(cells)) return;
+  if (sizeIssue(inputBounds(spec), h, w) || !Array.isArray(cells)) return;
   const sizes = inputSizes(spec, h, w);
   for (const [k, v] of Object.entries(board)) {
     if (k === 'h' || k === 'w') continue;
@@ -228,6 +237,7 @@ export function acceptedBoard(api: InputModule, spec: InputProfile, raw: unknown
 function pairedPalette(spec: InputProfile, layer: AnswerLayer, options: Vocabulary, choices?: Palette) {
   if (layer === 'line' && ((spec.lineMode === 'color') !== (typeof options.lineClass === 'function') ||
       (spec.lineMode === 'directed') !== (typeof options.answerMarks === 'function'))) return false;
+  if (layer === 'value') return options.emptyValue === true && !options.zeroIsNumber && !choices;
   const count = layer === 'shade' ? spec.shadeChoices : spec.lineMode && 3;
   if (!count) return !choices;
   const codes = new Set(choices?.map(([code]) => code));
@@ -266,7 +276,7 @@ export function sampleData(sample: CellSample): InputBoard {
 export function inputPlan(shared: InputProfile, raw?: unknown): ProgramBoardPlan | undefined {
   const { layers, operator } = shared;
   const plan = {
-    shared, relation: operator, bounds: rectangularBounds, region: shared.tools.includes('region'),
+    shared, relation: operator, bounds: inputBounds(shared), region: shared.tools.includes('region'),
     outside: shared.tools.some(t => locationOf(t) === 'outside'), typedEdges: false, areaArrow: false,
     clusterSize: false, fixed: [], marks: [], vertices: [],
   };
@@ -276,6 +286,9 @@ export function inputPlan(shared: InputProfile, raw?: unknown): ProgramBoardPlan
     const { h, w, cells, ...inputFields } = data;
     sample = { h, w, cells, inputFields };
   }
+  // Shared programs use the complete layer list for editing and checking.
+  // A pair of cell layers has no path or edge controls.
+  if (layers.includes('value')) return { ...plan, sample, answer: 'number', digits: { min: 0, marks: [] } };
   if (layers.length === 2) {
     const path = layers.includes('border') ? 'border' : 'line';
     return { ...plan, sample, answer: 'path', path, shade: true, edgeCrosses: true };
@@ -283,5 +296,4 @@ export function inputPlan(shared: InputProfile, raw?: unknown): ProgramBoardPlan
   const [layer] = layers;
   if (layer === 'line' || layer === 'border') return { ...plan, sample, answer: 'path', path: layer, edgeCrosses: true };
   if (layer === 'shade') return { ...plan, sample, answer: 'shade' };
-  if (layer === 'value') return { ...plan, sample, answer: 'number', digits: { min: 0, marks: [] } };
 }
