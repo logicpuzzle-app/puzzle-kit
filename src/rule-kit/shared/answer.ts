@@ -4,6 +4,7 @@ import { createEmptyElements } from '../../store/slices/elements/state';
 import type { LineElement, NumberElement, PuzzleElements, SurfaceElement, SymbolElement } from '../../types';
 import { generateId } from '../../utils/idGenerator';
 import { onlyMarks } from '../boardInput';
+import { pathActions } from '../answerLayers';
 import { InvalidSolution } from '../programResult';
 import { initialLayers, type Answers, type BoardWithGenre, type InputModule, type InputProfile } from './profile';
 import { lineSlot, requireInput, stroke } from './marks';
@@ -16,6 +17,7 @@ type Layout = ReturnType<typeof checkedLayers>;
 export type CheckedLayer = Layout['layers'][number];
 
 export function checkedLayers(spec: InputProfile, api: InputModule, board: BoardWithGenre, targets: InputTargets) {
+  const sharedEdges = spec.layers.includes('line') && spec.layers.includes('border');
   const layers = initialLayers(api, spec, board).map(({ layer, fixed, max, choices }) => {
     const table = targets.answer(layer);
     requireInput(fixed.length === table.items.length);
@@ -26,13 +28,14 @@ export function checkedLayers(spec: InputProfile, api: InputModule, board: Board
     const kind = layer === 'line' || layer === 'border' ? 'edge' : 'cell';
     const lineMode = layer === 'line' ? spec.lineMode : undefined;
     const fields: (keyof PuzzleElements)[] = categorical ? ['numbers'] : layer === 'shade' ? ['surfaces'] : ['symbols', 'lines'];
-    return { layer, kind, fields, fixed, max, allowed, choices, accepts, categorical, lineMode, targets: table };
+    return { layer, kind, fields, fixed, max, allowed, choices, accepts, categorical, lineMode, sharedEdges, targets: table };
   });
   function project(phase: Phase, raw: Answers): Answers | null {
     const data = Object.fromEntries(layers.map(({ layer, fixed, max, allowed }) =>
       [layer, { fixed, max, allowed, phase, values: raw[layer] }]));
-    if (layers.length === 2) {
+    if (layers.length > 1) {
       const { h, w } = board;
+      if (!Object.hasOwn(data, 'shade')) return algorithm<Answers>({ inputMixedEdges: { h, w, layers: data } });
       const pair = { h, w, ...data };
       if (Object.hasOwn(data, 'value')) return algorithm<Answers>({ inputShadeValue: pair });
       return algorithm<Answers>(Object.hasOwn(data, 'border') ? { inputShadeBorder: pair } : { inputShadeLine: pair });
@@ -44,7 +47,7 @@ export function checkedLayers(spec: InputProfile, api: InputModule, board: Board
   return { layers, project };
 }
 
-export function answerEntry({ layer, categorical, lineMode }: CheckedLayer, target: Target, value: number): Entry {
+export function answerEntry({ layer, categorical, lineMode, sharedEdges }: CheckedLayer, target: Target, value: number): Entry {
   const color = '#1155aa', cellId = target.id;
   if (categorical) return { id: generateId('n'), layer: 'answer', cellId,
     position: 'center', value: String(value), size: 'large', color };
@@ -63,7 +66,8 @@ export function answerEntry({ layer, categorical, lineMode }: CheckedLayer, targ
     return line;
   }
   return { id: generateId('y'), cellId, layer: 'answer', pointType: 'edge',
-    symbolType: value ? 'rule-exit' : 'cross', size: 'medium', rotation: 0, color };
+    symbolType: value ? 'rule-exit' : 'cross', size: 'medium', rotation: 0, color,
+    ...(sharedEdges && { objectKey: layer }) };
 }
 
 function readLayer(layout: CheckedLayer, answer: PuzzleElements) {
@@ -89,11 +93,22 @@ function readLayer(layout: CheckedLayer, answer: PuzzleElements) {
     }
   } else {
     for (const [key, line] of Object.entries(answer.lines)) {
+      if (layout.sharedEdges) {
+        requireInput(layer === 'line' || layer === 'border');
+        requireInput(line.lineTarget === 'cell' || line.lineTarget === 'edge');
+        if (line.lineTarget !== pathActions[layer].target) continue;
+      }
       const at = lineSlot(layout.targets, line, layout.lineMode);
       const reverse = layout.lineMode === 'directed' && ((line.from === items[at].placement!.from) === (line.arrowDirection === 'backward'));
       put(at, key, line, reverse || line.ruleColor === 'blue' ? 2 : 1);
     }
     for (const [key, mark] of Object.entries(answer.symbols)) {
+      // A cross lacks endpoints. On a board with both kinds of edge
+      // answer it must explicitly identify the mark it rules out.
+      if (layout.sharedEdges) {
+        requireInput(mark.objectKey === 'line' || mark.objectKey === 'border');
+        if (mark.objectKey !== layer) continue;
+      }
       const slot = index.edge.get(mark.cellId);
       requireInput(slot !== undefined && mark.pointType === 'edge' && mark.rotation === 0 && !mark.ruleClue &&
         (mark.symbolType === 'cross' || (items[slot].end !== undefined && mark.symbolType === 'rule-exit')));

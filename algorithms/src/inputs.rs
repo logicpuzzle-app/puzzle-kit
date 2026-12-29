@@ -1,6 +1,7 @@
 //! Only provider-local slots cross this boundary. A corner clue lives on
 //! a vertex, a gate and the end of a line live on a side of the frame.
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 #[derive(Serialize)]
 pub(super) struct Frame {
@@ -238,6 +239,69 @@ impl ShadeValue {
     }
 }
 
+/// A path joins cell centers and a wall joins vertices. Both can refer to
+/// the same physical edge, but their facts and explicit zeroes are independent.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "camelCase")]
+pub(super) enum Channel {
+    Value,
+    Line,
+    Border,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct MixedEdges {
+    h: usize,
+    w: usize,
+    layers: BTreeMap<Channel, Layer>,
+}
+
+impl MixedEdges {
+    pub fn project(self) -> Option<BTreeMap<Channel, Vec<Option<u16>>>> {
+        let Self { h, w, layers } = self;
+        if !(1..=50).contains(&h) || !(1..=50).contains(&w) || layers.len() < 2 {
+            return None;
+        }
+        let phase = &layers.values().next()?.phase;
+        let edges = h * (w - 1) + w * (h - 1);
+        for (kind, layer) in &layers {
+            let count = if *kind == Channel::Value {
+                if layer.max == 0
+                    || layer.allowed.as_ref().is_some_and(|allowed| {
+                        !allowed.contains(&0) || allowed.iter().any(|&v| v > layer.max)
+                    })
+                {
+                    return None;
+                }
+                h * w
+            } else {
+                if layer.max != 1 || layer.allowed.is_some() {
+                    return None;
+                }
+                edges
+            };
+            if &layer.phase != phase
+                || layer.values.len() != count
+                || layer.fixed.len() != count
+                || layer.fixed.iter().flatten().any(|v| {
+                    *v > layer.max
+                        || layer
+                            .allowed
+                            .as_ref()
+                            .is_some_and(|allowed| !allowed.contains(v))
+                })
+            {
+                return None;
+            }
+        }
+        layers
+            .into_iter()
+            .map(|(name, layer)| Some((name, layer.project()?)))
+            .collect()
+    }
+}
+
 #[derive(Deserialize)]
 pub(super) enum Direction {
     Left,
@@ -292,6 +356,102 @@ impl Cursor {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn mixed_edges() -> MixedEdges {
+        let cells = Layer {
+            phase: Phase::Check,
+            max: 4,
+            allowed: Some(vec![0, 1, 2, 3, 4]),
+            fixed: vec![Some(2), None, None],
+            values: vec![None, Some(0), None],
+        };
+        let edge = |fixed, value| Layer {
+            phase: Phase::Check,
+            max: 1,
+            allowed: None,
+            fixed: vec![Some(fixed), None],
+            values: vec![None, value],
+        };
+        MixedEdges {
+            h: 1,
+            w: 3,
+            layers: BTreeMap::from([
+                (Channel::Line, edge(0, Some(1))),
+                (Channel::Border, edge(1, None)),
+                (Channel::Value, cells),
+            ]),
+        }
+    }
+
+    #[test]
+    fn two_and_three_channels_keep_same_edge_marks_and_givens_distinct() {
+        use Channel::*;
+        let output = mixed_edges().project().unwrap();
+        assert_eq!(output[&Line], [Some(0), Some(1)]);
+        assert_eq!(output[&Border], [Some(1), None]);
+        assert_eq!(output[&Value], [Some(2), Some(0), None]);
+        for absent in [Value, Line, Border] {
+            let mut pair = mixed_edges();
+            pair.layers.remove(&absent);
+            for layer in pair.layers.values_mut() {
+                layer.phase = Phase::Judge;
+            }
+            let marks = pair.project().unwrap();
+            assert_eq!(marks.len(), 2);
+            for (name, values) in marks {
+                assert_ne!(name, absent);
+                let mut expected = output[&name].clone();
+                expected.iter_mut().for_each(|v| *v = v.or(Some(0)));
+                assert_eq!(values, expected);
+            }
+        }
+    }
+
+    #[test]
+    fn mixed_edges_reject_a_bad_component_atomically() {
+        use Channel::*;
+        for kind in [Line, Border, Value] {
+            let mut p = mixed_edges();
+            p.layers.get_mut(&kind).unwrap().values[0] = Some(0);
+            assert!(p.project().is_none());
+            let mut p = mixed_edges();
+            p.layers.get_mut(&kind).unwrap().fixed.pop();
+            assert!(p.project().is_none());
+            let mut p = mixed_edges();
+            p.layers.get_mut(&kind).unwrap().phase = Phase::Judge;
+            assert!(p.project().is_none());
+        }
+        let mut p = mixed_edges();
+        p.layers.get_mut(&Value).unwrap().allowed = Some(vec![0, 1, 4]);
+        assert!(p.project().is_none());
+        let mut p = mixed_edges();
+        p.layers.get_mut(&Line).unwrap().max = 2;
+        assert!(p.project().is_none());
+        let mut p = mixed_edges();
+        p.layers.retain(|k, _| *k == Value);
+        assert!(p.project().is_none());
+    }
+
+    #[test]
+    fn mixed_edges_restore_known_facts_and_omit_fixed_marks() {
+        use Channel::*;
+        let mut p = mixed_edges();
+        for layer in p.layers.values_mut() {
+            layer.phase = Phase::Multiple;
+            layer.values[0] = layer.fixed[0];
+        }
+        let marks = p.project().unwrap();
+        assert_eq!(marks[&Value], [None, Some(0), None]);
+        assert_eq!(marks[&Line], [None, Some(1)]);
+        assert_eq!(marks[&Border], [None, None]);
+        let mut p = mixed_edges();
+        for layer in p.layers.values_mut() {
+            layer.phase = Phase::Unique;
+            layer.values[0] = layer.fixed[0];
+            layer.values.last_mut().unwrap().get_or_insert(0);
+        }
+        assert_eq!(p.project().unwrap()[&Border], [None, Some(0)]);
+    }
+
     fn marked_cells() -> ShadeValue {
         ShadeValue {
             h: 1,

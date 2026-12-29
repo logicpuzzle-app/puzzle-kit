@@ -19,7 +19,8 @@ export function pieceRows(piece: unknown) {
 
 export function validField(genre: string, key: string, value: unknown, h: number, w: number) {
   if (genre === 'magic-shape' && key === 'shape') return pieceRows(value) !== null;
-  if (key === 'outsideShading' || key === 'grayClues') return typeof value === 'boolean';
+  if (genre === 'balloon-box' && key === 'shape') return value === 'separate-string';
+  if (key === 'outsideShading' || key === 'grayClues' || key === 'visitAllCells') return typeof value === 'boolean';
   if (key === 'figures') return decodeFigures(value) !== null;
   if (key === 'growthArrows') return algorithm({ inputShapes: { paths: { h, w, paths: value } } }) !== null;
 }

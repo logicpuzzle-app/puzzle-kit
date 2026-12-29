@@ -36,6 +36,11 @@ export const lixTypes: readonly string[] = ['L', 'I', 'X', 'LI', 'LX', 'IX', 'LI
 export function numberRange(view: InputView, tool: string): [number, number] | undefined {
   const { board, api } = view;
   if (tool === 'circle-count') return [0, board.cells.length];
+  if (tool === 'body-length' && board.genre === 'pencils') return [0, 255];
+  if (board.genre === 'topo') {
+    if (tool === 'area-total') return [0, 99];
+    if (tool === 'edge-area-total') return [0, 98];
+  }
   const n = api.numberInput(tool);
   if (!n || n.format === 'series') return;
   const options = api.genreOptions(board.genre, board);
@@ -49,7 +54,7 @@ export function numberRange(view: InputView, tool: string): [number, number] | u
 }
 
 const multi: Record<string, string[]> = {
-  'circle-count': ['circle-count'],
+  'body-length': ['length-count'], 'circle-count': ['circle-count'],
   compass: ['arm-0', 'arm-1', 'arm-2', 'arm-3'],
   fraction: ['frac-top', 'frac-bottom'],
   lengths: ['room-lengths'], kana: ['kana-letter'], 'goal-count': ['symbol-count'], 'neighbor-count': ['symbol-count'],
@@ -147,6 +152,8 @@ export function answerChoices(view: InputView, english: boolean, layout = view.a
 }
 
 const terms: Record<string, string> = {
+  '芯なし': 'No tip', '上向きの芯': 'Tip up', '右向きの芯': 'Tip right', '下向きの芯': 'Tip down', '左向きの芯': 'Tip left',
+  '上と右・下と左': 'Up–right / down–left', '上と左・下と右': 'Up–left / down–right', '二重の曲がりなし': 'No double turn',
   '白丸 ○': 'Hollow circle ○', '黒丸 ●': 'Filled circle ●', 風船: 'Balloon', 鉄球: 'Iron ball',
   'つなぐ（×）': 'Join (×)', 道: 'Road',
   空き: 'Blank', 空きマス: 'Blank', 横棒: 'Horizontal', 縦棒: 'Vertical', 十字: 'Cross', 丸: 'Circle', 三角: 'Triangle',

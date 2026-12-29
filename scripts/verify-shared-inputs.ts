@@ -33,6 +33,11 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
   assert.equal(after.size, before.length);
   let installed = 0, original = 0, improved = 0;
   const changed = new Set<string>();
+  const mixed = new Map<string, string[]>([
+    ['pencils', ['value', 'line', 'border']], ['balloon-box', ['line', 'border']],
+    ['kazuburo', ['value', 'border']], ['topo', ['value', 'border']],
+    ['key-west', ['value', 'line']], ['fire-walk', ['value', 'line']],
+  ]);
   let mappings = 0, paths = 0, walls = 0, pairedCells = 0;
   for (const row of before) {
     const current = after.get(row.key);
@@ -47,7 +52,13 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
     assert(!was || now, row.key);
     if (current.board?.shared) {
       assert(!was && now, row.key);
-      if (current.board.shared.layers.length === 2) {
+      const { genre, layers } = current.board.shared;
+      if (mixed.has(genre)) {
+        assert.deepEqual(layers, mixed.get(genre), row.key);
+        const tools = ['pencils', 'fire-walk', 'topo'].includes(genre);
+        assert.deepEqual(old, tools ? ['inputs', 'layers'] : ['layers'], row.key);
+        assert.equal(current.board.answer, layers.includes('value') ? 'number' : 'path');
+      } else if (layers.length === 2) {
         const additionalTools = ['whitelink', 'rb-loop', 'cross-border-parity-loop', 'kurarin', 'seiza', 'pento-loop',
           'tetritory', 'trizone', 'heyajirimisaki', 'bonsai', 'lix-loop', 'magic-shape', 'japanese-sums'];
         assert.deepEqual(old, additionalTools.includes(current.board.shared.genre) ? ['inputs', 'layers'] : ['layers'], row.key);
@@ -86,8 +97,9 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
   assert.equal(paths, 19);
   assert.equal(walls, 5);
   assert.equal(pairedCells, 3);
-  assert.equal(changed.size - mappings - paths - walls - pairedCells, 158);
-  console.log('Engine workspaces', { total: before.length, original, installed, improved, mappings, paths, walls, pairedCells });
+  for (const genre of mixed.keys()) assert(changed.has(genre), genre);
+  assert.equal(changed.size - mappings - paths - walls - pairedCells - mixed.size, 158);
+  console.log('Engine workspaces', { total: before.length, original, installed, improved, mappings, paths, walls, pairedCells, mixed: mixed.size });
 });
 
 verifyCellPairs(runtime);
