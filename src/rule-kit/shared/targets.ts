@@ -1,6 +1,6 @@
 import { algorithm } from '../../algorithms/runtime';
 import { lattice, borders, pair } from '../../constraints/helpers/lattice';
-import type { LitsContext } from '../../constraints/helpers/litsBorders';
+import { litsReferenceMode, type LitsContext } from '../../constraints/helpers/litsBorders';
 import { vertexRows } from '../../constraints/helpers/vertexRows';
 import { createEmptyElements } from '../../store/slices/elements/state';
 import { lineLayout, type LineSlot } from '../lineSlots';
@@ -30,6 +30,7 @@ function targets(items: Target[]) {
 /** Construct one table for one physical board and mode. Interior edge clues,
  * room walls and paths may share edges but never share annotation records. */
 export function inputTargets(ctx: LitsContext, spec: InputProfile) {
+  ctx = { ...ctx, referenceMode: litsReferenceMode(ctx) };
   const board = lattice(ctx);
   if (!board || ctx.grid.gridType !== 'square' || board.rows.some(row => row.length !== board.w) ||
       board.cells.size !== board.h * board.w) throw Error('Incomplete input board');

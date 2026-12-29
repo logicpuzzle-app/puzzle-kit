@@ -192,6 +192,23 @@ export function compareModules(embedded, rebuilt) {
     count++;
     return expected;
   }
+  for (const phase of ['check', 'judge', 'unique', 'multiple']) {
+    const layer = { phase, max: 26, allowed: [0, 3, 26], fixed: [null] };
+    check({ inputLayer: { ...layer, values: [2] } }, false);
+    assert.deepEqual(check({ inputLayer: { ...layer, values: [3] } }), [3]);
+  }
+  for (const [h, w] of [[1, 6], [6, 1], [3, 5], [50, 50]]) {
+    const count = h * (w - 1) + (h - 1) * w;
+    const edges = Array.from({ length: count }, (_, i) => count - 1 - i);
+    const decode = [{ h, w, edges }];
+    const encode = check({ inputShapes: { decode } });
+    assert.deepEqual(check({ inputShapes: { encode } }), decode);
+    check({ inputShapes: { decode: [{ h, w, edges: [count] }] } }, false);
+    check({ inputShapes: { encode: [{ h, w, segments: [[[0, 0], [1, 1]]] }] } }, false);
+    const paths = [[0, w === 1 ? w : 1]];
+    assert.deepEqual(check({ inputShapes: { paths: { h, w, paths } } }), paths);
+    check({ inputShapes: { paths: { h, w, paths: [...paths, ...paths] } } }, false);
+  }
   for (let i = 1; i <= 96; i++) {
     const points = [[0,0],[i,0],[i,1],[0,1]];
     const records = [[0,0,1],[1,1,2],[2,3,2],[3,0,3]];

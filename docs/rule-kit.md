@@ -769,14 +769,32 @@ saved board, and an unresolved or ambiguous reference rejects the import.
 
 `check:inputs` compares the same Engine catalog with and without the
 optional vocabulary. It verifies that existing boards remain available
-and that only programs missing input tools move into Kit. It checks the
+and that each new board previously lacked only input tools or only a
+rule mapping. A change to the output layer or tool set, an unrecognized
+operator, or an incompatible field keeps the dedicated workspace. It checks the
 declared tools, answer choices, drawings, hit positions and history on
 each supported program. It also replays every
 printed clue in the digest-checked example files with the same value-building
 functions used by the palette. The replay counts repeated marks, distinct
 patterns and patterns requiring multiple actions separately. Run the
 numbered check below to compare the solver requests and results with the
-native executable. See the [tested configurations and results](qa/rule-inputs-20261228/README.md).
+native executable. See the checks for [158 input profiles](qa/rule-inputs-20261228/README.md)
+and [48 additional rule mappings](qa/rule-mapping-20261228/README.md).
+
+In Curve Data, draw a connected figure using the horizontal and vertical
+segments in the figure editor. A referenced figure cannot be deleted.
+Deleting an unused figure also updates higher clue numbers in the same undo
+step. Figure coordinates are local to the miniature.
+
+In Evolmino, drag along adjacent cells or press Enter, follow the path
+with the arrow keys and press Enter again. Escape cancels the pending path.
+Each arrow stores the ordered cell references on the active board. The
+Engine receives numbered slots only when projecting the board. Paths that
+overlap, repeat cells or jump across nonadjacent cells are rejected.
+
+In Scrabble, edit the alphabet and word list together and select **Apply**.
+Only letters in the active alphabet can be entered as answers. The Convoy
+also checks the number and size of the ships when the settings change.
 
 ### Checking numbered Engine examples
 

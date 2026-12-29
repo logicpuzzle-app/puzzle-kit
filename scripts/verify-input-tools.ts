@@ -78,7 +78,8 @@ export async function verifyInputs(session: ProgramSession, runtime: RuleRuntime
     assert.equal(await checkProgram(program, state, 'judge', signal), true);
     return;
   }
-  const wrong = solution.state[shared.layer][slot] === 0 ? 1 : 0;
+  const first = view.layout.choices?.find(([n]) => Number(n) > 0)?.[0];
+  const wrong = solution.state[shared.layer][slot] === 0 ? Number(first ?? 1) : 0;
   const live = current();
   assert(writeAnswers(store, live, new Map([[live.layout.targets.items[slot], wrong]])));
   assert(!isDeepStrictEqual(project(), solved));

@@ -11,6 +11,7 @@ mod graph;
 mod grid;
 mod hex_points;
 mod hit;
+mod input_shapes;
 mod inputs;
 mod print;
 pub use grid::grid_sample;
@@ -29,6 +30,7 @@ use serde::Deserialize;
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum Request {
+    InputShapes(input_shapes::Request),
     InputFrame([usize; 2]),
     InputCursor(inputs::Cursor),
     InputLayer(inputs::Layer),
@@ -84,6 +86,7 @@ enum Request {
 pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
     let request = serde_json::from_slice(bytes).ok()?;
     match request {
+        Request::InputShapes(job) => return job.evaluate(),
         Request::Print(job) => return job.evaluate(),
         Request::Stream(length, values) => serde_json::to_vec(&clues::stream_fits(length, &values)),
         Request::InputFrame(size) => serde_json::to_vec(&inputs::frame(size)?),

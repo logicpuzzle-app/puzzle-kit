@@ -1,0 +1,157 @@
+{
+  "date": "2026-12-28",
+  "environment": "local builds, optional Engine and Tapa packs installed",
+  "issue": 716,
+  "builds": {
+    "parent": "9b6f180d",
+    "feature": "5294350e",
+    "engine": "0c26aa54",
+    "comparisonImageBefore": "7eb4f9ef",
+    "comparisonImageAfter": "5294350e"
+  },
+  "sha256": {
+    "parentEngineManifest": "92a56b29c1481087ba07c6979e03a38b7b2137494cde301cddb2e92a28713db3",
+    "engineManifest": "37f0fcf59ed4691ce2aedfd075dc17bb5a54d010d639fde4171175b055db055b",
+    "engineWasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+    "inputRevision": "9c956f49cd60e9c1a059980ae42b366ab5e9968c2dffbc3f00983b708493c64a",
+    "kitWasm": "877a753508eba3ab838c40cda2fd3772d9eb60b3bac300dcc7e241a4f836c141",
+    "beforeImage": "3131de489e9064319702d018b48d3df573c1e98fa662d3d20785ef682e8899cb",
+    "afterImage": "6a734cafa8bd890a70e607eb0cf0f93d027cb01e47adfe239fc4d52ae7f34664"
+  },
+  "coverage": {
+    "total": 535,
+    "before": 382,
+    "after": 430,
+    "newBoards": 48,
+    "remaining": 105,
+    "remainingByReason": {
+      "inputs+layers": 8,
+      "layers": 25,
+      "layout": 34,
+      "layout+inputs": 32,
+      "layout+layers": 6
+    }
+  },
+  "newByAnswerType": {
+    "line": {
+      "programs": 19,
+      "tools": 47,
+      "answerChoices": 39,
+      "settings": 2,
+      "baseExamples": 868,
+      "responses": 4359,
+      "clues": 19559,
+      "inputPatterns": 179,
+      "correctInputsPerBrowser": 674
+    },
+    "border": {
+      "programs": 11,
+      "tools": 23,
+      "answerChoices": 22,
+      "settings": 3,
+      "baseExamples": 453,
+      "responses": 2276,
+      "clues": 12169,
+      "inputPatterns": 80,
+      "correctInputsPerBrowser": 342
+    },
+    "value": {
+      "programs": 7,
+      "tools": 25,
+      "answerChoices": 34,
+      "settings": 2,
+      "baseExamples": 350,
+      "responses": 1757,
+      "clues": 12401,
+      "inputPatterns": 49,
+      "correctInputsPerBrowser": 128
+    },
+    "shade": {
+      "programs": 11,
+      "tools": 23,
+      "answerChoices": 41,
+      "settings": 8,
+      "baseExamples": 486,
+      "responses": 2441,
+      "clues": 16386,
+      "inputPatterns": 135,
+      "correctInputsPerBrowser": 248
+    }
+  },
+  "newTotals": {
+    "programs": 48,
+    "tools": 118,
+    "answerChoices": 136,
+    "settings": 15,
+    "baseExamples": 2157,
+    "responses": 10833,
+    "clues": 60515,
+    "inputPatterns": 443,
+    "correctInputsPerBrowser": 1392
+  },
+  "tests": {
+    "scope": "48 new base rules, excluding variant branches",
+    "example": 1,
+    "beforeAfterImage": {
+      "viewport": [
+        834,
+        980
+      ],
+      "board": [
+        8,
+        8
+      ],
+      "arrows": 2,
+      "black": 3,
+      "unused": 2
+    },
+    "browsers": [
+      {
+        "name": "Chromium",
+        "width": 1360,
+        "height": 960,
+        "touch": false
+      },
+      {
+        "name": "WebKit",
+        "width": 390,
+        "height": 844,
+        "touch": true
+      }
+    ],
+    "perBrowser": {
+      "opened": 48,
+      "possible": 48,
+      "incorrect": 48,
+      "correct": 48,
+      "reopenedCorrect": 48,
+      "solutionMatches": 48,
+      "appliedTools": 118
+    },
+    "editedSettings": {
+      "programs": 13,
+      "fields": 15
+    },
+    "reopenedIncorrectChromium": 48,
+    "distinctCluePatternsInChromium": 443,
+    "wasmAndCli": {
+      "programs": 48,
+      "examples": 2157,
+      "responses": 10833
+    },
+    "allInstalled": {
+      "entriesOpened": 535,
+      "inputCatalogs": 1,
+      "inputPrograms": 206,
+      "clueTools": 857,
+      "answerChoices": 561,
+      "printedClues": 296482,
+      "patterns": 4761,
+      "combined": 381
+    },
+    "rust": 242,
+    "wasmComparisons": 20177,
+    "unitWithLocalProvider": 2494,
+    "focusedBrowserChecks": 68
+  }
+}

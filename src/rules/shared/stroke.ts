@@ -1,4 +1,4 @@
-import { writeClues, writeAnswers, type InputView } from '../../rule-kit/shared/actions';
+import { writeClues, writeAnswers, writeGrowth, type InputView } from '../../rule-kit/shared/actions';
 import type { Mark, Location } from '../../rule-kit/shared/profile';
 import type { Target } from '../../rule-kit/shared/targets';
 import { answerChoices, clueValue } from '../../rule-kit/shared/tools';
@@ -10,7 +10,8 @@ export function startStroke(inputs: CommonInputs, view: InputView, items: Site[]
   const clues = new Map<Target, Mark>();
   // Compound tools can also move a unique start or finish. Keep these
   // secondary edits private until the entire gesture has been validated.
-  const draft = field === 'cells' ? structuredClone(view.board) : undefined;
+  const growth = field === 'cells' && inputs.choice.tool === 'growth';
+  const draft = field === 'cells' && !growth ? structuredClone(view.board) : undefined;
   const answers = new Map<Target, number | null>();
   const marks = field ? clues : answers;
   const minimum = field ? 0 : Math.min(...answerChoices(view, false).map(([n]) => n));
@@ -19,7 +20,12 @@ export function startStroke(inputs: CommonInputs, view: InputView, items: Site[]
   let previous: Point | undefined;
   let invalid = false;
   function mark(site?: Site) {
-    if (!site || site.locked || marks.has(site.target) || invalid) return;
+    if (!site || site.locked || invalid) return;
+    if (growth) {
+      if (site !== preview.at(-1)) preview.push(site);
+      return;
+    }
+    if (marks.has(site.target)) return;
     const { slot, target } = site;
     if (field) {
       const before = (draft ?? view.board)[field]?.[slot] ?? null;
@@ -54,6 +60,10 @@ export function startStroke(inputs: CommonInputs, view: InputView, items: Site[]
     previous = point;
   }
   function finish() {
+    if (growth) {
+      if (preview.length) inputs.reject(!writeGrowth(inputs.session.store, view, preview.map(s => s.target), erase) && !erase);
+      return;
+    }
     if (!invalid && !marks.size) return;
     if (!invalid && draft) {
       clues.clear();
