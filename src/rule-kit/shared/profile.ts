@@ -6,6 +6,7 @@ import { isMovePattern, moves, type MovePattern } from './moves.js';
 import { pointDomain, type PointDomain } from './pointDomain.js';
 import { denseSegments, vertexSegments, type SegmentDomain } from './vertexSegments.js';
 import { hexInput, hexLayout, hexSides, type HexLayout } from './hexLayout.js';
+import { arcLayer } from './arcs.js';
 import { triangleLayer } from './triangles.js';
 import signatures from './profiles.json' with { type: 'json' };
 
@@ -19,7 +20,7 @@ export interface InputProfile {
   lineMode?: 'color' | 'directed' | 'branches' | 'bouba' | 'rgb';
   shadeChoices?: number;
   /** Vertex lines include the frame. Diagonals are marks, not extra board edges. */
-  topology?: 'square-diagonal' | 'square-with-diagonal-links' | 'vertex' | 'pairs' | 'hexo' | 'hex-staggered' | 'triangle-four' | MovePattern;
+  topology?: 'square-diagonal' | 'square-with-diagonal-links' | 'vertex' | 'pairs' | 'hexo' | 'hex-staggered' | 'triangle-four' | 'cell-arcs' | MovePattern;
   /** The installed layer enumerates pairs of lattice vertices, including non-edges. */
   vertexSegments?: boolean;
   /** The provider omits explicit negative marks on cells with clues. */
@@ -62,7 +63,7 @@ export interface InputBoard {
 }
 export type BoardWithGenre = InputBoard & { genre: string };
 export type Palette = [string, string][];
-export type AnswerLayer = 'line' | 'border' | 'shade' | 'value' | 'vertexLine' | 'vertexMark' | 'triangleShade';
+export type AnswerLayer = 'line' | 'border' | 'shade' | 'value' | 'vertexLine' | 'vertexMark' | 'triangleShade' | 'cellArc';
 export interface NumericInput {
   min: number;
   max?: number;
@@ -141,7 +142,7 @@ const profiles = new Map<string, InputProfile>(signatures.map(({ layer, layers, 
   const names = layers ?? [layer];
   if (!names.every((name): name is AnswerLayer =>
     name === 'shade' || name === 'line' || name === 'value' || name === 'border' ||
-    name === 'vertexLine' || name === 'vertexMark' || name === 'triangleShade') ||
+    name === 'vertexLine' || name === 'vertexMark' || name === 'triangleShade' || name === 'cellArc') ||
       names.length < 1 || new Set(names).size !== names.length ||
       names.length > (names.includes('shade') ? 2 : 3))
     throw Error('Unsupported shared answer layers');
@@ -155,6 +156,10 @@ const profiles = new Map<string, InputProfile>(signatures.map(({ layer, layers, 
         names.join(',') !== (turtle ? 'vertexLine' : mode === 'rgb' ? 'shade,line' : shade ? 'shade' : spec.genre === 'honey-dozen' ? 'value' : 'line'))
       throw Error('Unsupported hexagonal layers');
   }
+  if (names.includes('cellArc') !== (topology === 'cell-arcs') ||
+      topology === 'cell-arcs' && (spec.genre !== 'bunnyhop' || names.length !== 1 ||
+        spec.corners || spec.rim || spec.diamond || lineMode))
+    throw Error('Unsupported arc profile');
   if (names.includes('triangleShade') !== (topology === 'triangle-four') ||
       topology === 'triangle-four' && (spec.genre !== 'ququ' || names.length !== 1 ||
         spec.corners || spec.rim || spec.diamond || lineMode))
@@ -169,7 +174,8 @@ const profiles = new Map<string, InputProfile>(signatures.map(({ layer, layers, 
       spec.rim || spec.corners || spec.diamond || (topology === 'octovertex' && lineMode)))
     throw Error('Unsupported move layers');
   if (vertex !== (topology === 'vertex' || topology === 'octovertex' || spec.genre === 'turtle-shell-loop') || vertex && (names.length !== 1 || spec.rim || spec.corners) ||
-      topology !== undefined && !hexInput(topology) && !isMovePattern(topology) && topology !== 'pairs' && topology !== 'triangle-four' && topology !== 'vertex' && topology !== 'square-diagonal' && topology !== 'square-with-diagonal-links')
+      topology !== undefined && !hexInput(topology) && !isMovePattern(topology) && topology !== 'pairs' &&
+        topology !== 'triangle-four' && topology !== 'cell-arcs' && topology !== 'vertex' && topology !== 'square-diagonal' && topology !== 'square-with-diagonal-links')
     throw Error('Unsupported shared input topology');
   if (lineMode !== undefined && lineMode !== 'branches' && !(hexInput(topology) && (lineMode === 'rgb' || lineMode === 'bouba')) && lineMode !== 'color' && lineMode !== 'directed')
     throw Error('Unknown line choices');
@@ -314,6 +320,8 @@ export function acceptedBoard(api: InputModule, spec: InputProfile, raw: unknown
 // A two-valued line may encode a color or the direction along its edge.
 // Require the installed drawing and codes to agree with the profile.
 function compatiblePalette(spec: InputProfile, layer: AnswerLayer, options: Vocabulary, choices?: Palette) {
+  if (spec.topology === 'cell-arcs') return layer === 'cellArc' && choices?.length === 4 &&
+    choices.every(([code, label], i) => code === String(i + 1) && typeof label === 'string' && !!label.trim());
   if (spec.topology === 'triangle-four') return layer === 'triangleShade' &&
     choices?.length === 2 && choices[0][0] === '1' && choices[1][0] === '0' &&
     choices.every(([, label]) => typeof label === 'string' && !!label.trim());
@@ -385,12 +393,13 @@ export function initialLayers(api: InputModule, spec: InputProfile, board: Board
   const points = spec.topology === 'pairs' ? projection?.domain ?? pointDomain(board, options) : undefined;
   const strokes = spec.vertexSegments ? projection?.segments ?? vertexSegments(board, api, options) : undefined;
   const hex = hexInput(spec.topology) ? projection?.hex ?? hexLayout(board, api, options) : undefined;
+  const arcs = spec.topology === 'cell-arcs' ? arcLayer(board, api, options) : undefined;
   const triangles = spec.topology === 'triangle-four' ? triangleLayer(board, api, options) : undefined;
   const initial = api.initial(board, spec.layers);
   const strict = spec.layers.length > 1 || !!spec.topology;
   if (Object.keys(initial).length !== spec.layers.length) throw Error('Unexpected answer layers');
   return spec.layers.map(layer => {
-    const expected = triangles ?? strokes?.fixed ?? (layer === 'vertexLine' ? hex?.vertexLine : layer === 'value' ? hex?.value :
+    const expected = arcs ?? triangles ?? strokes?.fixed ?? (layer === 'vertexLine' ? hex?.vertexLine : layer === 'value' ? hex?.value :
       layer === 'line' ? hex?.line ?? points?.line : hex?.shade ?? points?.shade);
     const count = expected ? expected.length : isMovePattern(spec.topology) ? moves(spec.topology, h, w).length :
       layer === 'vertexMark' ? (h + 1) * (w + 1) :
@@ -403,7 +412,7 @@ export function initialLayers(api: InputModule, spec: InputProfile, board: Board
     const max = layer === 'value' ? options.valueMax?.(board) : choices ? Math.max(...choices.map(([n]) => Number(n))) : 1;
     if (max === undefined || !Number.isSafeInteger(max) || max < 0 || max > 65535 ||
         !Object.hasOwn(initial, layer) || !Array.isArray(fixed) || fixed.length !== count ||
-        ((points || strokes || hex || triangles) && (!expected || fixed.some((v, i) => v !== expected[i]))) ||
+        ((points || strokes || hex || triangles || arcs) && (!expected || fixed.some((v, i) => v !== expected[i]))) ||
         !Array.from(fixed).every(v => v === null || Number.isInteger(v) && v >= 0 && v <= (strict ? max : 65535)))
       throw Error('Incompatible answer layer');
     if (strict && (!compatiblePalette(spec, layer, options, choices) ||
@@ -436,6 +445,8 @@ export function inputPlan(shared: InputProfile, raw?: unknown): ProgramBoardPlan
   // Report the primary tool to clients that only display one answer type.
   if (layers.includes('value')) return { ...plan, sample, answer: 'number',
     digits: { min: shared.genre === 'honey-dozen' ? 1 : 0, marks: [] } };
+  if (layers.includes('cellArc')) return { ...plan, sample, answer: 'number',
+    digits: { min: 1, max: 4, blockedBy: 'wall', marks: [] } };
   if (layers.includes('vertexMark')) return { ...plan, sample, answer: 'vertexMark' };
   const path = layers.find(layer => layer === 'line' || layer === 'border' || layer === 'vertexLine');
   if (path && path !== 'vertexLine' && layers.includes('shade')) return { ...plan, sample, answer: 'path', path, shade: true, edgeCrosses: true };

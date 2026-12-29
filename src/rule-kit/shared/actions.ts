@@ -79,7 +79,7 @@ function commit(store: Store, view: InputView, changes: PuzzleAction[], problem:
   if (!next.puzzle) return false;
   if (problem) {
     try {
-      if ((view.mapping.hex || view.mapping.faces) && !sameProjection(current, view)) return false;
+      if ((view.mapping.hex || view.mapping.faces || view.spec.topology === 'cell-arcs') && !sameProjection(current, view)) return false;
       const { layout } = inputProjection(inputContext({ ...current, puzzle: next.puzzle }), view.spec, view.api);
       for (const previous of view.answer.layers) {
         const currentLayer = layout.layers.find(item => item.layer === previous.layer);
@@ -254,7 +254,8 @@ export function writeAnswers(store: Store, view: InputView, marks: ReadonlyMap<T
   let live: InputTargets;
   try {
     const state = store.getState();
-    if (view.spec.topology === 'pairs' || view.spec.vertexSegments || view.mapping.hex || view.mapping.faces) {
+    if (view.spec.topology === 'pairs' || view.spec.topology === 'cell-arcs' ||
+        view.spec.vertexSegments || view.mapping.hex || view.mapping.faces) {
       const resolved = sameProjection(state, view);
       if (!resolved) return false;
       live = resolved;

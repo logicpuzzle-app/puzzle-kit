@@ -90,11 +90,12 @@ export function nativeShape(constraints: readonly Constraint[]) {
   if (needsRing && !plan?.ring) return null;
   if (relation?.shared) {
     const { shared } = relation;
-    // Only matching profiles can use vertices or triangular faces. The
+    // Only matching profiles can use nonstandard answer layers. The
     // legacy cell/path reader deliberately keeps its smaller vocabulary.
     if (!shared.layers.every(layer => nativeLayer(layer) ||
         layer === 'vertexMark' && shared.topology === 'vertex' ||
-        layer === 'triangleShade' && shared.topology === 'triangle-four'))
+        layer === 'triangleShade' && shared.topology === 'triangle-four' ||
+        layer === 'cellArc' && shared.topology === 'cell-arcs'))
       return null;
     return { tools: new Set(shared.tools), outputs: new Set(shared.layers), numberedRooms: false, lamps: false };
   }

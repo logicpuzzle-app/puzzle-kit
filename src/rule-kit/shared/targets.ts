@@ -129,6 +129,7 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
     if (slot === undefined || frameSlots.has(slot)) throw Error('Missing or duplicate frame stroke');
     frameSlots.add(slot);
   }
+  const arcs = spec.topology === 'cell-arcs' ? gridTargets('cell', rows) : undefined;
   const faces = spec.topology === 'triangle-four' ? triangleFaces(h, w) : undefined;
   const parts = () => targets(cells.items.flatMap(cell => faces!.map(([part]) => ({ ...cell, part }))), undefined, true);
   // The same triangle can have a clue or a player mark. Do not accept a
@@ -136,7 +137,8 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
   const triangleClues = faces ? parts() : targets([]);
   const triangles = faces ? parts() : undefined;
   const answer = (layer: InputProfile['layers'][number]) => {
-    const table = layer === 'triangleShade' ? triangles : layer === 'vertexMark' ? pins : layer === 'vertexLine' ? paths :
+    const table = layer === 'triangleShade' ? triangles : layer === 'cellArc' ? arcs :
+      layer === 'vertexMark' ? pins : layer === 'vertexLine' ? paths :
       layer === 'line' ? line : layer === 'border' ? walls : layer === 'value' ? values : shades;
     if (!table) throw Error('Unresolved answer targets');
     return table;

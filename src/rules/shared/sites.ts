@@ -145,7 +145,8 @@ export function sites(view: InputView, field: Location | undefined, english: boo
         });
       }
     }
-    const text = previous == null ? '' : names?.get(Number(previous)) ?? String(previous);
+    const text = !field && layout.layer === 'cellArc' && locked ? (english ? 'Black cell' : '黒マス') :
+      previous == null ? '' : names?.get(Number(previous)) ?? String(previous);
     const clue = field && !english && text ? options.labels?.[text] ?? text : text;
     const label = [name, place, clue, locked && (english ? 'Fixed' : '固定')].filter(Boolean).join(' ');
     const hex = target.side ? undefined : mapping.hex?.outline?.map(([dx, dy]) => ({ x: point[0] + dx, y: point[1] + dy }));

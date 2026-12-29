@@ -228,6 +228,17 @@ export function compareModules(embedded, rebuilt) {
   assert.deepEqual(check({ inputHexToggle: ['diag-35', 'diag-35'] }), { clue: null });
   check({ inputHexToggle: ['chords:512', 'diag-03'] }, false);
   {
+    const board = { h: 2, w: 3, cells: ['wall', null, null, null, null, null] };
+    const { centers, fixed } = check({ inputArcLayout: board });
+    assert.deepEqual(centers[5], [120, 72]);
+    assert.deepEqual(fixed, [0, null, null, null, null, null]);
+    const layer = { phase: 'check', fixed, max: 4, allowed: [1, 2, 3, 4], values: [null, 2, 4, 1, 3, null] };
+    assert.deepEqual(check({ inputArcLayer: { board, layer } }), [0, 2, 4, 1, 3, null]);
+    check({ inputArcLayout: { ...board, cells: board.cells.with(0, 'black') } }, false);
+    for (const [at, value] of [[0, 1], [1, 0], [2, 5]])
+      check({ inputArcLayer: { board, layer: { ...layer, values: layer.values.with(at, value) } } }, false);
+  }
+  {
     const board = { h: 1, w: 2, cells: [null, null], triangleClues: [1, null, null, 8, null, null, 'question', null] };
     const { faces, fixed } = check({ inputTriangleLayout: board });
     assert.deepEqual(fixed, [0, null, null, 0, null, null, 0, null]);

@@ -1400,6 +1400,59 @@ for (const [name, key, row, col] of cellMoves) {
   });
 }
 
+test('Bunnyhop places independent arcs on both sides of a shared edge and locks black cells', async ({ page, isMobile }) => {
+  const { site, svg, tool, save, play, content } = await paired(page, 'bunnyhop');
+  const pick = (element: Locator) => isMobile ? element.tap() : element.click();
+  const choose = (arc: number) => page.locator('[data-answer-tool="' + arc + '"]').click();
+  const history = (name: string) => page.getByRole('button', { name, exact: true }).first().click();
+  await tool('wall');
+  await pick(site(8));
+  await play();
+  await expect(svg).toHaveAttribute('data-input-board', 'cellArc');
+  await expect(site(8)).toHaveAccessibleName(/2行1列 黒マス 固定/);
+  await expect(page.locator('[data-answer-tool]')).toHaveText(['上辺の弧', '右辺の弧', '下辺の弧', '左辺の弧']);
+  const blank = await content();
+  await choose(2);
+  await pick(site(0));
+  const right = await content();
+  expect(right).not.toEqual(blank);
+  await choose(4);
+  await site(0).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(site(1)).toBeFocused();
+  await page.keyboard.press('Space');
+  const inward = await content();
+  expect(inward).not.toEqual(right);
+  const pair = await save();
+  expect(Object.values(pair.answer.numbers)).toMatchObject([{ value: '2' }, { value: '4' }]);
+  await choose(3);
+  await pick(site(0));
+  const replaced = await save();
+  const arcs = Object.values(replaced.answer.numbers) as { value: string }[];
+  expect(arcs.map(n => n.value).sort()).toEqual(['3', '4']);
+  await expect(site(0)).toHaveAccessibleName(/1行1列 下辺の弧/);
+  await pick(site(0));
+  expect(Object.values((await save()).answer.numbers)).toMatchObject([{ value: '4' }]);
+  await history('元に戻す');
+  expect((await save()).answer).toEqual(replaced.answer);
+  await history('元に戻す');
+  expect(await content()).toEqual(inward);
+  await choose(1);
+  await pick(site(63));
+  await expect(site(63)).toHaveAccessibleName(/8行8列 上辺の弧/);
+  const snapshot = await save();
+  await page.reload();
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+    name: 'arcs.json', mimeType: 'application/json', buffer: snapshot.buffer,
+  });
+  await expect(svg).toBeVisible();
+  const restored = await save();
+  expect(restored.answer).toEqual(snapshot.answer);
+  expect(restored.marks).toEqual([{ field: 'cells', value: 'wall' }]);
+  await expect(site(8)).toHaveAttribute('aria-disabled', 'true');
+});
+
 test('Ququ keeps all four triangles addressable with a drag, keyboard or tap', async ({ page, isMobile }) => {
   const { tool, site, svg, play, save, content } = await paired(page, 'rule-0400');
   const pick = (target: Locator) => isMobile ? target.tap() : target.click();

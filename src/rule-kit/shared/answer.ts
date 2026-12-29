@@ -13,6 +13,7 @@ import { pointBoard } from './pointDomain';
 import { isMovePattern } from './moves';
 import { moveEntry, readMove } from './moveEntries';
 import { branches, lineSlot, requireInput, stroke } from './marks';
+import { arcBoard } from './arcs.js';
 import { triangleBoard, isTriangle } from './triangles.js';
 import { targetSlot, type InputTargets, type Target } from './targets';
 
@@ -35,7 +36,7 @@ export function checkedLayers(spec: InputProfile, api: InputModule, board: Board
     const allowed = spec.genre === 'honey-dozen' && layer === 'value' ? [1, 2, 3, 4, 5, 6, 7, 8, 9] :
       codes && !spec.topology ? [0, ...codes] : codes;
     const accepts = (n: number) => Number.isInteger(n) && n >= 0 && n <= max && (!allowed || allowed.includes(n));
-    const categorical = layer === 'value' || (layer === 'shade' && max > 1);
+    const categorical = layer === 'value' || layer === 'cellArc' || (layer === 'shade' && max > 1);
     const kind = table.parts ? 'cell' : table.pairKind ?? (layer === 'vertexMark' ? 'vertex' :
       layer === 'line' || layer === 'border' || layer === 'vertexLine' ? 'edge' : 'cell');
     const lineMode = layer === 'line' || layer === 'vertexLine' ? spec.lineMode : undefined;
@@ -46,6 +47,10 @@ export function checkedLayers(spec: InputProfile, api: InputModule, board: Board
   function project(phase: Phase, raw: Answers): Answers | null {
     const data = Object.fromEntries(layers.map(({ layer, fixed, max, allowed }) =>
       [layer, { fixed, max, allowed, phase, values: raw[layer] }]));
+    if (spec.topology === 'cell-arcs') {
+      const cellArc = algorithm<Value[]>({ inputArcLayer: { board: arcBoard(board), layer: data.cellArc } });
+      return cellArc && { cellArc };
+    }
     if (spec.topology === 'triangle-four') {
       const triangleShade = algorithm<Value[]>({ inputTriangleLayer: { board: triangleBoard(board), layer: data.triangleShade } });
       return triangleShade && { triangleShade };
