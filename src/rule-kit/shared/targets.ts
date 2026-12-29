@@ -1,10 +1,12 @@
 import { algorithm } from '../../algorithms/runtime';
-import { PairMap } from '../../utils/endpointPairs.js';
+import { PairMap, samePair } from '../../utils/endpointPairs.js';
 import { isMovePattern, moves } from './moves.js';
 import { lattice, borders, pair } from '../../constraints/helpers/lattice';
 import { litsReferenceMode, type LitsContext } from '../../constraints/helpers/litsBorders';
 import { vertexRows } from '../../constraints/helpers/vertexRows';
 import { createEmptyElements } from '../../store/slices/elements/state';
+import { orderedAdjacencies } from '../rooms.js';
+import type { Panel, PanelLayout } from './panels.js';
 import { lineLayout, type LineSlot } from '../lineSlots';
 import { hexInput, hexSides, type HexLayout, type HexSide, type HexMesh } from './hexLayout.js';
 import type { SegmentDomain } from './vertexSegments.js';
@@ -21,6 +23,8 @@ export type Target = {
   id: string;
   /** A two-point move uses two actual IDs of the same kind. */
   peer?: string;
+  /** A second view of the same physical cells and edges, in this projection only. */
+  panel?: Panel;
   /** A shared side in the drawn hexagon grid, distinct from its center-to-center link. */
   side?: HexSide['ends'];
   /** A named mark or a local corner within the referenced cell. */
@@ -38,11 +42,18 @@ function endpoints(kind: 'vertex' | 'cell', nodes: TargetTable, pairs: [number, 
   })), kind);
 }
 
-function targets(items: Target[], pairKind?: 'cell' | 'vertex', subcells = false) {
+function targets(items: Target[], pairKind?: 'cell' | 'vertex', subcells = false, panelKind?: 'cell' | 'edge') {
+  const byPanel = panelKind ? { left: new Map<string, number>(), right: new Map<string, number>() } : undefined;
   const parts = subcells ? new Map<string, Map<string | number, number>>() : undefined;
   const pairs = pairKind ? new PairMap<number>() : undefined;
   const index = { cell: new Map<string, number>(), edge: new Map<string, number>(), vertex: new Map<string, number>() };
-  items.forEach(({ kind, id, peer, part }, i) => {
+  items.forEach(({ kind, id, peer, part, panel }, i) => {
+    if (byPanel) {
+      if (kind !== panelKind || !panel || typeof id !== 'string' || peer !== undefined || part !== undefined || byPanel[panel].has(id))
+        throw Error('Ambiguous panel target');
+      byPanel[panel].set(id, i);
+      return;
+    }
     if (parts) {
       const row = parts.get(id) ?? new Map<string | number, number>();
       if (kind !== 'cell' || typeof id !== 'string' || part === undefined || row.has(part) || peer !== undefined)
@@ -60,7 +71,7 @@ function targets(items: Target[], pairKind?: 'cell' | 'vertex', subcells = false
     if (typeof id !== 'string' || index[kind].has(id)) throw Error('Ambiguous input target');
     index[kind].set(id, i);
   });
-  return { items, index, pairs, pairKind, parts };
+  return { items, index, pairs, pairKind, parts, byPanel, panelKind };
 }
 
 function gridTargets(kind: 'cell' | 'vertex', rows: string[][]) {
@@ -76,6 +87,11 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
       board.cells.size !== board.h * board.w) throw Error('Incomplete input board');
   const { rows, h, w } = board;
   const cells = gridTargets('cell', rows);
+  const secondCells = spec.topology === 'paired-square' ? gridTargets('cell', rows) : targets([]);
+  if (spec.topology === 'paired-square') {
+    for (const cell of cells.items) cell.panel = 'left';
+    for (const cell of secondCells.items) cell.panel = 'right';
+  }
   const points = vertexRows(ctx.grid, { topology: ctx.topology, useTopology: ctx.referenceMode === 'topology' });
   if (points.length !== h + 1 || points.some(row => row.length !== w + 1)) throw Error('Incomplete input vertices');
   const vertices = points.flat();
@@ -144,13 +160,20 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
     return table;
   };
   const problem: Record<Location, ReturnType<typeof targets>> =
-    { cells, borders: hex ? sideTargets(hex) : edgeClues, edgeClues, vertexClues, outside, triangleClues };
+    { cells, secondCells, borders: hex ? sideTargets(hex) : edgeClues, edgeClues, vertexClues, outside, triangleClues };
   return { h, w, rows, points, problem, answer, frameSlots, faces };
 }
 
 export type TargetTable = ReturnType<typeof targets>;
 
 export function targetSlot(table: TargetTable, target: Target) {
+  if (table.byPanel) {
+    const { kind, id, panel, peer, part } = target;
+    return kind === table.panelKind && (panel === 'left' || panel === 'right') && peer === undefined && part === undefined
+      ? table.byPanel[panel].get(id) : undefined;
+  }
+  if (target.panel !== undefined && (target.kind !== 'cell' ||
+      table.items[table.index.cell.get(target.id) ?? -1]?.panel !== target.panel)) return;
   if (table.parts || target.part !== undefined) return target.kind === 'cell' && target.peer === undefined &&
     target.part !== undefined ? table.parts?.get(target.id)?.get(target.part) : undefined;
   return table.pairs
@@ -158,7 +181,33 @@ export function targetSlot(table: TargetTable, target: Target) {
     : target.peer === undefined ? table.index[target.kind].get(target.id) : undefined;
 }
 export type InputTargets = ReturnType<typeof inputTargets> & { domain?: PointDomain; segments?: SegmentDomain; hex?: HexLayout;
+  panels?: PanelLayout & { nodes: TargetTable };
   mesh?: { nodes: TargetTable; links: Map<number, Map<number, number>>; points: HexMesh['points'] } };
+
+/** Match the two provider views to this board's actual cell pairs and
+ * edge endpoints. A panel never creates an ID or an edge across the gap. */
+export function bindPanels(mapping: InputTargets, layout: PanelLayout): InputTargets {
+  const { cells, secondCells, edgeClues, vertexClues } = mapping.problem;
+  const nodes = targets(layout.cells.map(({ panel, local }) => {
+    const target = (panel === 'right' ? secondCells : cells).items[local];
+    if (!target || target.panel !== panel) throw Error('Missing panel cell');
+    return target;
+  }), undefined, false, 'cell');
+  const adjacent = orderedAdjacencies(mapping.rows);
+  const slots = { left: 0, right: 0 };
+  const walls = targets(layout.borders.map(({ panel, cells: [a, b], vertices: [u, v] }) => {
+    const slot = slots[panel]++;
+    const edge = edgeClues.items[slot];
+    const p = edge?.placement;
+    if (!p || adjacent[slot]?.[0] !== cells.items[a]?.id || adjacent[slot]?.[1] !== cells.items[b]?.id ||
+        !samePair([p.from, p.to], [vertexClues.items[u].id, vertexClues.items[v].id]))
+      throw Error('Misaligned panel border');
+    return { ...edge, panel };
+  }), undefined, false, 'edge');
+  if (slots.left !== adjacent.length || slots.right !== adjacent.length || nodes.items.length !== cells.items.length * 2)
+    throw Error('Incomplete paired board');
+  return { ...mapping, panels: { ...layout, nodes }, answer: layer => layer === 'border' ? walls : mapping.answer(layer) };
+}
 
 export function bindSegments(mapping: InputTargets, segments: SegmentDomain): InputTargets {
   const strokes = endpoints('vertex', mapping.problem.vertexClues, segments.pairs);

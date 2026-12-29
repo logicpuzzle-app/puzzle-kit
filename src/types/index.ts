@@ -354,6 +354,8 @@ export interface LineElement {
   ruleExcluded?: true;
   /** A problem mark on the shared side of two hexagonal cells. */
   ruleSide?: 'region' | 'dozen' | number;
+  /** Left and right panels project the same physical edge IDs. */
+  rulePanel?: import('../rule-kit/shared/panels.js').Panel;
 
   // For freehand lines (not snapped to grid)
   isFree?: boolean;
@@ -403,6 +405,8 @@ export type SymbolSize = 'largest' | 'large' | 'medium' | 'small' | number;
 export interface SymbolElement {
   /** A typed value from a locally installed input vocabulary. */
   ruleClue?: import('../rule-kit/shared/profile.js').ClueMark;
+  /** Panel of a crossed edge. Cell clues use their explicit field. */
+  rulePanel?: import('../rule-kit/shared/panels.js').Panel;
   /** The named pair of corners of the referenced cell, in the hexagonal input profile. */
   ruleChord?: string;
   /** Side of the referenced cell that bounds this triangular hint or mark. */

@@ -24,6 +24,29 @@ const mid = ([x, y]: Point, [u, v]: Point): Point => [(x + u) / 2, (y + v) / 2];
 
 export function sites(view: InputView, field: Location | undefined, english: boolean, layout = view.answer.layers[0]): Site[] {
   const { api, board, mapping } = view;
+  if (mapping.panels) {
+    const { cells, nodes, borders } = mapping.panels;
+    const side = (panel: 'left' | 'right') => english ? (panel === 'left' ? 'Left board' : 'Right board') :
+      (panel === 'left' ? '左の盤' : '右の盤');
+    const where = (local: number) => {
+      const position = mapping.problem.cells.items[local]?.position;
+      if (!position) throw Error('Missing panel cell');
+      const { row, col } = position;
+      return english ? `row ${row + 1}, column ${col + 1}` : `${row + 1}行${col + 1}列`;
+    };
+    if (field) return cells.map(({ panel, local, center }, slot) => {
+      const value = (panel === 'left' ? board.cells : board.secondCells)?.[local];
+      const text = value === 'question' ? (english ? '?' : '？') : value;
+      const label = [side(panel), where(local), text].filter(v => v != null).join(' ');
+      return { slot, target: nodes.items[slot], point: center, label, locked: false, radius: 24 };
+    });
+    const palette = new Map(answerChoices(view, english, layout));
+    return borders.map(({ panel, cells: [a, b], ends }, slot) => {
+      const place = english ? `between ${where(a)} and ${where(b)}` : `${where(a)}と${where(b)}の境界`;
+      const label = [side(panel), place, palette.get(layout.values[slot]!)].filter(Boolean).join(' ');
+      return { slot, target: layout.targets.items[slot], point: mid(...ends), ends, label, locked: false, radius: 15 };
+    });
+  }
   if (mapping.faces) {
     const triangles = { h: board.h, w: board.w };
     const faces = new Map(mapping.faces);

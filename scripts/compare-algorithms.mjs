@@ -228,6 +228,24 @@ export function compareModules(embedded, rebuilt) {
   assert.deepEqual(check({ inputHexToggle: ['diag-35', 'diag-35'] }), { clue: null });
   check({ inputHexToggle: ['chords:512', 'diag-03'] }, false);
   {
+    const board = { h: 2, w: 3, cells: [1, null, 'question', 0, null, null], secondCells: [3, null, null, 1, null, 0] };
+    const { cells, borders } = check({ inputPanelLayout: board });
+    assert.equal(cells.length, 12);
+    assert.equal(borders.length, 14);
+    assert.deepEqual(borders[0], { panel: 'left', cells: [0, 1], vertices: [1, 5], ends: [[48, 0], [48, 48]] });
+    assert.equal(borders[7].panel, 'right');
+    assert.deepEqual(borders[7].vertices, borders[0].vertices);
+    assert.equal(check({ inputCursor: { points: cells.map(c => c.center), direction: 'Right', at: 2 } }), 6);
+    assert.equal(check({ inputCursor: { points: cells.map(c => c.center), direction: 'Left', at: 6 } }), 2);
+    const layer = { phase: 'check', fixed: Array(14).fill(null), max: 1, values: Array(14).fill(null).with(0, 1).with(7, 0) };
+    assert.deepEqual(check({ inputPanelLayer: { board, layer } }), layer.values);
+    assert.deepEqual(check({ inputPanelLayer: { board, layer: { ...layer, phase: 'judge' } } }), [1, ...Array(13).fill(0)]);
+    for (const secondCells of [null, [], board.secondCells.with(3, -1), board.secondCells.with(0, 2147483648)])
+      check({ inputPanelLayout: { ...board, secondCells } }, false);
+    for (const values of [layer.values.slice(7), layer.values.with(7, 2)])
+      check({ inputPanelLayer: { board, layer: { ...layer, values } } }, false);
+  }
+  {
     const board = { h: 2, w: 3, cells: ['wall', null, null, null, null, null] };
     const { centers, fixed } = check({ inputArcLayout: board });
     assert.deepEqual(centers[5], [120, 72]);

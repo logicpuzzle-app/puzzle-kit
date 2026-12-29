@@ -66,6 +66,7 @@ export type ProgramProblem = RuleParameters & {
   boundaryRuns?: BoundaryRuns;
   edgeClues?: Clue[];
   triangleClues?: Clue[];
+  secondCells?: Clue[];
 };
 const layers = new Set(['shade', 'value', ...Object.keys(pathActions)]);
 export const nativeLayer = (layer: string): layer is NativeLayer => layers.has(layer);

@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 pub(crate) mod arcs;
 pub(crate) mod hex;
 pub(crate) mod moves;
+pub(crate) mod panels;
 pub(crate) mod points;
 pub(crate) mod segments;
 pub(crate) mod triangles;
@@ -335,7 +336,7 @@ impl Cursor {
     /// order so the choice does not depend on topology iteration order.
     pub fn navigate(self) -> Option<usize> {
         use Direction::*;
-        if self.points.len() > 2 * 50 * 51
+        if self.points.len() > panels::MAX_BORDERS
             || self
                 .points
                 .iter()
