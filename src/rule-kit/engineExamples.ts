@@ -1,3 +1,4 @@
+import { acceptedBoard } from './shared/profile';
 import { boardPlan, boardForRelation } from './boardPlan';
 import { verifyExampleFile } from './exampleData';
 import type { InstalledProgram } from './runtime';
@@ -75,5 +76,9 @@ export async function engineExample(program: InstalledProgram, number: number, b
   if (!plan?.sample || plan.relation !== board.relation ||
       (number === 1 && structuralKey(plan.sample) !== structuralKey(board.sample)))
     throw Error('Unrepresentable example');
+  if (plan.shared) {
+    if (!program.inputs || program.doc.id !== plan.shared.genre) throw Error('Missing installed inputs');
+    acceptedBoard(program.inputs, plan.shared, sample);
+  }
   return { ...program, board: plan };
 }

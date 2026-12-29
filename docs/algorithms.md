@@ -7,6 +7,14 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
 
 ## Responsibilities
 
+- The shared input palette uses Rust for frame layout, hit testing,
+  directional navigation and answer projection. It passes ordered slots
+  or drawing coordinates across the WASM boundary. Kit resolves the
+  current board's cell, vertex and edge references before a gesture
+  commits. A partial check keeps an unset value distinct from zero.
+  Solution previews omit givens and reject conflicting facts. The
+  existing workers continue to perform all solution searches.
+
 - Rust evaluates the built-in checklists, highlights, board connectivity,
   room and section membership and supplementary conflict explanations.
   The shading checks use a supplied answer to count visible cells, compare

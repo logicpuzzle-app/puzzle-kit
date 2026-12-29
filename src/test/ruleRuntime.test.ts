@@ -98,6 +98,19 @@ describe('reopening a file with installed rules', () => {
     expect((await load(signal)).complete).toBe(true);
   });
 
+  it('keeps the rest of the catalog usable without caching failed input installations', async () => {
+    const load = createRuntimeLoader(['engine']);
+    const manifest = { ...engine, inputs: '../external' };
+    const request = vi.fn().mockImplementation(() => Promise.resolve(Response.json(manifest)));
+    vi.stubGlobal('fetch', request);
+    const first = await load(signal);
+    expect(first.complete).toBe(false);
+    expect(first.runtime?.programs.map(p => p.doc.id)).toEqual(['first']);
+    const retry = await load(signal);
+    expect(retry.runtime).not.toBe(first.runtime);
+    expect(request.mock.calls.map(([url]) => url)).toEqual(Array(2).fill('/rule-engine/manifest.json'));
+  });
+
   it('ignores a late response from a cancelled file selection', async () => {
     const load = createRuntimeLoader(['engine']);
     const controller = new AbortController();

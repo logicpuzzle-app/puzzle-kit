@@ -77,6 +77,8 @@ export const createPuzzleIOSlice: SliceCreator<PuzzleIOSlice> = (set, get) => ({
       : applyTopologyPreset(baseTopology, { preset: 'square', intensity: 0.5 });
 
     const puzzle = createEmptyState();
+    if (!schemaId && state.workspaceInputs)
+      puzzle.problem.ruleParameters = { inputs: state.workspaceInputs.fresh(baseGrid.rows, baseGrid.cols) };
     if (!schemaId && state.workspaceSheets) {
       puzzle.problem.ruleParameters = { sheets: emptySheets(state.workspaceSheets, baseGrid.rows) };
     }

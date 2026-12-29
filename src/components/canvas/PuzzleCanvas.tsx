@@ -1,5 +1,6 @@
 import { tileProfile } from '../../constraints/inputProfile';
 import { workspaceFace } from '../../constraints/helpers/faceMesh.js';
+import { CanvasOverride } from './CanvasOverride';
 import { FaceCanvas } from './FaceCanvas';
 import { useViewportZoom } from '../../hooks/useViewportZoom';
 import { AnnotationSelectionLayer } from './AnnotationSelectionLayer';
@@ -162,6 +163,15 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
     />
   ) : null;
 
+  const warning = gridChangeBlocked && <div role="alert" className="absolute inset-x-2 top-2 z-10 mx-auto flex w-fit max-w-full items-center gap-2 rounded border border-office-border bg-white p-2 text-sm shadow">
+    <span>{t('grid.cannotTransfer')}</span>
+    <button className="btn-office" type="button" onClick={dismissGridWarning}>{t('common.close')}</button>
+  </div>;
+  const override = React.useContext(CanvasOverride);
+  if (override) return <div className="relative flex flex-1 min-h-0 min-w-0">
+    {warning}
+    <override.Canvas svgRef={svgRef} />
+  </div>;
   const faces = currentSchemaId === null && workspaceFace({ workspaceRing, workspaceHexRooms });
   if (faces) return <FaceCanvas format={faces} svgRef={svgRef} />;
 
@@ -169,10 +179,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
 
   return (
     <div className="flex-1 overflow-hidden bg-office-bg relative">
-      {gridChangeBlocked && <div role="alert" className="absolute inset-x-2 top-2 z-10 mx-auto flex w-fit max-w-full items-center gap-2 rounded border border-office-border bg-white p-2 text-sm shadow">
-        <span>{t('grid.cannotTransfer')}</span>
-        <button className="btn-office" type="button" onClick={dismissGridWarning}>{t('common.close')}</button>
-      </div>}
+      {warning}
       <InputHandlerLayer
         svgRef={svgRef}
         allowMultiTouchPanZoom={allowMultiTouchPanZoom}

@@ -1,3 +1,4 @@
+import { InputPalette } from './shared/InputPalette';
 import { useRelationKeys } from './useRelationKeys';
 import { ArrowBSymbol } from '../components/canvas/symbols/ArrowSymbols';
 import { SegmentLegend } from '../components/panels/properties/SegmentEntry';
@@ -432,7 +433,7 @@ function AnswerTools({ session }: Props) {
     if (result !== 'incompleteBorder' || session.plan.region) messages.add('ruleDb.' + result);
   }
   useEffect(() => {
-    chooseAnswer(useBoard, selectedAnswer(session, useBoard.getState().toolSettings) ?? choices[0]);
+    if (!session.plan.shared) chooseAnswer(useBoard, selectedAnswer(session, useBoard.getState().toolSettings) ?? choices[0]);
   }, [useBoard, session, choices]);
   useLayoutEffect(() => {
     // React may reuse the tools for another example. Clear the verdict as
@@ -478,13 +479,14 @@ function AnswerTools({ session }: Props) {
   }
 
   const label = feedback instanceof RoomDigitOverflow ? t(feedback.messageKey, feedback.values) :
-    t(issue ? 'ruleDb.violation.' + issue.reason : message ? 'ruleDb.' + message : hint);
+    t(issue ? 'ruleDb.violation.' + issue.reason : message ? 'ruleDb.' + message :
+      session.plan.shared ? (session.plan.answer === 'path' ? 'ruleDb.sharedEdges' : 'ruleDb.sharedCells') : hint);
   return <div ref={panel} className="rule-board-tools" role="group" aria-label={t('ruleDb.answer')}>
     {session.plan.ring === 'one-more-hint' && <span>{t('ruleDb.inferHint')}</span>}
     {session.plan.sheets && <ClueSheets session={session} mode={session.plan.sheets} />}
     {session.plan.list && <ListControl session={session} field={session.plan.list} />}
     {countKeys(session.plan.count).map(k => <CountControl key={k} session={session} field={k} />)}
-    {choices.map(choice => choice.kind === 'number'
+    {session.plan.shared ? <InputPalette /> : choices.map(choice => choice.kind === 'number'
       ? <NumberInputPanel inline key={choice.label} />
       : <button type="button" key={choice.label} className="btn-office"
         aria-pressed={current === choice} onClick={() => chooseAnswer(useBoard, choice)}>
@@ -546,6 +548,8 @@ export function ProgramTools({ session }: Props) {
   const available = useBoard(s => s.currentSchemaId === null);
   const preview = useBoard(s => s.isSolverMode || s.isSolving);
   if (!available) return null;
+  if (session.plan.shared && (layer === 'problem' || preview))
+    return <div className="rule-board-tools"><InputPalette /></div>;
   if (preview && session.plan.sheets)
     return <div className="rule-board-tools"><ClueSheets session={session} mode={session.plan.sheets} /></div>;
   if (preview) return session.plan.list && (session.plan.list === 'segmentMasks' || session.plan.list === 'surrounding' || session.plan.list === 'stationDistances' || isIllustrated(session.plan.list))

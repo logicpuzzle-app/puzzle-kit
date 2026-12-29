@@ -1,0 +1,108 @@
+import { Eraser } from 'lucide-react';
+import { useMemo } from 'react';
+import type { InputView } from '../../rule-kit/shared/actions';
+import { answerChoices, chooseClue, clueTools, directions, locationOf, numberRange, valueLabels } from '../../rule-kit/shared/tools';
+import { useInputs, type CommonInputs } from './context';
+import { diagram } from './diagram';
+import { toolName } from './labels';
+import { InputFields } from './InputFields';
+
+type Props = { inputs: CommonInputs; view: InputView };
+
+function Clues({ inputs, view }: Props) {
+  const { choice, setChoice, erase, english: en } = inputs;
+  const { api, board, spec } = view;
+  const { tool, values, direction, wall } = choice;
+  const entries = useMemo(() => clueTools(view).map(key => {
+    const icon = api.markIcon(key, spec.genre, board);
+    return { key, icon: icon && diagram(icon), name: toolName(api, board, key, en) };
+  }), [view, spec, api, board, en]);
+  const numeric = api.numberInput(tool);
+  const range = numberRange(view, tool);
+  const series = numeric?.format === 'series' || tool === 'lengths';
+  const arrow = numeric?.format === 'direction' || tool === 'arrow-unknown';
+  const colors = ['wall', 'inside', 'outer-wall'];
+  const labels = valueLabels(view, tool, en);
+  const field = locationOf(tool);
+  const note = {
+    cells: en ? 'Cell' : 'マス', borders: en ? 'Boundary' : '境界',
+    vertexClues: en ? 'Vertex' : '頂点', outside: en ? 'Outside' : '盤外',
+    edgeClues: en ? 'Edge' : '辺',
+  }[field];
+  return <>
+    <div className={entries.length > 7 ? "kit-stamps" : "contents"}>
+      {entries.map(({ key, icon, name }) =>
+        <button key={key} type="button" className="btn-office" data-clue-tool={key}
+          aria-label={name} title={name} aria-pressed={!erase && tool === key}
+          onClick={() => setChoice(chooseClue(view, key))}>
+          {icon && <img alt="" width="22" height="22" src={icon} />}{name}
+        </button>)}
+    </div>
+    {entries.length > 7 && <strong className="kit-active-tool">{entries.find(v => v.key === tool)?.name}</strong>}
+    <span className="kit-location">{note}</span>
+    {arrow && colors.every(key => spec.tools.includes(key)) && <label>
+      {en ? 'Wall' : '壁の色'}
+      <select className="input-office" value={wall} onChange={e => setChoice({ ...choice, wall: e.target.value })}>
+        {colors.map((c, i) => <option key={c} value={c}>
+          {(en ? ['Gray', 'White', 'Black'] : ['灰色', '白', '黒'])[i]}</option>)}
+      </select>
+    </label>}
+    {arrow && <label>{en ? 'Direction' : '向き'}
+      <select className="input-office" value={direction} onChange={e => setChoice({ ...choice, direction: e.target.value })}>
+        {Object.entries(directions(view)).map(([k, dir]) =>
+          <option key={k} value={k}>{dir.glyph} {en ? k : dir.name}</option>)}
+      </select>
+    </label>}
+    {labels.map((label, i) => <label key={i}>{label}
+      <input className="input-office" type={range ? 'number' : 'text'}
+        min={range?.[0]} max={range?.[1]} value={values[i]} aria-label={label} maxLength={series ? 120 : 6}
+        placeholder={series && !numeric?.slots ? '1, 2' : '?'}
+        inputMode={range || tool === 'fraction' || tool === 'compass' || tool.startsWith('uto-') ? 'numeric' : 'text'}
+        style={{ width: (series && !numeric?.slots ? 128 : range ? 76 : 48) }}
+        onFocus={e => e.currentTarget.select()} onChange={e => {
+          const copy = values.slice();
+          copy[i] = e.target.value;
+          setChoice({ ...choice, values: copy });
+        }} />
+    </label>)}
+    {range && <small>{range.join('–')}</small>}
+    {series && !numeric?.slots && <small>{en ? 'Comma-separated' : 'カンマ区切り'} {numeric?.symbols?.join(' ')}</small>}
+  </>;
+}
+
+function Answers({ inputs, view }: Props) {
+  const { english, answer, erase, setAnswer } = inputs;
+  const { layout } = view;
+  const options = answerChoices(view, english);
+  const min = Math.min(...options.map(([n]) => n));
+  return <>
+    {options.map(([number, name]) =>
+      <button type="button" key={number} className="btn-office" data-answer-tool={number}
+        aria-pressed={!erase && answer === number} onClick={() => setAnswer(number)}>{name}</button>)}
+    {layout.max > 9 && !layout.choices && <label>{english ? 'Number' : '数字'}
+      <input type="number" className="input-office w-20" inputMode="numeric" min={min} max={layout.max}
+        value={Number.isNaN(answer) ? '' : answer}
+        onChange={e => setAnswer(e.target.valueAsNumber)} />
+      <small>{min}–{layout.max}</small>
+    </label>}
+  </>;
+}
+
+export function InputPalette() {
+  const inputs = useInputs();
+  if (!inputs) return null;
+  const { view, problem, english: en, erase, preview, setErase, invalid } = inputs;
+  if (!view) return <span role="alert">{en ? 'Cannot read this board.' : '盤面を読み取れません。'}</span>;
+  const values = view.source.puzzle.problem.ruleParameters!.inputs!.values;
+  return <div className="kit-palette" data-tools={problem ? 'problem' : 'answer'}
+    onKeyDown={e => { if (!e.ctrlKey && !e.metaKey) e.stopPropagation(); }}>
+    {view.spec.fields?.map(field => <InputFields key={JSON.stringify([field, values[field]])}
+      field={field} inputs={inputs} view={view} />)}
+    {!preview && <>
+      {problem ? <Clues inputs={inputs} view={view} /> : <Answers inputs={inputs} view={view} />}
+      <button className="btn-office" type="button" aria-pressed={erase} data-input-erase=""
+        onClick={() => setErase(!erase)}><Eraser size={15} />{en ? 'Erase' : '消す'}</button>
+      {invalid && <span role="alert">{en ? 'Check the value and position.' : '値と入力位置を確認してください。'}</span>}
+    </>}
+  </div>;
+}

@@ -1,3 +1,4 @@
+import { acceptedBoard, initialLayer, installedInputs, sampleData, type InputModule } from './shared/profile.js';
 import { boardPlan, relationEditor, boardForRelation, type ProgramBoardPlan } from './boardPlan.js';
 import { refersToRule, ruleKeys } from './identity.js';
 import { readBranchExamples, type BranchExample } from './branchExamples.js';
@@ -32,6 +33,7 @@ export interface InstalledProgram extends NamedConstraintSet {
   /** Display-only information from the installed editor, outside the program signature. */
   editorTopology?: string;
   board?: ProgramBoardPlan;
+  inputs?: InputModule;
   /** Digest of the base example file supplied by this installation. */
   exampleDigest?: string;
   branchExamples?: readonly BranchExample[];
@@ -48,7 +50,7 @@ export interface RuleRuntime {
 
 /** Only the same-origin installation is a source of executable adapters.
  * A catalog selected through the file picker is always treated as user data. */
-export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeFamily = 'engine'): RuleRuntime {
+export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeFamily = 'engine', inputs?: InputModule): RuleRuntime {
   const data = input as Record<string, unknown> | undefined;
   if (data?.format !== 'puzzle-engine/rule-kit' || data.version !== 1 ||
       !Array.isArray(data.records) || !data.records.length) throw Error('Invalid rule data (runtime)');
@@ -98,7 +100,18 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
       if (candidate?.sample && candidate.relation &&
           structuralKey(records[index].player) === structuralKey({ layers: [candidate.answer === 'path' ? candidate.path :
             candidate.answer === 'number' || candidate.answer === 'arrows' ? 'value' : 'shade'] }) &&
-          structuralKey(records[index].editor) === structuralKey(relationEditor(candidate.relation))) board = candidate;
+          structuralKey(records[index].editor) === structuralKey(relationEditor(candidate.relation))) {
+        if (!candidate.shared) board = candidate;
+        else if (candidate.shared.genre === doc.id && installedInputs(inputs, data.inputs)) {
+          try {
+            const sample = acceptedBoard(inputs, candidate.shared, sampleData(candidate.sample));
+            initialLayer(inputs, candidate.shared, sample);
+            board = candidate;
+          } catch {
+            // Keep this program in its original workspace if its preview is incompatible.
+          }
+        }
+      }
     }
     const operator: unknown = records[index].legacyOperator;
     let previous: InstalledProgram['previous'];
@@ -119,7 +132,7 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
     const exampleDigest = family === 'engine' && baseBoard?.sample && doc.examples.base > 1 &&
       typeof digest === 'string' && /^[a-f0-9]{64}$/.test(digest) ? digest : undefined;
     const program: InstalledProgram = { name: doc.name, constraints, examples: doc.examples, doc, collection: collection.get(doc.id),
-      board: baseBoard, previous, editorTopology, exampleDigest };
+      board: baseBoard, ...(baseBoard?.shared && { inputs }), previous, editorTopology, exampleDigest };
     if (family === 'engine' && records[index].variantSamples) {
       const examples = readBranchExamples({ ...program, board }, trees, records[index].variantSamples);
       if (examples.length) program.branchExamples = examples;

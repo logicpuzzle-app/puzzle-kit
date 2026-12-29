@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -15,6 +16,8 @@ export function loadManifest(family: RuntimeFamily) {
   const expected = process.env[variable + '_SHA256'];
   if (expected !== undefined) assert.equal(version, expected, 'Wrong ' + family + ' manifest');
   const data = JSON.parse(manifest.toString());
-  const runtime = readRuleRuntime(data, puzzleKitHost, family);
+  const inputs = family === 'engine' && data.inputs ? createRequire(import.meta.url)(join(dir, 'kit/inputs.js')) : undefined;
+  if (inputs) assert.equal(inputs.revision, data.inputs, 'Wrong input vocabulary');
+  const runtime = readRuleRuntime(data, puzzleKitHost, family, inputs);
   return { dir, data, version, runtime };
 }

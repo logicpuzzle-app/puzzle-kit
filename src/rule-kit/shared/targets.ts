@@ -1,0 +1,65 @@
+import { algorithm } from '../../algorithms/runtime';
+import { lattice, borders, pair } from '../../constraints/helpers/lattice';
+import type { LitsContext } from '../../constraints/helpers/litsBorders';
+import { vertexRows } from '../../constraints/helpers/vertexRows';
+import { createEmptyElements } from '../../store/slices/elements/state';
+import { lineLayout, type LineSlot } from '../lineSlots';
+import type { InputProfile, Location } from './profile';
+
+interface Frame {
+  sides: [number, number, number][];
+  corners: number[];
+}
+export type Target = {
+  kind: 'cell' | 'vertex' | 'edge';
+  id: string;
+  placement?: LineSlot['placement'];
+  /** Index in this projection's cells, for entering/leaving via a frame edge. */
+  end?: number;
+};
+
+function targets(items: Target[]) {
+  const index = { cell: new Map<string, number>(), edge: new Map<string, number>(), vertex: new Map<string, number>() };
+  items.forEach(({ kind, id }, i) => {
+    if (typeof id !== 'string' || index[kind].has(id)) throw Error('Ambiguous input target');
+    index[kind].set(id, i);
+  });
+  return { items, index };
+}
+
+/** Construct one table for one physical board and mode. Interior edge clues,
+ * room walls and paths may share edges but never share annotation records. */
+export function inputTargets(ctx: LitsContext, spec: InputProfile) {
+  const board = lattice(ctx);
+  if (!board || ctx.grid.gridType !== 'square' || board.rows.some(row => row.length !== board.w) ||
+      board.cells.size !== board.h * board.w) throw Error('Incomplete input board');
+  const { rows, h, w } = board;
+  const cells = targets(rows.flat().map(id => ({ kind: 'cell', id })));
+  const points = vertexRows(ctx.grid, { topology: ctx.topology, useTopology: ctx.referenceMode === 'topology' });
+  if (points.length !== h + 1 || points.some(row => row.length !== w + 1)) throw Error('Incomplete input vertices');
+  const vertices = points.flat();
+  const vertexClues = targets(vertices.map(id => ({ kind: 'vertex', id })));
+  const edges = borders(ctx, board, createEmptyElements());
+  if (!edges) throw Error('Unresolved input edge');
+  const layout = lineLayout(ctx, rows, edges);
+  const interior = (layer: 'line' | 'border') => layout.slots(layer).map(({ placement }): Target =>
+    ({ kind: 'edge', id: placement.edgeId, placement }));
+  const edgeClues = targets(interior('border'));
+  const frame = algorithm<Frame>({ inputFrame: [h, w] });
+  if (!frame) throw Error('Invalid input frame');
+  const sides = frame.sides.map(([a, b, end]): Target => {
+    const edge = edges.byEndpoints.get(pair(vertices[a], vertices[b]));
+    if (!edge || edge.cells.length !== 1 || edge.cells[0] !== cells.items[end]?.id)
+      throw Error('Missing frame edge');
+    return { kind: 'edge', id: edge.id, end };
+  });
+  const corners = spec.corners ? frame.corners.map(i => vertexClues.items[i]) : [];
+  const outside = targets([...sides, ...corners]);
+  const answer = spec.layer === 'line' ? targets([...interior('line'), ...(spec.rim ? sides : [])])
+    : spec.layer === 'border' ? edgeClues : cells;
+  const problem: Record<Location, ReturnType<typeof targets>> =
+    { cells, borders: edgeClues, edgeClues, vertexClues, outside };
+  return { h, w, rows, problem, answer };
+}
+
+export type InputTargets = ReturnType<typeof inputTargets>;

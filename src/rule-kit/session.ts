@@ -14,6 +14,8 @@ import { ringValues } from './ringPlan';
 import { countKeys } from '../constraints/helpers/boardCounts.js';
 import { wallDigitMax, wallDigits } from '../constraints/helpers/wallColors';
 import { answerInputs } from './answerPlan';
+import { inputWorkspace } from './shared/actions';
+import { openInputs } from './shared/board';
 import { answerControls, answerTools } from './answerControls';
 import { readAreaArrow } from './areaArrow';
 import { boundaryAppearance } from './edgeClues';
@@ -185,6 +187,16 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   if (plan.guide) store.setState({ workspaceGuide: plan.guide });
   if (plan.outlines) store.setState({ workspaceOutlines: true });
   const controls = answerControls(plan);
+  if (plan.shared) {
+    const problem = openInputs(state, plan.shared, program.inputs, sample);
+    const workspaceInputs = inputWorkspace(store, plan.shared, program.inputs!);
+    store.setState({ puzzle: { ...state.puzzle, problem }, workspaceInputs, workspaceInlineNumbers: true });
+    state.setSavedNormalToolSettings('problem', 'select', 'select');
+    state.setSavedNormalToolSettings('answer', 'select', 'select');
+    state.setActiveLayer('problem');
+    state.historyManager.clear();
+    return { store, modals: createModalStore(), schema: null, plan, program, controls, text: program.doc, name, example };
+  }
   const symbols = controls.choices.flatMap(({ settings }) => settings.overrideSymbolType ? [settings.overrideSymbolType] : []);
   if (plan.edgeCrosses && plan.answer === 'path') {
     const workspacePathSymbols = plan.symbolReading ? undefined : plan.fixed.flatMap(clue => {

@@ -57,6 +57,7 @@ export type BoardCount = keyof typeof boardCounts;
 export type RuleParameters = Partial<Record<BoardCount, number>> & {
   list?: string[];
   sheets?: import('./clueSheets.js').ClueSheet[];
+  inputs?: import('../../rule-kit/shared/profile.js').InputSettings;
   unlimitedFloors?: boolean;
   shape?: 'sashigane' | 'l-route';
 };

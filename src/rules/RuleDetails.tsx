@@ -1,3 +1,4 @@
+import { installedLabels } from './shared/labels';
 import { answerControls, clueLabel, clueMeaning } from '../rule-kit/answerControls';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -73,6 +74,7 @@ export function RuleDetails({ row, comparisons, compare, citation, branches, tit
   const { doc, binding, program } = row;
   const set = program && { name: title, constraints: program.constraints };
   const cs = doc?.solver?.constraints ?? [];
+  const names = installedLabels(program, lang === 'en');
   const choices = row.board ? answerControls(row.board).choices : [];
   const memberLabels = cs.map(constraintLabel);
   const memberRefs = cs.map((c, i) => {
@@ -259,8 +261,8 @@ export function RuleDetails({ row, comparisons, compare, citation, branches, tit
             // link it to the two actions and their shared annotation.
             const walls = constraint.type === 'action' && row.board?.valueReading;
             if (walls && constraint.action === 'cellValue') return null;
-            const label = constraint.type === 'tool' ? t(clueLabel(constraint.tool, row.board), constraint.tool) :
-              walls || constraint.type === 'output' ? choices.map(choice => t(choice.label)).join(' / ') :
+            const label = constraint.type === 'tool' ? names?.clue(constraint.tool) ?? t(clueLabel(constraint.tool, row.board), constraint.tool) :
+              walls || constraint.type === 'output' ? names?.answer ?? choices.map(choice => t(choice.label)).join(' / ') :
               choices.filter(choice => choice.action === constraint.action).map(choice => t(choice.label)).join(' / ');
             const key = 'kit' + i;
             const meaning = tool && clueMeaning(tool, row.board);

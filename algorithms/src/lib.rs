@@ -11,6 +11,7 @@ mod graph;
 mod grid;
 mod hex_points;
 mod hit;
+mod inputs;
 mod print;
 pub use grid::grid_sample;
 pub use hit::hit_test;
@@ -28,6 +29,9 @@ use serde::Deserialize;
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum Request {
+    InputFrame([usize; 2]),
+    InputCursor(inputs::Cursor),
+    InputLayer(inputs::Layer),
     Runs(clues::Runs),
     Stream(usize, Vec<i64>),
     Print(print::Request),
@@ -82,6 +86,9 @@ pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
     match request {
         Request::Print(job) => return job.evaluate(),
         Request::Stream(length, values) => serde_json::to_vec(&clues::stream_fits(length, &values)),
+        Request::InputFrame(size) => serde_json::to_vec(&inputs::frame(size)?),
+        Request::InputCursor(cursor) => serde_json::to_vec(&cursor.navigate()?),
+        Request::InputLayer(layer) => serde_json::to_vec(&layer.project()?),
         Request::Runs(runs) => serde_json::to_vec(&clues::fits(runs)),
         Request::Reading(hint) => serde_json::to_vec(&hint.fits()),
         Request::Ratio(pair) => serde_json::to_vec(&clues::ratio(pair)?),

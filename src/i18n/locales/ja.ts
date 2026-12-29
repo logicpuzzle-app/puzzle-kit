@@ -654,6 +654,8 @@ export const ja = {
   'ruleDb.grayInk': '灰色マス',
   'ruleDb.ink': '黒マス',
   'ruleDb.whiteDot': '白マス',
+  'ruleDb.sharedEdges': '辺をタップするか、線に沿ってドラッグします。同じ印で消せます。',
+  'ruleDb.sharedCells': 'マスをタップまたはドラッグします。同じ印で消せます。',
   'ruleDb.partial': '途中チェック',
   'ruleDb.submit': '解答判定',
   'ruleDb.blankWhite': '解答判定では空欄を白マスとします。',

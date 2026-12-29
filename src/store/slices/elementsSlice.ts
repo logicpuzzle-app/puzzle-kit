@@ -2204,6 +2204,11 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const previousState = get().puzzle[layer];
+    const { workspaceInputs, currentSchemaId } = get();
+    if (layer === 'problem' && currentSchemaId === null && workspaceInputs) {
+      workspaceInputs.clearProblem();
+      return;
+    }
     if (layer === 'problem' && editingPairs()) {
       const actions = removePairMarks(Object.values(previousState.cages).flatMap(pair => pair.cells));
       actions.push({ type: 'CLEAR_LAYER', layer, previousState });
@@ -2225,9 +2230,11 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       if (!canEditLayer('problem')) {
         return;
       }
-      set({
-        puzzle: createEmptyState(),
-      });
+      const { grid, workspaceInputs, currentSchemaId } = get();
+      const puzzle = createEmptyState();
+      if (workspaceInputs && currentSchemaId === null)
+        puzzle.problem.ruleParameters = { inputs: workspaceInputs.fresh(grid.rows, grid.cols) };
+      set({ puzzle });
       get().historyManager.clear();
       resetIdCounters();
     },

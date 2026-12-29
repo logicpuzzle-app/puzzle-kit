@@ -43,6 +43,7 @@ import {
 import type { Constraint } from './sets.js';
 import { boundaryClues, type BoundaryClue, type PairMode } from '../types/boundaryClue.js';
 import { isRelationReading, validLandmarks } from '../constraints/helpers/relationMarks.js';
+import { inputPlan, sharedEditor, sharedProfile, type InputBoard, type InputProfile } from './shared/profile.js';
 import relationProfiles from './relationProfiles.json' with { type: 'json' };
 
 const ranges = new Map<string, readonly [number, number?]>([
@@ -98,6 +99,7 @@ export function fixedShade(value: unknown, plan?: ProgramBoardPlan) {
 }
 
 export interface CellSample extends RuleParameters {
+  inputFields?: Omit<InputBoard, 'h' | 'w' | 'cells'>;
   h: number;
   w: number;
   cells: (string | number | null)[];
@@ -118,6 +120,7 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   bounds: BoardBounds;
   /** A provider relation with an installed, verified board interface. */
   relation?: string;
+  shared?: InputProfile;
   hexRooms?: true;
   count?: BoardCount;
   sheets?: SheetMode;
@@ -165,6 +168,8 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
 }
 
 export function relationEditor(operator: string) {
+  const editor = sharedEditor(operator);
+  if (editor) return editor;
   const match = relationProfiles.find(p => p.operators.includes(operator));
   const tools = match?.tools ?? ['region'];
   return { tools, profile: match?.profile ?? (tools.includes('region') ? { regions: true } : {}) };
@@ -175,6 +180,8 @@ export function relationEditor(operator: string) {
 export function boardForRelation(constraints: readonly Constraint[], sample?: unknown, condition?: string): ProgramBoardPlan | undefined {
   const relation = constraints.find(c => c.type === 'relation');
   if (!relation) return;
+  const shared = sharedProfile(constraints);
+  if (shared) return condition === undefined ? inputPlan(shared, sample) : undefined;
   const tools = constraints.flatMap(c => c.type === 'tool' ? [c.tool] : []);
   const profile = relationProfiles.find(p => p.operators.includes(relation.operator));
   const layer = profile?.layer ?? 'shade';
