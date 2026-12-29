@@ -23,7 +23,17 @@ export function sites(view: InputView, field: Location | undefined, english: boo
   const { api, board, mapping } = view;
   const names = !field && (view.answer.layers.length > 1 || view.spec.topology && layout.choices) ? new Map(answerChoices(view, english, layout)) : undefined;
   const { cells, vertexClues, outside } = mapping.problem;
-  const targets = field ? mapping.problem[field] : layout.targets;
+  // A pair has no unique midpoint. The canvas exposes its endpoints
+  // instead and keeps cells with only fixed moves out of the gesture.
+  const endpoints = !field && !!layout.targets.pairs;
+  const active = new Set<string>();
+  if (endpoints) layout.targets.items.forEach(({ id, peer }, i) => {
+    if (peer !== undefined && layout.fixed[i] === null) {
+      active.add(id);
+      active.add(peer);
+    }
+  });
+  const targets = field ? mapping.problem[field] : endpoints ? cells : layout.targets;
   const spaces = api.outsideSpaces(board);
   const centers = (kind: 'cell' | 'vertex', id: string) => {
     const index = kind === 'cell' ? cells.index.cell : vertexClues.index.vertex;
@@ -52,9 +62,9 @@ export function sites(view: InputView, field: Location | undefined, english: boo
       radius = 15;
     } else point = api.center(board, slot, target.kind === 'vertex');
     // Every diagonal link in Nikuzuke joins cells around an interior vertex.
-    const locked = field === 'vertexClues' && board.genre === 'nikuzuke'
+    const locked = endpoints ? !active.has(target.id) : field === 'vertexClues' && board.genre === 'nikuzuke'
       ? !options.canPlace?.(board, field, slot, 'cross') : !field && layout.fixed[slot] !== null;
-    const previous = field ? board[field]?.[slot] : layout.fixed[slot] ?? layout.values[slot];
+    const previous = field ? board[field]?.[slot] : endpoints ? undefined : layout.fixed[slot] ?? layout.values[slot];
     const kind = field === 'outside' ? 'outside' : target.kind;
     const name = english ? kind : { outside: '盤外', edge: '辺', vertex: '頂点', cell: 'マス' }[kind];
     // Display rotation does not change row/column addresses. The four

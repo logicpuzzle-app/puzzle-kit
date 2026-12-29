@@ -7,6 +7,7 @@ import { loadManifest } from './pack-input';
 import { readRuleRuntime } from '../src/rule-kit/runtime';
 import { puzzleKitHost } from '../src/rule-kit/host';
 import { attachRuntime, filters } from '../src/rules/database';
+import { isMovePattern } from '../src/rule-kit/shared/moves';
 import { coverageOf } from '../src/rules/ruleCoverage';
 import signatures from '../src/rule-kit/shared/profiles.json' with { type: 'json' };
 import { replayClues } from './verify-input-entries';
@@ -43,6 +44,13 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
     'mejilink', 'heyapin', 'decoration-tree', 'crosswall', 'line-of-sight',
     'diamond-chain', 'myopia', 'redemption', 'sheep-wolf-slitherlink', 'venn',
   ]);
+  const connections = new Set([
+    'ice-dance-pair', 'dance-and-dance', '2-3-mazes', 'knight-loop', 'knight-tour',
+    'knights-tour-closed', 'achtelwenden', 'jump-rope', 'legalese', 'line-segment',
+    'mountain-climber', 'one-good-turn-deserves-another', 'palindrome-path', 'perplexing-path',
+    'slow-turn', 'starry-knights', 'thats-not-right',
+  ]);
+  const layoutOnly = new Set(['knight-loop', 'knights-tour-closed', 'achtelwenden', 'dance-and-dance', 'jump-rope', 'legalese']);
   let mappings = 0, paths = 0, walls = 0, pairedCells = 0;
   for (const row of before) {
     const current = after.get(row.key);
@@ -58,7 +66,12 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
     if (current.board?.shared) {
       assert(!was && now, row.key);
       const { genre, layers } = current.board.shared;
-      if (vertices.has(genre)) {
+      if (connections.has(genre)) {
+        assert.deepEqual(old, layoutOnly.has(genre) ? ['layout'] : ['layout', 'inputs'], row.key);
+        assert(isMovePattern(current.board.shared.topology));
+        assert.deepEqual(layers, ['line']);
+        assert.equal(current.board.answer, 'path');
+      } else if (vertices.has(genre)) {
         const marks = genre === 'heyapin' || genre === 'diamond-chain';
         assert.deepEqual(old, ['layout', marks ? 'layers' : 'inputs'], row.key);
         assert.equal(current.board.shared.topology, 'vertex');
@@ -115,7 +128,8 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
   for (const genre of mixed.keys()) assert(changed.has(genre), genre);
   for (const genre of diagonals) assert(changed.has(genre), genre);
   for (const genre of vertices) assert(changed.has(genre), genre);
-  assert.equal(changed.size - mappings - paths - walls - pairedCells - mixed.size - diagonals.size - vertices.size, 158);
+  for (const genre of connections) assert(changed.has(genre), genre);
+  assert.equal(changed.size - connections.size - mappings - paths - walls - pairedCells - mixed.size - diagonals.size - vertices.size, 158);
   console.log('Engine workspaces', { total: before.length, original, installed, improved, mappings, paths, walls, pairedCells, mixed: mixed.size });
 });
 
@@ -249,9 +263,20 @@ for (const program of programs) it(program.doc.id!, () => {
       const v = answerView();
       assert(label);
       const items = sites(v, undefined, false, part(v));
-      const site = items.find(t => !t.locked);
+      const { targets, fixed } = part(v);
+      const slot = fixed.indexOf(null);
+      const site = targets.pairs
+        ? slot < 0 ? undefined : { slot, target: targets.items[slot] }
+        : items.find(t => !t.locked);
       if (!site) { failed.push('answer=' + n); continue; }
-      assert.equal(hit(items, site.point), site);
+      if ('point' in site) assert.equal(hit(items, site.point), site);
+      else {
+        for (const id of [site.target.id, site.target.peer]) {
+          const endpoint = items.find(t => t.target.kind === 'cell' && t.target.id === id);
+          assert(endpoint && !endpoint.locked);
+          assert.equal(hit(items, endpoint.point), endpoint);
+        }
+      }
       assert(writeAnswers(player, v, new Map([[site.target, n]])));
       const edited = answerView();
       drawing(api.boardContent(edited.board, edited.answer.state), api.viewBox(edited.board));

@@ -32,6 +32,8 @@ use serde::Deserialize;
 enum Request {
     InputShapes(input_shapes::Request),
     InputFrame([usize; 2]),
+    InputMoves(inputs::moves::Moves),
+    InputMoveLayer(inputs::moves::MoveLayer),
     InputCursor(inputs::Cursor),
     InputLayer(inputs::Layer),
     InputShadeLine(inputs::ShadeLine),
@@ -94,6 +96,8 @@ pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
         Request::Print(job) => return job.evaluate(),
         Request::Stream(length, values) => serde_json::to_vec(&clues::stream_fits(length, &values)),
         Request::InputFrame(size) => serde_json::to_vec(&inputs::frame(size)?),
+        Request::InputMoves(layout) => serde_json::to_vec(&layout.pairs()?),
+        Request::InputMoveLayer(move_layer) => serde_json::to_vec(&move_layer.project()?),
         Request::InputCursor(cursor) => serde_json::to_vec(&cursor.navigate()?),
         Request::InputLayer(layer) => serde_json::to_vec(&layer.project()?),
         Request::InputShadeLine(pair) => serde_json::to_vec(&pair.project()?),

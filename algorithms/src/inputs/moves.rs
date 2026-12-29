@@ -1,0 +1,173 @@
+//! Cell-to-cell strokes for installed move sets. A pair addresses the
+//! provider's row-major projection only. It is not a physical grid edge.
+use super::Layer;
+use serde::Deserialize;
+
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Pattern {
+    Octo,
+    Knight,
+    JumpRope,
+    TwoThree,
+}
+
+#[derive(Clone, Copy, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Moves {
+    h: usize,
+    w: usize,
+    pattern: Pattern,
+}
+
+impl Moves {
+    fn segments(self) -> Option<impl Iterator<Item = [usize; 2]>> {
+        let Self { h, w, pattern } = self;
+        if !(1..=50).contains(&h) || !(1..=50).contains(&w) {
+            return None;
+        }
+        // Each (dx, dy) goes to a later cell. Order by row, then by
+        // column within a row, including destinations left of the origin.
+        let offsets: &[(isize, usize)] = match pattern {
+            Pattern::Octo => &[(1, 0), (-1, 1), (0, 1), (1, 1)],
+            Pattern::Knight => &[(-2, 1), (2, 1), (-1, 2), (1, 2)],
+            Pattern::JumpRope => &[(2, 0), (-2, 1), (2, 1), (-1, 2), (0, 2), (1, 2)],
+            Pattern::TwoThree => &[(3, 0), (-2, 2), (2, 2), (0, 3)],
+        };
+        Some((0..h * w).flat_map(move |start| {
+            offsets.iter().filter_map(move |&(dx, dy)| {
+                let x = (start % w).checked_add_signed(dx)?;
+                let y = start / w + dy;
+                (x < w && y < h).then_some([start, y * w + x])
+            })
+        }))
+    }
+
+    pub(crate) fn pairs(self) -> Option<Vec<[usize; 2]>> {
+        Some(self.segments()?.collect())
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct MoveLayer {
+    layout: Moves,
+    layer: Layer,
+}
+
+impl MoveLayer {
+    pub(crate) fn project(self) -> Option<Vec<Option<u16>>> {
+        let count = self.layout.segments()?.count();
+        let layer = self.layer;
+        if layer.values.len() != count
+            || !(1..=2).contains(&layer.max)
+            || layer.fixed.iter().flatten().any(|v| *v > layer.max)
+        {
+            return None;
+        }
+        layer.project_bounded(count)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::inputs::Phase;
+
+    #[test]
+    fn rectangular_moves_match_the_geometric_definition_in_provider_order() {
+        for h in 1..=8 {
+            for w in 1..=8 {
+                for pattern in [
+                    Pattern::Octo,
+                    Pattern::Knight,
+                    Pattern::JumpRope,
+                    Pattern::TwoThree,
+                ] {
+                    let mut expected = Vec::new();
+                    for a in 0usize..h * w {
+                        for b in (a + 1)..h * w {
+                            let dx = (b % w).abs_diff(a % w);
+                            let dy = b / w - a / w;
+                            let knight = dx * dy == 2;
+                            let valid = match pattern {
+                                Pattern::Octo => dx.max(dy) == 1,
+                                Pattern::Knight => knight,
+                                Pattern::JumpRope => knight || (dx * dy == 0 && dx + dy == 2),
+                                Pattern::TwoThree => {
+                                    (dx == 2 && dy == 2) || (dx * dy == 0 && dx + dy == 3)
+                                }
+                            };
+                            if valid {
+                                expected.push([a, b]);
+                            }
+                        }
+                    }
+                    assert_eq!(Moves { h, w, pattern }.pairs().unwrap(), expected);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn both_diagonals_and_long_moves_have_distinct_slots() {
+        let layout = Moves {
+            h: 2,
+            w: 2,
+            pattern: Pattern::Octo,
+        };
+        assert_eq!(
+            layout.pairs().unwrap(),
+            [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]]
+        );
+        assert!(
+            Moves {
+                pattern: Pattern::Knight,
+                ..layout
+            }
+            .pairs()
+            .unwrap()
+            .is_empty()
+        );
+        assert!(Moves { h: 0, ..layout }.pairs().is_none());
+        assert!(Moves { w: 51, ..layout }.pairs().is_none());
+    }
+
+    #[test]
+    fn projections_obey_move_count_and_givens_even_above_regular_edge_limits() {
+        let layout = Moves {
+            h: 50,
+            w: 50,
+            pattern: Pattern::JumpRope,
+        };
+        let count = layout.segments().unwrap().count();
+        assert_eq!(count, 4 * 49 * 48 + 2 * 50 * 48);
+        let make = |phase| MoveLayer {
+            layout,
+            layer: Layer {
+                phase,
+                max: 2,
+                fixed: vec![None; count],
+                values: vec![None; count],
+                allowed: None,
+            },
+        };
+        let mut judge = make(Phase::Judge);
+        judge.layer.fixed[0] = Some(1);
+        judge.layer.values[1] = Some(2);
+        assert_eq!(judge.project().unwrap()[..3], [Some(1), Some(2), Some(0)]);
+        let mut wrong = make(Phase::Check);
+        wrong.layer.fixed[0] = Some(0);
+        wrong.layer.values[0] = Some(1);
+        assert!(wrong.project().is_none());
+        let mut short = make(Phase::Multiple);
+        short.layer.fixed.pop();
+        short.layer.values.pop();
+        assert!(short.project().is_none());
+        assert!(make(Phase::Unique).project().is_none());
+        let mut full = make(Phase::Unique);
+        full.layer.values.fill(Some(1));
+        full.layer.fixed[0] = Some(1);
+        assert_eq!(full.project().unwrap()[..2], [None, Some(1)]);
+    }
+}

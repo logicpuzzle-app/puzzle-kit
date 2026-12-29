@@ -657,6 +657,7 @@ export const en = {
   'ruleDb.grayInk': 'Gray',
   'ruleDb.ink': 'Black',
   'ruleDb.whiteDot': 'White',
+  'ruleDb.sharedMoves': 'Tap two cells or drag between them. Repeat to clear.',
   'ruleDb.sharedEdges': 'Tap an edge or drag along the path. Repeat to clear.',
   'ruleDb.sharedCells': 'Tap or drag to mark cells. Repeat to clear.',
   'ruleDb.partial': 'Check progress',

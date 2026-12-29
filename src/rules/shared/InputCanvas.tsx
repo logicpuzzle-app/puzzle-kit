@@ -8,6 +8,7 @@ import type { CanvasProps } from '../../components/canvas/CanvasOverride';
 import { useInputs, type CommonInputs } from './context';
 import { clueDots, diagram, linkBoard, mirrorBoard, mixedEdges, shadedNumbers } from './diagram';
 import { neighbor, sites, type Point, type Site } from './sites';
+import { useMoveInput } from './useMoveInput';
 import { startStroke } from './stroke';
 
 function position(e: PointerEvent<SVGSVGElement>): Point | undefined {
@@ -41,9 +42,10 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
   const [focused, setFocused] = useState<{
     target: Site['target']; grid: typeof grid; topology: typeof topology; useTopology: boolean; field: typeof field; layer: typeof inputs.layer;
   }>();
+  const focusTable = field ? view.mapping.problem[field] : selected.targets.pairs ? view.mapping.problem.cells : selected.targets;
   const focusIndex = focused && focused.field === field && focused.layer === inputs.layer && focused.grid === grid &&
     focused.topology === topology && focused.useTopology === useTopology
-    ? (field ? view.mapping.problem[field] : selected.targets).index[focused.target.kind].get(focused.target.id)
+    ? focusTable.index[focused.target.kind].get(focused.target.id)
     : undefined;
   const [pan, setPan] = useState(false);
   const moving = scale > 100 && (pan || preview);
@@ -52,6 +54,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
   const [path, setPath] = useState<{ items: Site[]; choice: typeof choice; steps: Site[] }>();
   const active = useRef<{ pointer: number; stroke: ReturnType<typeof startStroke>; choice: typeof choice } | null>(null);
   const drawable = !moving && !preview && (problem ? showClues : showAnswers);
+  const moves = useMoveInput(inputs, view, items, drawable);
   const steps = growth && drawable && !erase && path?.items === items && path.choice === choice ? path.steps : undefined;
   const trace = steps ?? trail;
   const box = api.viewBox(board);
@@ -75,7 +78,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
     const dots = view.spec.clueDot && answer && showClues ? clueDots(api, visible, answer.values, trial?.levels.shade) : '';
     // A barred edge or vertex is part of the puzzle. Only draw crosses
     // placed by the player, not every blocked position on the lattice.
-    if (view.spec.topology === 'vertex') {
+    if (view.spec.topology === 'vertex' || selected.targets.pairs) {
       const marks = answer?.values ?? Object.fromEntries(layout.layers.map(({ layer }) => [layer, []]));
       return diagram(api.boardContent(visible, marks, undefined, undefined, trial), box, false, visible);
     }
@@ -83,7 +86,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
     // explicit "no root" entries, keeping the fixed values for validation.
     const drawing = visible.genre === 'bonsai' ? { ...state, shade: answer?.values.shade ?? [] } : state;
     return diagram(api.boardContent(visible, drawing, undefined, undefined, trial) + dots, box, layout.layers.length === 2, visible);
-  }, [api, board, box, view, layout, showClues, showAnswers, solution, partial]);
+  }, [api, board, box, view, layout, selected.targets.pairs, showClues, showAnswers, solution, partial]);
 
   function zoom(value: number) {
     cancel();
@@ -91,13 +94,14 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
     setScale(value);
   }
   function cancel() {
+    moves.cancel();
     setPath(undefined);
     origin.current = null;
     active.current = null;
     setTrail([]);
   }
   function begin(e: PointerEvent<SVGSVGElement>) {
-    if (!e.isPrimary || active.current || origin.current || (e.button !== 0 && e.button !== 2)) return;
+    if (!e.isPrimary || active.current || moves.held() || origin.current || (e.button !== 0 && e.button !== 2)) return;
     if (moving) {
       const scroller = e.currentTarget.parentElement!;
       e.preventDefault();
@@ -111,6 +115,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     setPath(undefined);
+    if (moves.enabled) return moves.begin(e.pointerId, point, e.button === 2);
     const stroke = startStroke(inputs, view, items, field, erase || e.button === 2);
     active.current = { pointer: e.pointerId, stroke, choice };
     stroke.move(point);
@@ -123,6 +128,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
       if (finish) origin.current = null;
       return;
     }
+    if (moves.held(e.pointerId)) return moves.move(e.pointerId, position(e), finish);
     const current = active.current;
     if (!current || current.pointer !== e.pointerId) return;
     if (current.stroke.items !== items || (problem && current.choice !== choice) || !drawable) return cancel();
@@ -138,7 +144,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
   }
   function key(e: KeyboardEvent<SVGRectElement>, site: Site) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (steps && e.key === 'Escape') {
+    if ((steps || moves.start) && e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
       return cancel();
@@ -159,6 +165,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
     e.preventDefault();
     e.stopPropagation();
     if (!drawable || e.repeat || focusIndex !== site.slot) return;
+    if (moves.enabled) return moves.tap(site, remove);
     if (growth && !remove && !erase) {
       if (!steps) {
         setPath({ items, choice, steps: [site] });
@@ -179,10 +186,10 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
     <div className="rule-face-viewport relative flex-1 min-h-0">
       <div className="rule-face-scroll">
         <svg id="puzzle-canvas" ref={svgRef} data-input-board={field ?? selected.layer}
-          data-moving={moving} aria-label={t('ruleDb.boardTitle')} viewBox={box} width={scale + '%'} height={scale + '%'}
+          data-move-input={moves.enabled || undefined} data-moving={moving} aria-label={t('ruleDb.boardTitle')} viewBox={box} width={scale + '%'} height={scale + '%'}
           onPointerDown={begin} onPointerMove={e => drag(e)} onPointerUp={e => drag(e, true)}
           onLostPointerCapture={e => {
-            if (active.current?.pointer === e.pointerId || origin.current?.pointer === e.pointerId) cancel();
+            if (moves.held(e.pointerId) || active.current?.pointer === e.pointerId || origin.current?.pointer === e.pointerId) cancel();
           }}
           onPointerCancel={cancel} onContextMenu={e => e.preventDefault()}>
           <image href={art} x={x} y={y} width={w} height={h} pointerEvents="none"
@@ -191,12 +198,21 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
             const { point, slot, locked, label, radius } = site;
             const r = radius - 2;
             return <rect key={JSON.stringify([field ?? selected.layer, site.target.kind, site.target.id])} data-input-slot={slot} role="button" aria-label={label}
+              aria-pressed={moves.enabled ? moves.start === site : undefined}
+              aria-description={moves.descriptions.get(site)}
+              data-move-end={moves.descriptions.has(site) || undefined}
               aria-disabled={locked || !drawable} tabIndex={slot === (focusIndex ?? 0) ? 0 : -1}
               transform={site.diamond ? `rotate(-45 ${point[0]} ${point[1]})` : undefined}
               x={point[0] - r} y={point[1] - r} width={2 * r} height={2 * r} rx={site.ends ? r : 3}
               onFocus={() => setFocused({ target: site.target, field, layer: selected.layer, grid, topology, useTopology })}
               onKeyDown={e => key(e, site)} fill="transparent" />;
           })}
+          {moves.start && <g className="kit-move-preview" pointerEvents="none">
+            {moves.choices.map(site => <circle key={site.slot} cx={site.point[0]} cy={site.point[1]} r="15" />)}
+            {moves.hover && <line x1={moves.start.point[0]} y1={moves.start.point[1]}
+              x2={moves.hover.point[0]} y2={moves.hover.point[1]} />}
+            <circle className="kit-move-start" cx={moves.start.point[0]} cy={moves.start.point[1]} r="17" />
+          </g>}
           <g className="kit-input-trail" pointerEvents="none">
             {growth && trace.length > 1 &&
               <polyline fill="none" points={trace.map(s => s.point.join(',')).join(' ')} />}

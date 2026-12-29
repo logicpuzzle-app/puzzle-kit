@@ -27,6 +27,7 @@ export const branches = [
 export function lineSlot(targets: TargetTable, line: LineElement, mode?: InputProfile['lineMode']) {
   const slot = line.edgeId === undefined ? undefined : targets.index.edge.get(line.edgeId);
   const p = slot === undefined ? undefined : targets.items[slot]?.placement;
+  requireInput(line.ruleExcluded === undefined);
   requireInput(mode === 'branches' ? branches.some(b => b.name === line.ruleColor) :
     mode === 'color' ? line.ruleColor === 'red' || line.ruleColor === 'blue' : line.ruleColor === undefined);
   requireInput(slot !== undefined && p && (mode === 'directed'

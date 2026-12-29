@@ -151,6 +151,8 @@ export function clueValue(view: InputView, choice: Choice, previous: Mark, draft
 export function answerChoices(view: InputView, english: boolean, layout = view.answer.layers[0]): [number, string][] {
   const { api, spec, board } = view;
   const options = api.genreOptions(spec.genre, board);
+  if (layout.targets.pairs && layout.lineMode === 'directed')
+    return [[1, english ? 'First to second' : '指定した順'], [2, english ? 'Second to first' : '逆順'], [0, '×']];
   if (layout.choices) return layout.choices.map(([v, text]) => [Number(v), english ? answerEnglish(text) : text]);
   if (layout.categorical) {
     const min = options.valueMin ?? (options.zeroIsNumber ? 0 : 1);
@@ -164,6 +166,7 @@ export function answerChoices(view: InputView, english: boolean, layout = view.a
 }
 
 const terms: Record<string, string> = {
+  登山道: 'Trail', 等高線: 'Contour',
   ピン: 'Pin', ひし形: 'Diamond', 黄の枝: 'Yellow branch', マゼンタの枝: 'Magenta branch', シアンの枝: 'Cyan branch',
   '＼の鏡': '＼ mirror', '／の鏡': '／ mirror', 鏡なし: 'No mirror', 交差: 'Crossing', 斜線なし: 'No slash',
   '芯なし': 'No tip', '上向きの芯': 'Tip up', '右向きの芯': 'Tip right', '下向きの芯': 'Tip down', '左向きの芯': 'Tip left',

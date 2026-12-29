@@ -103,7 +103,8 @@ function Answers({ inputs, view, layout }: Props & { layout: InputView['answer']
         aria-pressed={selected && !erase && answer === number} onClick={() => setAnswer(number, layer)}>
         {layout.lineMode === 'branches' && number > 0 &&
           <span aria-hidden="true" className="kit-branch" style={{ background: branches[number - 1].ink }} />}
-        {layout.lineMode === 'color' && number !== 0 && <span aria-hidden="true" className={number === 1 ? 'kit-red-line' : 'kit-blue-line'} />}
+        {layout.lineMode === 'color' && number !== 0 && <span aria-hidden="true"
+          className={number === 1 ? 'kit-red-line' : view.spec.genre === 'mountain-climber' ? 'kit-green-line' : 'kit-blue-line'} />}
         {pairedCells && !number && <span aria-hidden="true">{layer === 'shade' ? '● ' : '× '}</span>}{name}
       </button>)}
     {layout.max > 9 && !layout.choices && <label>{english ? 'Number' : '数字'}

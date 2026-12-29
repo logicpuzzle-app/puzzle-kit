@@ -1,3 +1,4 @@
+import { isMovePattern } from '../rule-kit/shared/moves';
 import { InputPalette } from './shared/InputPalette';
 import { useRelationKeys } from './useRelationKeys';
 import { ArrowBSymbol } from '../components/canvas/symbols/ArrowSymbols';
@@ -480,7 +481,8 @@ function AnswerTools({ session }: Props) {
 
   const label = feedback instanceof RoomDigitOverflow ? t(feedback.messageKey, feedback.values) :
     t(issue ? 'ruleDb.violation.' + issue.reason : message ? 'ruleDb.' + message :
-      session.plan.shared ? (session.plan.answer === 'path' ? 'ruleDb.sharedEdges' :
+      session.plan.shared ? (isMovePattern(session.plan.shared.topology) ? 'ruleDb.sharedMoves' :
+        session.plan.answer === 'path' ? 'ruleDb.sharedEdges' :
         session.plan.answer === 'vertexMark' ? 'ruleDb.markVertex' : 'ruleDb.sharedCells') : hint);
   return <div ref={panel} className="rule-board-tools" role="group" aria-label={t('ruleDb.answer')}>
     {session.plan.ring === 'one-more-hint' && <span>{t('ruleDb.inferHint')}</span>}
