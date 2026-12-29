@@ -27,6 +27,12 @@ const words: Record<string, string> = {
 // The same stamp may represent a wall, a tile boundary, or a required
 // contact. Keep the meaning printed by the installed editor in each view.
 const clueNames: Record<string, string> = {
+  '外周の文字と反射回数': 'Letter and reflections', '格子点の本数': 'Lines at vertex', 輪: 'Loop', 切: 'Cut',
+  丸数字: 'Circled number', '丸の？': 'Circled ?', '領域に入る数字': 'Region number',
+  '＼の境界': '＼ boundary', '／の境界': '／ boundary', '縦横の連結線': 'Orthogonal link',
+  '＼の連結線': '＼ link', '／の連結線': '／ link', '交差する連結線': 'Crossing links',
+  '↑の方向に交点が一つ以上': '↑ At least one crossing', '↓の方向に交点が一つ以上': '↓ At least one crossing',
+  '→の方向に交点が一つ以上': '→ At least one crossing', '←の方向に交点が一つ以上': '← At least one crossing',
   '高さが変わる辺': 'Change of height', '辺の平均（整数部分）': 'Edge average (integer part)', 'マスの高さ': 'Height',
   '島の橋の本数': 'Bridge count', '橋の本数が不明な島': 'Island with unknown count', 火: 'Fire',
   '風船のマス': 'Balloon cell', '風船の面積': 'Balloon area', '面積を示さないひもの端': 'String end without area',

@@ -6,10 +6,11 @@ import { programRequest } from '../src/rule-kit/programCheck';
 import type { RuleRuntime } from '../src/rule-kit/runtime';
 import { createProgramSession } from '../src/rule-kit/session';
 import { inputView, writeAnswers, writeClue, writeClues } from '../src/rule-kit/shared/actions';
-import { clueTools, numberRange } from '../src/rule-kit/shared/tools';
+import { acceptedBoard, initialLayers } from '../src/rule-kit/shared/profile';
+import { clueTools, clueValue, mirrorLetters, numberRange } from '../src/rule-kit/shared/tools';
 import { createEmptyElements } from '../src/store/slices/elements/state';
 import { readAnswer, solution } from '../src/rule-kit/shared/answer';
-import { mixedEdges, shadedNumbers } from '../src/rules/shared/diagram';
+import { linkBoard, mirrorBoard, mixedEdges, shadedNumbers } from '../src/rules/shared/diagram';
 
 export function verifyCellPairs(runtime: RuleRuntime) {
   function open(genre: string, file = JSON.stringify(opaque)) {
@@ -39,6 +40,111 @@ export function verifyCellPairs(runtime: RuleRuntime) {
     assert(at !== undefined);
     return table.items[at];
   }
+
+  it('binds Wagiri diagonals and vertex clues to distinct targets on the current board', () => {
+    const original = JSON.stringify(opaque);
+    const renamed = original.replaceAll('"a|b"', '"V / 点"');
+    const moved = renamed.replaceAll('"a"', '"a|b"');
+    function mark(file: string, id: string) {
+      const { session, store, view, target, check } = open('wagiri', file);
+      store.getState().setActiveLayer('problem');
+      const v = view();
+      const vertices = v.mapping.problem.vertexClues;
+      const corner = vertices.items[vertices.index.vertex.get(id)!];
+      const cells = v.mapping.problem.cells;
+      assert(!writeClue(store, v, 'vertexClues', cells.items[cells.index.cell.get(id)!], 0));
+      assert(writeClue(store, v, 'vertexClues', corner, 0));
+      const next = view();
+      store.getState().setActiveLayer('answer');
+      const diagonal = target(next, 'shade', id);
+      const empty = check();
+      for (const invalid of [0, 3, -1]) {
+        assert(!writeAnswers(store, next, new Map([[diagonal, invalid]])));
+        assert.throws(() => solution(next.layout, { status: 'unique', facts: { shade: [invalid, 2, 1, 1] } }));
+      }
+      for (const invalid of [corner, { ...diagonal }, target(v, 'shade', id), target(view(), 'shade', id)]) {
+        assert(!writeAnswers(store, next, new Map([[invalid, 2]])));
+        assert.deepEqual(check(), empty);
+      }
+      assert(writeAnswers(store, next, new Map([[diagonal, 2]])));
+      const answer = check();
+      const entry = Object.values(store.getState().puzzle.answer.numbers)[0];
+      assert.equal(entry.cellId, id);
+      const saved = JSON.parse(writeBoardFile(session, 'edit', runtime));
+      const { session: copy } = readBoardFile(saved, runtime, false);
+      assert.deepEqual(programRequest(copy.program, copy.store.getState(), 'check'), answer);
+      saved.board.state.answer.numbers[entry.id].value = '0';
+      assert.throws(() => readBoardFile(saved, runtime, false));
+      return answer;
+    }
+    const first = mark(original, 'a|b');
+    assert.deepEqual(mark(renamed, 'V / 点'), first);
+    assert.deepEqual(first.state.shade, [2, null, null, null]);
+    assert.deepEqual(mark(moved, 'a|b').state.shade, [null, null, null, 2]);
+  });
+
+  it('rejects diagonal palettes with missing, duplicate or out-of-order choices and fixed empty Wagiri cells', () => {
+    for (const [genre, required] of [['wagiri', '12'], ['kin-kon-kan', '120'], ['crossstitch', '1230'], ['slash-pack', '120']]) {
+      const { spec, board, api } = open(genre).view();
+      const opts = api.genreOptions(genre, board);
+      const list = initialLayers(api, spec, board)[0].choices!;
+      assert.equal(list.map(([n]) => n).join(''), required);
+      for (const shade of [list.slice(1), [...list, list[0]], [list[0], ...list.slice(0, -1)], [...list].reverse()]) {
+        const provider = { ...api, genreOptions: () => ({ ...opts, tools: { shade } }) };
+        assert.throws(() => initialLayers(provider, spec, board));
+      }
+      const wrong = { ...api, initial: () => ({ shade: [null, null, null, genre === 'wagiri' ? 0 : 4] }) };
+      assert.throws(() => initialLayers(wrong, spec, board));
+    }
+  });
+
+  it('keeps mirror identifiers case-sensitive and round-trips the installed reflection counts', () => {
+    const { view, store, session, check } = open('kin-kon-kan');
+    store.getState().setActiveLayer('problem');
+    const v = view();
+    const value = (...values: string[]) =>
+      clueValue(v, { tool: 'outside-mirror-pair', direction: 'up', wall: 'wall', values }, null);
+    assert.equal(new Set(mirrorLetters).size, 104);
+    for (const letter of mirrorLetters) {
+      for (const n of ['', '0', '1', '288']) assert.equal(value(letter, n), letter + ':' + (n || '?'));
+    }
+    for (const invalid of [['AA', '1'], ['2', '0'], ['A', '289'], ['a', '-1'], ['a', '1.5'], ['A'], ['A', '', '2']])
+      assert.equal(value(...invalid), undefined);
+    const { outside, vertexClues } = v.mapping.problem;
+    const edge = outside.items[outside.index.edge.get('a|b')!];
+    const corner = vertexClues.items[vertexClues.index.vertex.get('a|b')!];
+    assert(!writeClue(store, v, 'outside', corner, 'A:1'));
+    assert(writeClue(store, v, 'outside', edge, '2W:288'));
+    const again = view();
+    const image = mirrorBoard(again.api, again.board, again.answer.state);
+    assert(image.includes('②W') && image.includes('>288<'));
+    const saved = JSON.parse(writeBoardFile(session, 'edit', runtime));
+    const { session: copy } = readBoardFile(saved, runtime, false);
+    assert.deepEqual(programRequest(copy.program, copy.store.getState(), 'check'), check());
+    assert.deepEqual(again.board.outside, ['2W:288', ...Array(7).fill(null)]);
+    const noEditor = { ...v.api, genreOptions: () => ({}) };
+    assert.throws(() => acceptedBoard(noEditor, v.spec, { h: 2, w: 2, cells: Array(4).fill(null) }));
+  });
+
+  it('rejects a frame vertex and untrusted link placement for Nikuzuke', () => {
+    const { view, store } = open('nikuzuke');
+    store.getState().setActiveLayer('problem');
+    const v = view(), { vertexClues } = v.mapping.problem;
+    const corner = vertexClues.items[vertexClues.index.vertex.get('a|b')!];
+    assert(!writeClue(store, v, 'vertexClues', corner, 'cross'));
+    const noPlacement = { ...v.api, genreOptions: () => ({}) };
+    assert.throws(() => acceptedBoard(noPlacement, v.spec, { h: 2, w: 2, cells: Array(4).fill(null) }));
+    const center = vertexClues.items.find(t => t.position?.row === 1 && t.position.col === 1)!;
+    assert(writeClue(store, v, 'vertexClues', center, 'cross'));
+    const crossed = view();
+    assert.deepEqual(crossed.board.vertexClues, [null, null, null, null, 'cross', null, null, null, null]);
+    const { cells } = crossed.mapping.problem;
+    assert(writeClue(store, crossed, 'cells', cells.items[cells.index.cell.get('a|b')!], 2));
+    const marked = view();
+    const drawing = linkBoard(marked.api, marked.board, marked.answer.values);
+    assert(drawing.includes('mask:url(#link-space)'));
+    assert(drawing.includes('class="given-link"') && drawing.includes('>2</text>'));
+  });
 
   it('keeps path and wall crosses on one Pencils edge independent, even with colliding IDs', () => {
     const original = JSON.stringify(opaque);

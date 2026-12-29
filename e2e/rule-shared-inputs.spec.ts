@@ -990,3 +990,134 @@ for (const [title, genre, layer, kind] of [
     expect(Object.keys(after.answer.numbers)).toHaveLength(0);
   });
 }
+
+test('Kin Kon Kan keeps the second alphabet, case and unknown counts separate after reopening', async ({ page }) => {
+  const { site, tool, save, content, play } = await paired(page, 'rule-0039');
+  await tool('outside-mirror-pair');
+  const palette = page.locator('.kit-palette');
+  const letter = palette.getByLabel('外周の文字', { exact: true });
+  const count = palette.getByLabel('反射回数', { exact: true });
+  await expect(letter.locator('option')).toHaveCount(104);
+  await expect(letter.locator('option[value="2W"]')).toHaveText('②W');
+  await count.fill('289');
+  await site(0).click();
+  await expect(palette.getByRole('alert')).toBeVisible();
+  expect((await save()).marks).toEqual([]);
+  const values = [['a', '0'], ['A', ''], ['2W', '288'], ['2w', '12']];
+  for (const [index, [code, n]] of values.entries()) {
+    await letter.selectOption(code);
+    await count.fill(n);
+    await site(index).click();
+  }
+  expect(await content()).toContain('②W');
+  expect(await content()).toContain('>288</text>');
+  await play();
+  await page.locator('[data-answer-tool="0"]').click();
+  await site(0).click();
+  const file = await save();
+  expect(file.marks).toEqual(values.map(([code, n]) => ({ field: 'outside', value: code + ':' + (n || '?') })));
+  expect(Object.values(file.answer.numbers)).toMatchObject([{ value: '0' }]);
+  await page.reload();
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+    name: 'mirrors.json', mimeType: 'application/json', buffer: file.buffer,
+  });
+  await expect(site(0)).toHaveAttribute('aria-label', /鏡なし$/);
+  expect((await save()).marks).toEqual(file.marks);
+});
+
+test('Wagiri distinguishes a zero at a frame vertex from a mandatory diagonal', async ({ page }) => {
+  const { site, tool, save, play } = await paired(page, 'rule-0084');
+  await tool('vertex-side-count');
+  await page.locator('.kit-palette').getByRole('spinbutton').fill('0');
+  await site(0).click();
+  await tool('ring');
+  await site(0).click();
+  await tool('cut');
+  await site(1).click();
+  await play();
+  await expect(page.locator('[data-answer-tool]')).toHaveCount(2);
+  await expect(page.locator('[data-answer-tool="0"]')).toHaveCount(0);
+  await page.locator('[data-answer-tool="2"]').click();
+  await site(0).click();
+  await expect(site(0)).toHaveAttribute('aria-label', /／$/);
+  await page.locator('[data-input-erase]').click();
+  await site(0).click();
+  expect(Object.keys((await save()).answer.numbers)).toHaveLength(0);
+  await page.getByRole('button', { name: '元に戻す', exact: true }).first().click();
+  const { marks, answer } = await save();
+  expect(marks).toEqual([{ field: 'vertexClues', value: 0 }, { field: 'cells', value: 'ring' }, { field: 'cells', value: 'cut' }]);
+  expect(Object.values(answer.numbers)).toMatchObject([{ value: '2' }]);
+});
+
+test('Crossstitch locks clue cells and preserves both a crossing and a blank mark', async ({ page }) => {
+  const { tool, site, play, save } = await paired(page, 'rule-0383');
+  await tool('side-count');
+  await page.locator('.kit-palette').getByRole('spinbutton').fill('0');
+  await site(0).click();
+  await tool('wall');
+  await site(1).click();
+  await tool('right:?');
+  await site(2).click();
+  await play();
+  for (const i of [0, 1, 2]) await expect(site(i)).toHaveAttribute('aria-disabled', 'true');
+  await page.locator('[data-answer-tool="3"]').click();
+  await site(3).click();
+  await page.locator('[data-answer-tool="0"]').click();
+  await site(4).click();
+  await expect(site(3)).toHaveAttribute('aria-label', /交差$/);
+  const { answer, marks } = await save();
+  expect(marks).toEqual([0, 'wall', 'right:?'].map(value => ({ field: 'cells', value })));
+  expect(Object.values(answer.numbers)).toMatchObject([{ value: '3' }, { value: '0' }]);
+});
+
+test('Nanameguri keeps both slanted boundaries when the path crosses a room boundary', async ({ page }) => {
+  const { tool, site, save, play } = await paired(page, 'rule-0507');
+  await tool('region');
+  await site(0).click();
+  await tool('backslash');
+  await site(0).click();
+  await tool('slash');
+  await site(1).click();
+  await play();
+  await page.locator('[data-answer-tool="1"]').click();
+  await site(0).click();
+  const { marks, answer, buffer } = await save();
+  expect(marks).toEqual(['backslash', 'slash'].map(value => ({ field: 'cells', value })));
+  expect(Object.keys(JSON.parse(buffer.toString()).board.state.problem.lines)).toHaveLength(1);
+  expect(Object.values(answer.lines)).toMatchObject([{ lineTarget: 'cell' }]);
+});
+
+test('Slash Pack only allows single diagonals on cells without a number or question mark', async ({ page }) => {
+  const { tool, site, save, play } = await paired(page, 'rule-0517');
+  await tool('number');
+  await page.locator('.kit-palette').getByRole('spinbutton').fill('2');
+  await site(0).click();
+  await tool('question');
+  await site(1).click();
+  await play();
+  for (const i of [0, 1]) await expect(site(i)).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.locator('[data-answer-tool="3"]')).toHaveCount(0);
+  await page.locator('[data-answer-tool="1"]').click();
+  await site(2).click();
+  const { answer, marks } = await save();
+  expect(marks).toEqual([{ field: 'cells', value: 2 }, { field: 'cells', value: 'question' }]);
+  expect(Object.values(answer.numbers)).toMatchObject([{ value: '1' }]);
+});
+
+test('Nikuzuke disallows outside diagonals and locks printed links in the border layer', async ({ page }) => {
+  const { tool, site, save, play, svg, content } = await paired(page, 'nikuzuke');
+  await tool('vertex-cross');
+  await expect(site(0)).toHaveAttribute('aria-disabled', 'true');
+  await svg.locator('[data-input-slot][aria-disabled=false]').first().click();
+  await tool('edge-link');
+  await site(0).click();
+  await play();
+  expect(await content()).not.toContain('class="edge-cross"');
+  await expect(site(0)).toHaveAttribute('aria-disabled', 'true');
+  await page.locator('[data-answer-tool="1"]').click();
+  await site(1).click();
+  const { marks, answer } = await save();
+  expect(marks).toEqual([{ field: 'vertexClues', value: 'cross' }, { field: 'edgeClues', value: 'link' }]);
+  expect(Object.values(answer.lines)).toMatchObject([{ lineTarget: 'edge' }]);
+});

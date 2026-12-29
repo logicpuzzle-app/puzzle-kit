@@ -38,6 +38,7 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
     ['kazuburo', ['value', 'border']], ['topo', ['value', 'border']],
     ['key-west', ['value', 'line']], ['fire-walk', ['value', 'line']],
   ]);
+  const diagonals = new Set(['kin-kon-kan', 'wagiri', 'crossstitch', 'nanameguri', 'slash-pack', 'nikuzuke']);
   let mappings = 0, paths = 0, walls = 0, pairedCells = 0;
   for (const row of before) {
     const current = after.get(row.key);
@@ -53,7 +54,11 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
     if (current.board?.shared) {
       assert(!was && now, row.key);
       const { genre, layers } = current.board.shared;
-      if (mixed.has(genre)) {
+      if (diagonals.has(genre)) {
+        assert.deepEqual(old, genre === 'slash-pack' ? ['layout'] : ['layout', 'inputs'], row.key);
+        assert.equal(current.board.shared.topology, genre === 'nikuzuke' ? 'square-with-diagonal-links' : 'square-diagonal');
+        assert.equal(layers.length, 1);
+      } else if (mixed.has(genre)) {
         assert.deepEqual(layers, mixed.get(genre), row.key);
         const tools = ['pencils', 'fire-walk', 'topo'].includes(genre);
         assert.deepEqual(old, tools ? ['inputs', 'layers'] : ['layers'], row.key);
@@ -98,7 +103,8 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
   assert.equal(walls, 5);
   assert.equal(pairedCells, 3);
   for (const genre of mixed.keys()) assert(changed.has(genre), genre);
-  assert.equal(changed.size - mappings - paths - walls - pairedCells - mixed.size, 158);
+  for (const genre of diagonals) assert(changed.has(genre), genre);
+  assert.equal(changed.size - mappings - paths - walls - pairedCells - mixed.size - diagonals.size, 158);
   console.log('Engine workspaces', { total: before.length, original, installed, improved, mappings, paths, walls, pairedCells, mixed: mixed.size });
 });
 

@@ -53,7 +53,10 @@ export function numberRange(view: InputView, tool: string): [number, number] | u
   return options.editorNumberRange?.(tool, bounds) ?? bounds;
 }
 
+export const mirrorLetters = ['', '2'].flatMap(prefix =>
+  Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', letter => prefix + letter));
 const multi: Record<string, string[]> = {
+  'outside-mirror-pair': ['beam-letter', 'beam-count'],
   'body-length': ['length-count'], 'circle-count': ['circle-count'],
   compass: ['arm-0', 'arm-1', 'arm-2', 'arm-3'],
   fraction: ['frac-top', 'frac-bottom'],
@@ -65,6 +68,7 @@ function parts(tool: string) {
 }
 export function valueLabels(view: InputView, tool: string, en: boolean) {
   const range = numberRange(view, tool);
+  if (tool === 'outside-mirror-pair') return en ? ['Letter', 'Reflections'] : ['外周の文字', '反射回数'];
   if (tool === 'lix-clue') return [en ? 'Most frequent' : '最多の種類'];
   if (tool === 'circle-count') return [en ? 'Visible cells' : '見通し'];
   if (range) return [en ? 'Number' : '数字'];
@@ -86,7 +90,8 @@ export function valueLabels(view: InputView, tool: string, en: boolean) {
 
 export function chooseClue(view: InputView, tool: string): Choice {
   const range = numberRange(view, tool);
-  const values = valueLabels(view, tool, false).map(() => {
+  const values = valueLabels(view, tool, false).map((_, i) => {
+    if (tool === 'outside-mirror-pair' && !i) return 'A';
     if (range) return String(Math.max(range[0], 1));
     if (tool === 'letter' || tool === 'outside-letter') return typeof view.board.alphabet === 'string' ? view.board.alphabet[0] : 'A';
     if (tool === 'lix-clue') return 'L';
@@ -113,6 +118,10 @@ export function clueValue(view: InputView, choice: Choice, previous: Mark, draft
   const named: Record<string, string> = {
     rows: String(board.h), cols: String(board.w), direction, num: fields[0], 'castle-color': wall,
   };
+  if (tool === 'outside-mirror-pair') {
+    if (fields.length !== 2 || !mirrorLetters.includes(fields[0]) ||
+        !/^\d{0,3}$/.test(fields[1]) || Number(fields[1]) > 288 || !options.editorValue) return;
+  }
   parts(tool)?.forEach((key, i) => { named[key] = fields[i] ?? ''; });
   if (tool === 'lix-clue') {
     if (!Object.hasOwn(cardinals, direction) || fields.length !== 1 || !lixTypes.includes(fields[0])) return;
@@ -127,6 +136,7 @@ export function clueValue(view: InputView, choice: Choice, previous: Mark, draft
       reportValidity: () => !error && (key === 'kana-letter' || key === 'room-lengths' ||
         (key !== 'symbol-count' && !value) || Number.isInteger(valueAsNumber) && valueAsNumber >= 0) };
   });
+  if (tool === 'outside-mirror-pair' && typeof custom !== 'string') return;
   const raw = custom === undefined ? api.toolValue(tool, n, direction, fields[0]?.toUpperCase(), fields) : custom;
   if (raw == null || typeof raw === 'number' && !Number.isSafeInteger(raw)) return;
   // An endpoint can move a second mark. Previewing a value must never
@@ -152,6 +162,7 @@ export function answerChoices(view: InputView, english: boolean, layout = view.a
 }
 
 const terms: Record<string, string> = {
+  '＼の鏡': '＼ mirror', '／の鏡': '／ mirror', 鏡なし: 'No mirror', 交差: 'Crossing', 斜線なし: 'No slash',
   '芯なし': 'No tip', '上向きの芯': 'Tip up', '右向きの芯': 'Tip right', '下向きの芯': 'Tip down', '左向きの芯': 'Tip left',
   '上と右・下と左': 'Up–right / down–left', '上と左・下と右': 'Up–left / down–right', '二重の曲がりなし': 'No double turn',
   '白丸 ○': 'Hollow circle ○', '黒丸 ●': 'Filled circle ●', 風船: 'Balloon', 鉄球: 'Iron ball',
