@@ -90,7 +90,7 @@ export function useMoveInput(inputs: CommonInputs, view: InputView, items: Site[
       if (at === undefined || fixed[at] !== null) continue;
       choices.push(site);
       const n = values[at];
-      if (view.spec.topology === 'pairs' && n != null) marked.set(site, n);
+      if ((view.spec.topology === 'pairs' || view.spec.vertexSegments) && n != null) marked.set(site, n);
       const reverse = layout.lineMode === 'directed' && targets.items[at].peer === start.site.target.id;
       const mark = n == null ? undefined : names.get(reverse && n ? 3 - n : n);
       const text = inputs.english ? 'Available endpoint' : '終点候補';

@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 pub(crate) mod moves;
 pub(crate) mod points;
+pub(crate) mod segments;
 
 #[derive(Serialize)]
 pub(super) struct Frame {

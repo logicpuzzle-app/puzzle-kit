@@ -77,7 +77,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
     if (visible.genre === 'kin-kon-kan')
       return diagram(mirrorBoard(api, visible, state, trial), box, false, visible);
     const dots = view.spec.clueDot && answer && showClues ? clueDots(api, visible, answer.values, trial?.levels.shade) : '';
-    if (view.spec.topology === 'pairs')
+    if (view.spec.topology === 'pairs' || view.spec.vertexSegments)
       return diagram(pointLines(view, visible, answer?.values, trial), box, false, visible);
     // Keep Shape Grid's given frame visible and the centers of its cells clear.
     if (view.spec.topology === 'octovertex')
@@ -215,7 +215,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
           })}
           {moves.start && <g className="kit-move-preview" pointerEvents="none">
             {moves.choices.map(site => {
-              if (view.spec.topology !== 'pairs')
+              if (view.spec.topology !== 'pairs' && !view.spec.vertexSegments)
                 return <circle key={site.slot} cx={site.point[0]} cy={site.point[1]} r="15" />;
               const value = moves.marked.get(site);
               return <g key={site.slot} transform={`translate(${site.point.join(' ')})`} data-move-value={value}>

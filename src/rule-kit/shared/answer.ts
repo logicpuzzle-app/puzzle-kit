@@ -7,6 +7,7 @@ import { onlyMarks } from '../boardInput';
 import { pathActions } from '../answerLayers';
 import { InvalidSolution } from '../programResult';
 import { initialLayers, type Answers, type BoardWithGenre, type InputModule, type InputProfile } from './profile';
+import { segmentBoard } from './vertexSegments';
 import { pointBoard } from './pointDomain';
 import { isMovePattern } from './moves';
 import { moveEntry, readMove } from './moveEntries';
@@ -21,7 +22,7 @@ export type CheckedLayer = Layout['layers'][number];
 
 export function checkedLayers(spec: InputProfile, api: InputModule, board: BoardWithGenre, targets: InputTargets) {
   const sharedEdges = spec.layers.includes('line') && spec.layers.includes('border');
-  const layers = initialLayers(api, spec, board, targets.domain).map(({ layer, fixed, max, choices }) => {
+  const layers = initialLayers(api, spec, board, targets.domain, targets.segments).map(({ layer, fixed, max, choices }) => {
     const table = targets.answer(layer);
     requireInput(fixed.length === table.items.length);
     if (spec.topology === 'octovertex')
@@ -42,6 +43,10 @@ export function checkedLayers(spec: InputProfile, api: InputModule, board: Board
   function project(phase: Phase, raw: Answers): Answers | null {
     const data = Object.fromEntries(layers.map(({ layer, fixed, max, allowed }) =>
       [layer, { fixed, max, allowed, phase, values: raw[layer] }]));
+    if (spec.vertexSegments) {
+      const vertexLine = algorithm<Value[]>({ inputSegmentLayer: { board: segmentBoard(board), layer: data.vertexLine } });
+      return vertexLine && { vertexLine };
+    }
     if (spec.topology === 'pairs')
       return algorithm<Answers>({ inputPointLayers: { board: pointBoard(board), ...data } });
     if (layers.length > 1) {

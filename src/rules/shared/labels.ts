@@ -104,6 +104,20 @@ function englishName(key: string) {
 // with counts and junctions in other programs. Label both the symbol and
 // its actual location instead of borrowing the other rule's meaning.
 function vertexLabel(id: string, key: string, en: boolean) {
+  if (en && id === 'kouchoku') return key === 'vertex-dot' ? 'Unlettered dot' : 'Lettered dot';
+  if (en && id === 'unparalleled' && key === 'vertex-dot') return 'Loop vertex';
+  if (en && id === 'oddstitch') {
+    if (key === 'side-count') return 'Visited corners';
+    if (key === 'sum-arrow') return 'Crossings along arrow';
+  }
+  if (en && id === 'taj-mahal') {
+    const place = locationOf(key) === 'vertexClues' ? 'At vertex' : 'At cell center';
+    return place + (key.endsWith('neighbor-count') ? ' · touching squares' : ' · circle');
+  }
+  if (en && id === 'untangram') {
+    const stamp = /^(triangle|square|rectangle|rhombus|parallelogram|trapezoid|quadrilateral)-([0-4])$/.exec(key);
+    if (stamp) return englishName(stamp[1]) + ' · ' + stamp[2] + (stamp[2] === '1' ? ' slanted side' : ' slanted sides');
+  }
   if (id === 'subwhirl' && key === 'vertex-question') return en ? 'Unknown turns' : '格子点の曲がり回数（？）';
   if (id !== 'barbed-wire') return;
   const field = locationOf(key);

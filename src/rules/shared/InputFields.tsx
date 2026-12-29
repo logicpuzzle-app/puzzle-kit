@@ -180,7 +180,9 @@ function SingleField({ inputs, view, field }: Props) {
   }
   const vertexMode = vertexOption(view.spec.genre);
   if (field === 'shape' && vertexMode) {
-    const label = vertexMode === 'allow-empty-loop' ?
+    const label = vertexMode === 'allow-no-centers' ?
+      (en ? 'Allow an empty answer when there are no circles' : '丸がないときは線なしも可') :
+      vertexMode === 'allow-empty-loop' ?
       (en ? 'Allow no lines if every region is valid' : '区画条件を満たせば線なしも可') :
       (en ? 'Visit every vertex' : '全格子点を通る');
     if (!problem || preview) return value === vertexMode ? <span data-input-field={field}>{label}</span> : null;

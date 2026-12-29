@@ -22,9 +22,22 @@ pub(crate) struct Moves {
 }
 
 impl Moves {
+    pub(super) fn knight_vertices(h: usize, w: usize) -> Option<Vec<[usize; 2]>> {
+        let grid = Self {
+            h: h.checked_add(1)?,
+            w: w.checked_add(1)?,
+            pattern: Pattern::Knight,
+        };
+        Some(grid.with_limit(51)?.collect())
+    }
+
     fn segments(self) -> Option<Box<dyn Iterator<Item = [usize; 2]>>> {
+        self.with_limit(50)
+    }
+
+    fn with_limit(self, limit: usize) -> Option<Box<dyn Iterator<Item = [usize; 2]>>> {
         let Self { h, w, pattern } = self;
-        if !(1..=50).contains(&h) || !(1..=50).contains(&w) {
+        if !(1..=limit).contains(&h) || !(1..=limit).contains(&w) {
             return None;
         }
         // The vertex grid includes the full frame. The provider lists all

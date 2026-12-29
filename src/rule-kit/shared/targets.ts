@@ -6,6 +6,7 @@ import { litsReferenceMode, type LitsContext } from '../../constraints/helpers/l
 import { vertexRows } from '../../constraints/helpers/vertexRows';
 import { createEmptyElements } from '../../store/slices/elements/state';
 import { lineLayout, type LineSlot } from '../lineSlots';
+import type { SegmentDomain } from './vertexSegments.js';
 import type { PointDomain } from './pointDomain.js';
 import type { InputProfile, Location } from './profile';
 
@@ -95,7 +96,7 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
   // Keep writable pins and strokes distinct from the clue and room
   // targets, even where the point or physical edge is the same.
   const pins = spec.layers.includes('vertexMark') ? gridTargets('vertex', points) : undefined;
-  const paths = !spec.layers.includes('vertexLine') ? undefined : isMovePattern(pattern)
+  const paths = !spec.layers.includes('vertexLine') || spec.vertexSegments ? undefined : isMovePattern(pattern)
     ? links('vertex', vertexClues) : targets(segments('vertexLine'));
   // Shape Grid supplies every frame segment as a given. Translate the
   // already checked Rust frame through this board's current vertex IDs.
@@ -123,7 +124,15 @@ export function targetSlot(table: TargetTable, target: Target) {
     ? target.peer === undefined ? undefined : table.pairs.get(pair(target.id, target.peer))
     : target.peer === undefined ? table.index[target.kind].get(target.id) : undefined;
 }
-export type InputTargets = ReturnType<typeof inputTargets> & { domain?: PointDomain };
+export type InputTargets = ReturnType<typeof inputTargets> & { domain?: PointDomain; segments?: SegmentDomain };
+
+export function bindSegments(mapping: InputTargets, segments: SegmentDomain): InputTargets {
+  const nodes = mapping.problem.vertexClues.items;
+  const strokes = targets(segments.pairs.map(([a, b]) => ({
+    kind: 'vertex', id: nodes[a].id, peer: nodes[b].id,
+  })), 'vertex');
+  return { ...mapping, segments, answer: layer => layer === 'vertexLine' ? strokes : mapping.answer(layer) };
+}
 
 /** The board's cell/vertex/edge tables exist before its problem is read.
  * Pairs depend on that problem and are local to this projection. */

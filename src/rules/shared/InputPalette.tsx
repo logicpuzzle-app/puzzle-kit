@@ -97,7 +97,8 @@ function Answers({ inputs, view, layout }: Props & { layout: InputView['answer']
   const { layer } = layout;
   const selected = layer === inputs.layer;
   const pairedCells = view.spec.layers.includes('shade') && view.spec.layers.includes('value');
-  const count = view.spec.topology === 'pairs' && layer === 'line' && view.source.showAnswerLayer
+  const segments = view.spec.vertexSegments || view.spec.topology === 'pairs' && layer === 'line';
+  const count = segments && view.source.showAnswerLayer
     ? layout.values.filter(n => n === 0).length : 0;
   const tools = <>
     {options.map(([number, name]) =>
