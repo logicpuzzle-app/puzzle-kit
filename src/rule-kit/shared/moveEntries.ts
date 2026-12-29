@@ -4,13 +4,13 @@ import { pair } from '../../utils/endpointPairs.js';
 import type { InputProfile } from './profile';
 import type { Target, TargetTable } from './targets';
 
-/** A cell-to-cell stroke need not cross any single board edge. Both marks
+/** A stroke between two centers or vertices can have no grid edge. Both marks
  * and exclusions retain their endpoints, including two crossing diagonals. */
 export function moveEntry(target: Target, value: number, mode: InputProfile['lineMode']): LineElement {
-  if (target.kind !== 'cell' || target.peer === undefined) throw Error('Missing move endpoints');
+  if (target.kind === 'edge' || target.peer === undefined) throw Error('Missing move endpoints');
   const line: LineElement = {
-    id: generateId('l'), from: target.id, to: target.peer, fromType: 'cell', toType: 'cell',
-    lineTarget: 'cell', layer: 'answer', style: 'solid', thickness: 'normal', color: '#1155aa',
+    id: generateId('l'), from: target.id, to: target.peer, fromType: target.kind, toType: target.kind,
+    lineTarget: target.kind === 'cell' ? 'cell' : 'edge', layer: 'answer', style: 'solid', thickness: 'normal', color: '#1155aa',
   };
   if (value === 0) line.ruleExcluded = true;
   else if (mode === 'color') {
@@ -25,8 +25,9 @@ export function moveEntry(target: Target, value: number, mode: InputProfile['lin
 
 export function readMove(table: TargetTable, line: LineElement, mode: InputProfile['lineMode']) {
   const { from, to, ruleExcluded, ruleColor, directed, arrowDirection } = line;
-  if (typeof from !== 'string' || typeof to !== 'string' || line.fromType !== 'cell' || line.toType !== 'cell' ||
-      line.lineTarget !== 'cell' || line.edgeId !== undefined || line.boundaryClue !== undefined ||
+  const kind = table.pairKind;
+  if (!kind || typeof from !== 'string' || typeof to !== 'string' || line.fromType !== kind || line.toType !== kind ||
+      line.lineTarget !== (kind === 'cell' ? 'cell' : 'edge') || line.edgeId !== undefined || line.boundaryClue !== undefined ||
       line.isFree || line.style !== 'solid' || (ruleExcluded !== undefined && ruleExcluded !== true))
     throw Error('Invalid move endpoints');
   const slot = table.pairs?.get(pair(from, to));

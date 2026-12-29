@@ -481,7 +481,8 @@ function AnswerTools({ session }: Props) {
 
   const label = feedback instanceof RoomDigitOverflow ? t(feedback.messageKey, feedback.values) :
     t(issue ? 'ruleDb.violation.' + issue.reason : message ? 'ruleDb.' + message :
-      session.plan.shared ? (isMovePattern(session.plan.shared.topology) ? 'ruleDb.sharedMoves' :
+      session.plan.shared ? (session.plan.shared.topology === 'octovertex' ? 'ruleDb.sharedVertexMoves' :
+        isMovePattern(session.plan.shared.topology) ? 'ruleDb.sharedMoves' :
         session.plan.answer === 'path' ? 'ruleDb.sharedEdges' :
         session.plan.answer === 'vertexMark' ? 'ruleDb.markVertex' : 'ruleDb.sharedCells') : hint);
   return <div ref={panel} className="rule-board-tools" role="group" aria-label={t('ruleDb.answer')}>

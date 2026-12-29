@@ -186,6 +186,37 @@ function trialClass(level = 0) {
   return level ? (level === 1 ? ' trial' : ' trial trial2') : '';
 }
 
+/** A cross at the middle of a diagonal can hide a letter, shape or station.
+ * Offset it towards a vertex, using the current board's projected centers.
+ * Keep ordinary empty edge midpoints unless an edge can also carry a clue. */
+export function diagonalVertices(view: InputView, board: BoardWithGenre, state: Answers,
+  trial?: { levels: Record<string, number[]> }) {
+  const { api, mapping } = view;
+  const line = state.vertexLine ?? [];
+  const base = api.boardContent(board, { vertexLine: line.map(n => n === 0 ? null : n) }, undefined, undefined, trial);
+  if (!line.includes(0)) return base;
+  const targets = mapping.answer('vertexLine');
+  const vertices = mapping.problem.vertexClues.index.vertex;
+  const edgeMarks = board.edgeClues?.some(c => c !== null) || board.outside?.some(c => c !== null);
+  let marks = '';
+  line.forEach((n, i) => {
+    if (n !== 0) return;
+    const { id, peer } = targets.items[i];
+    const a = vertices.get(id), b = peer === undefined ? undefined : vertices.get(peer);
+    if (a === undefined || b === undefined) throw Error('Missing diagonal endpoints');
+    const [x, y] = api.center(board, a, true);
+    const [u, v] = api.center(board, b, true);
+    const offset = edgeMarks || (x !== u && y !== v);
+    const reverse = board.vertexClues?.[a] != null && board.vertexClues[b] == null;
+    const t = offset ? (reverse ? 0.76 : 0.24) : 0.5;
+    const mark = `M${x + t * (u - x) - 2.6} ${y + t * (v - y) - 2.6}l5.2 5.2m0 -5.2l-5.2 5.2`;
+    const color = trialClass(trial?.levels.vertexLine[i]);
+    marks += `<g class="kit-vertex-cross${color}" color="var(--board-mark)" fill="none" stroke-linecap="round">` +
+      `<path d="${mark}" stroke="white" stroke-width="3.5"/><path d="${mark}" stroke="currentColor" stroke-width="2"/></g>`;
+  });
+  return base + marks;
+}
+
 /** The pack draws both kinds of zero at the center. Keep numbers readable
  * and show independent explicit negatives in the two lower corners. */
 export function shadedNumbers(api: InputModule, board: BoardWithGenre, state: Answers, marks?: Answers,

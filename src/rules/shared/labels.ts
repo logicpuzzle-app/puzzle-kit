@@ -1,6 +1,6 @@
 import { sampleData, type BoardWithGenre, type InputModule } from '../../rule-kit/shared/profile';
 import type { InstalledProgram } from '../../rule-kit/runtime';
-import { answerEnglish } from '../../rule-kit/shared/tools';
+import { answerEnglish, locationOf } from '../../rule-kit/shared/tools';
 
 const fruits: Record<string, string> = {
   apple: 'りんご', banana: 'バナナ', blackberry: 'ブラックベリー', cherry: 'さくらんぼ',
@@ -27,6 +27,14 @@ const words: Record<string, string> = {
 // The same stamp may represent a wall, a tile boundary, or a required
 // contact. Keep the meaning printed by the installed editor in each view.
 const clueNames: Record<string, string> = {
+  格子点の曲がり回数: 'Turn count', '通過禁止の×': 'Blocked ×', '格子点の通過禁止の×': 'Blocked vertex ×',
+  '辺の通過禁止の×': 'Blocked edge ×', '外枠の通過禁止の×': 'Blocked frame ×', '輪の外の×': 'Outside the loop ×',
+  格子点のねぐらの候補の木: 'Roost tree', 格子点の虫: 'Bug', 猫: 'Cat',
+  正方形: 'Square', '長方形（正方形を除く）': 'Non-square rectangle', 三角形: 'Triangle', 台形: 'Trapezoid',
+  格子点の丸駅: 'Vertex station', 格子点の三角駅: 'Turning station', 丸駅: 'Cell station',
+  辺の丸駅: 'Edge station', 外枠の丸駅: 'Frame station', '公園（全体）': 'Park',
+  '公園（左上）': 'Park ↖', '公園（右上）': 'Park ↗', '公園（右下）': 'Park ↘', '公園（左下）': 'Park ↙',
+  格子点のとげの花: 'Flower', 格子点の分岐点: 'Branch point', 格子点の岩: 'Rock',
   灰色のマス: 'Ice', 灰色のマスに黒丸: 'Black circle on ice', 灰色のマスに白丸: 'White circle on ice',
   '緑（必ず通る）': 'Green (required)', '赤（通れない）': 'Red (blocked)', '線の間の角度（1〜4）': 'Angle (1–4)',
   '横 H': 'Horizontal H', '縦 V': 'Vertical V', '斜め D': 'Diagonal D',
@@ -92,9 +100,29 @@ function englishName(key: string) {
   return key[0].toUpperCase() + key.slice(1).replace(/[-:]/g, ' ');
 }
 
+// Area clues and forbidden crossings in Barbed Wire share stamp names
+// with counts and junctions in other programs. Label both the symbol and
+// its actual location instead of borrowing the other rule's meaning.
+function vertexLabel(id: string, key: string, en: boolean) {
+  if (id === 'subwhirl' && key === 'vertex-question') return en ? 'Unknown turns' : '格子点の曲がり回数（？）';
+  if (id !== 'barbed-wire') return;
+  const field = locationOf(key);
+  const place: Record<string, string> = en
+    ? { cells: 'Cell', vertexClues: 'Vertex', edgeClues: 'Edge', outside: 'Frame' }
+    : { cells: 'マスの', vertexClues: '格子点の', edgeClues: '辺の', outside: '外枠の' };
+  const mark: Record<string, string> = en
+    ? { number: 'area', letter: 'letter', question: '?', white: 'white circle', black: 'black circle', cross: 'blocked ×' }
+    : { number: '面積', letter: '文字', question: '？', white: '白丸', black: '黒丸', cross: '通過禁止の×' };
+  const name = key.replace(/^(vertex|edge|outside)-/, '');
+  if (Object.hasOwn(place, field) && Object.hasOwn(mark, name))
+    return place[field] + (en ? ' ' : '') + mark[name];
+}
+
 export function toolName(api: InputModule, board: BoardWithGenre, key: string, en: boolean) {
   if (en && board.genre === 'falling-letters' && (key === 'black' || key === 'white'))
     return key === 'black' ? 'Fixed black' : 'Fixed white';
+  const special = vertexLabel(board.genre, key, en);
+  if (special) return special;
   const name = api.clueLabel({ id: board.genre }, key, board);
   if (en) return Object.hasOwn(clueNames, name) ? clueNames[name] : englishName(key);
   return Object.hasOwn(fruits, name) ? fruits[name] : name;

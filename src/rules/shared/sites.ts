@@ -33,7 +33,8 @@ export function sites(view: InputView, field: Location | undefined, english: boo
       active.add(peer);
     }
   });
-  const targets = field ? mapping.problem[field] : endpoints ? cells : layout.targets;
+  const targets = field ? mapping.problem[field] : !endpoints ? layout.targets :
+    layout.targets.pairKind === 'vertex' ? vertexClues : cells;
   const spaces = api.outsideSpaces(board);
   const centers = (kind: 'cell' | 'vertex', id: string) => {
     const index = kind === 'cell' ? cells.index.cell : vertexClues.index.vertex;

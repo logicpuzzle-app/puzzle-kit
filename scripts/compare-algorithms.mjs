@@ -192,14 +192,20 @@ export function compareModules(embedded, rebuilt) {
     count++;
     return expected;
   }
-  for (const [pattern, length] of [['octo', 55], ['knight', 34], ['jumprope', 56], ['twothree', 25]]) {
+  for (const [pattern, length] of [['octo', 55], ['knight', 34], ['jumprope', 56], ['twothree', 25], ['octovertex', 89]]) {
     const layout = { pattern, w: 5, h: 4 };
     const pairs = check({ inputMoves: layout });
     assert.equal(pairs.length, length);
-    assert(pairs.every(([a, b]) => 0 <= a && a < b && b < 20));
+    const vertices = pattern === 'octovertex';
+    assert(pairs.every(([a, b]) => 0 <= a && a < b && b < (vertices ? 30 : 20)));
+    if (vertices) {
+      assert.deepEqual(pairs.slice(49, 51), [[0, 7], [1, 6]]);
+      assert.deepEqual(pairs.slice(-2), [[22, 29], [23, 28]]);
+    }
     const fixed = Array(length).fill(null);
     const values = Array(length).fill(null);
     const project = overrides => ({ inputMoveLayer: { layout, layer: { phase: 'check', fixed, values, max: 1, ...overrides } } });
+    if (vertices) check(project({ max: 2 }), false);
     assert.deepEqual(check(project({})), values);
     assert.deepEqual(check(project({ phase: 'judge' })), Array(length).fill(0));
     check(project({ phase: 'unique' }), false);

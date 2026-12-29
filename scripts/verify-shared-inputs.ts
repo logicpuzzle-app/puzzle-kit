@@ -44,6 +44,9 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
     'mejilink', 'heyapin', 'decoration-tree', 'crosswall', 'line-of-sight',
     'diamond-chain', 'myopia', 'redemption', 'sheep-wolf-slitherlink', 'venn',
   ]);
+  const slopingEdges = new Set([
+    'subwhirl', 'barbed-wire', 'field-trespass', 'roost', 'shape-grid', 'subway', 'tumbleweed',
+  ]);
   const connections = new Set([
     'ice-dance-pair', 'dance-and-dance', '2-3-mazes', 'knight-loop', 'knight-tour',
     'knights-tour-closed', 'achtelwenden', 'jump-rope', 'legalese', 'line-segment',
@@ -66,7 +69,12 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
     if (current.board?.shared) {
       assert(!was && now, row.key);
       const { genre, layers } = current.board.shared;
-      if (connections.has(genre)) {
+      if (slopingEdges.has(genre)) {
+        assert.deepEqual(old, genre === 'field-trespass' ? ['layout'] : ['layout', 'inputs'], row.key);
+        assert.equal(current.board.shared.topology, 'octovertex');
+        assert.deepEqual(layers, ['vertexLine']);
+        assert.equal(current.board.answer, 'path');
+      } else if (connections.has(genre)) {
         assert.deepEqual(old, layoutOnly.has(genre) ? ['layout'] : ['layout', 'inputs'], row.key);
         assert(isMovePattern(current.board.shared.topology));
         assert.deepEqual(layers, ['line']);
@@ -129,7 +137,9 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
   for (const genre of diagonals) assert(changed.has(genre), genre);
   for (const genre of vertices) assert(changed.has(genre), genre);
   for (const genre of connections) assert(changed.has(genre), genre);
-  assert.equal(changed.size - connections.size - mappings - paths - walls - pairedCells - mixed.size - diagonals.size - vertices.size, 158);
+  for (const genre of slopingEdges) assert(changed.has(genre), genre);
+  const segments = connections.size + slopingEdges.size;
+  assert.equal(changed.size - segments - mappings - paths - walls - pairedCells - mixed.size - diagonals.size - vertices.size, 158);
   console.log('Engine workspaces', { total: before.length, original, installed, improved, mappings, paths, walls, pairedCells, mixed: mixed.size });
 });
 
@@ -272,7 +282,7 @@ for (const program of programs) it(program.doc.id!, () => {
       if ('point' in site) assert.equal(hit(items, site.point), site);
       else {
         for (const id of [site.target.id, site.target.peer]) {
-          const endpoint = items.find(t => t.target.kind === 'cell' && t.target.id === id);
+          const endpoint = items.find(t => t.target.kind === targets.pairKind && t.target.id === id);
           assert(endpoint && !endpoint.locked);
           assert.equal(hit(items, endpoint.point), endpoint);
         }

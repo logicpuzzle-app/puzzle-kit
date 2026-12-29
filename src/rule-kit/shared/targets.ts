@@ -24,12 +24,12 @@ export type Target = {
   end?: number;
 };
 
-function targets(items: Target[], connections = false) {
-  const pairs = connections ? new PairMap<number>() : undefined;
+function targets(items: Target[], pairKind?: 'cell' | 'vertex') {
+  const pairs = pairKind ? new PairMap<number>() : undefined;
   const index = { cell: new Map<string, number>(), edge: new Map<string, number>(), vertex: new Map<string, number>() };
   items.forEach(({ kind, id, peer }, i) => {
     if (pairs) {
-      if (typeof id !== 'string' || typeof peer !== 'string' || id === peer || pairs.has(pair(id, peer)))
+      if (kind !== pairKind || typeof id !== 'string' || typeof peer !== 'string' || id === peer || pairs.has(pair(id, peer)))
         throw Error('Ambiguous move endpoints');
       pairs.set(pair(id, peer), i);
       return;
@@ -37,7 +37,7 @@ function targets(items: Target[], connections = false) {
     if (typeof id !== 'string' || index[kind].has(id)) throw Error('Ambiguous input target');
     index[kind].set(id, i);
   });
-  return { items, index, pairs };
+  return { items, index, pairs, pairKind };
 }
 
 function gridTargets(kind: 'cell' | 'vertex', rows: string[][]) {
@@ -73,11 +73,15 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
   });
   const corners = spec.corners ? frame.corners.map(i => vertexClues.items[i]) : [];
   const outside = targets([...sides, ...corners]);
-  const line = isMovePattern(spec.topology)
-    ? targets(moves(spec.topology, h, w).map(([a, b]) => ({
-      kind: 'cell', id: cells.items[a].id, peer: cells.items[b].id,
-    })), true)
-    : spec.layers.includes('line') ? targets([...segments('line'), ...(spec.rim ? sides : [])]) : undefined;
+  const pattern = spec.topology;
+  function links(kind: 'vertex' | 'cell', nodes: TargetTable) {
+    if (!isMovePattern(pattern)) throw Error('Missing connection layout');
+    return targets(moves(pattern, h, w).map(([a, b]) => ({
+      kind, id: nodes.items[a].id, peer: nodes.items[b].id,
+    })), kind);
+  }
+  const line = !spec.layers.includes('line') ? undefined : isMovePattern(pattern)
+    ? links('cell', cells) : targets([...segments('line'), ...(spec.rim ? sides : [])]);
   // Two answers can share a physical cell and ID. Their gesture targets
   // must still be distinct within (and between) live projections.
   const pairedCells = spec.layers.includes('shade') && spec.layers.includes('value');
@@ -90,13 +94,22 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
   // Keep writable pins and strokes distinct from the clue and room
   // targets, even where the point or physical edge is the same.
   const pins = spec.layers.includes('vertexMark') ? gridTargets('vertex', points) : undefined;
-  const paths = spec.layers.includes('vertexLine') ? targets(segments('vertexLine')) : undefined;
+  const paths = !spec.layers.includes('vertexLine') ? undefined : isMovePattern(pattern)
+    ? links('vertex', vertexClues) : targets(segments('vertexLine'));
+  // Shape Grid supplies every frame segment as a given. Translate the
+  // already checked Rust frame through this board's current vertex IDs.
+  const frameSlots = new Set<number>();
+  if (spec.genre === 'shape-grid') for (const [a, b] of frame.sides) {
+    const slot = paths?.pairs?.get(pair(vertices[a], vertices[b]));
+    if (slot === undefined || frameSlots.has(slot)) throw Error('Missing or duplicate frame stroke');
+    frameSlots.add(slot);
+  }
   const answer = (layer: InputProfile['layers'][number]) =>
     layer === 'vertexMark' ? pins! : layer === 'vertexLine' ? paths! :
     layer === 'line' ? line! : layer === 'border' ? walls : layer === 'value' ? values : shades;
   const problem: Record<Location, ReturnType<typeof targets>> =
     { cells, borders: edgeClues, edgeClues, vertexClues, outside };
-  return { h, w, rows, points, problem, answer };
+  return { h, w, rows, points, problem, answer, frameSlots };
 }
 
 export type TargetTable = ReturnType<typeof targets>;
