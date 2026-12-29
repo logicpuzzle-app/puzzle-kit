@@ -17,7 +17,16 @@ export function pieceRows(piece: unknown) {
   return typeof piece === 'string' ? algorithm<string[]>({ inputShapes: { piece } }) : null;
 }
 
+/** Optional rule switches exposed by the installed lattice loop programs. */
+export function vertexOption(genre: string) {
+  if (genre === 'mejilink') return 'allow-empty-loop';
+  if (genre === 'line-of-sight' || genre === 'sheep-wolf-slitherlink') return 'all-vertices';
+}
+
 export function validField(genre: string, key: string, value: unknown, h: number, w: number) {
+  const option = vertexOption(genre);
+  if (key === 'shape' && option) return value === option;
+  if (key === 'sharedPinsOnly') return typeof value === 'boolean';
   if (genre === 'magic-shape' && key === 'shape') return pieceRows(value) !== null;
   if (genre === 'balloon-box' && key === 'shape') return value === 'separate-string';
   if (key === 'outsideShading' || key === 'grayClues' || key === 'visitAllCells') return typeof value === 'boolean';

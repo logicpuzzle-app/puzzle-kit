@@ -27,6 +27,17 @@ const words: Record<string, string> = {
 // The same stamp may represent a wall, a tile boundary, or a required
 // contact. Keep the meaning printed by the installed editor in each view.
 const clueNames: Record<string, string> = {
+  マスの間の点線: 'Dotted divider', 外枠の開口: 'Opening in the frame', 部屋のピン数: 'Pins in the room',
+  格子点の黄: 'Yellow vertex', 格子点のマゼンタ: 'Magenta vertex', 格子点のシアン: 'Cyan vertex',
+  格子点の赤: 'Red vertex', 格子点の緑: 'Green vertex', 格子点の青: 'Blue vertex',
+  面積: 'Area', 囲みの数: 'Enclosures', 直線の長さ: 'Straight length', 長さを示さない矢印: 'Arrow with unknown length',
+  触れるひし形の数: 'Touching diamonds', 灰色マス: 'Gray cell',
+  '近・上': 'Nearest ↑', '近・右': 'Nearest →', '近・下': 'Nearest ↓', '近・左': 'Nearest ←',
+  '遠・上': 'Farthest ↑', '遠・右': 'Farthest →', '遠・下': 'Farthest ↓', '遠・左': 'Farthest ←',
+  格子点の数字: 'Number at vertex', 長さ不明の端: 'Endpoint with unknown length', 四辺の線の数: 'Lines on four sides',
+  '羊（内側）': 'Sheep (inside)', '狼（外側）': 'Wolf (outside)',
+  '白 ×': 'White ×', 'シアン C': 'Cyan C', 'マゼンタ M': 'Magenta M', '青 CM': 'Blue CM',
+  '黄 Y': 'Yellow Y', '緑 CY': 'Green CY', '赤 MY': 'Red MY', '黒 CMY': 'Black CMY',
   '外周の文字と反射回数': 'Letter and reflections', '格子点の本数': 'Lines at vertex', 輪: 'Loop', 切: 'Cut',
   丸数字: 'Circled number', '丸の？': 'Circled ?', '領域に入る数字': 'Region number',
   '＼の境界': '＼ boundary', '／の境界': '／ boundary', '縦横の連結線': 'Orthogonal link',

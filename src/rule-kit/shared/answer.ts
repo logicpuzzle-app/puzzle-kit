@@ -7,7 +7,7 @@ import { onlyMarks } from '../boardInput';
 import { pathActions } from '../answerLayers';
 import { InvalidSolution } from '../programResult';
 import { initialLayers, type Answers, type BoardWithGenre, type InputModule, type InputProfile } from './profile';
-import { lineSlot, requireInput, stroke } from './marks';
+import { branches, lineSlot, requireInput, stroke } from './marks';
 import type { InputTargets, Target } from './targets';
 
 export type Entry = LineElement | NumberElement | SurfaceElement | SymbolElement;
@@ -27,9 +27,11 @@ export function checkedLayers(spec: InputProfile, api: InputModule, board: Board
     const allowed = codes && !spec.topology ? [0, ...codes] : codes;
     const accepts = (n: number) => Number.isInteger(n) && n >= 0 && n <= max && (!allowed || allowed.includes(n));
     const categorical = layer === 'value' || (layer === 'shade' && max > 1);
-    const kind = layer === 'line' || layer === 'border' ? 'edge' : 'cell';
-    const lineMode = layer === 'line' ? spec.lineMode : undefined;
-    const fields: (keyof PuzzleElements)[] = categorical ? ['numbers'] : layer === 'shade' ? ['surfaces'] : ['symbols', 'lines'];
+    const kind = layer === 'vertexMark' ? 'vertex' :
+      layer === 'line' || layer === 'border' || layer === 'vertexLine' ? 'edge' : 'cell';
+    const lineMode = layer === 'line' || layer === 'vertexLine' ? spec.lineMode : undefined;
+    const fields: (keyof PuzzleElements)[] = categorical ? ['numbers'] : layer === 'shade' ? ['surfaces'] :
+      layer === 'vertexMark' ? ['symbols'] : ['symbols', 'lines'];
     return { layer, kind, fields, fixed, max, allowed, choices, accepts, categorical, lineMode, sharedEdges, targets: table };
   });
   function project(phase: Phase, raw: Answers): Answers | null {
@@ -55,11 +57,19 @@ export function answerEntry({ layer, categorical, lineMode, sharedEdges }: Check
     position: 'center', value: String(value), size: 'large', color };
   if (layer === 'shade') return { id: generateId('s'), layer: 'answer', cellId,
     displayMode: value ? 'fill' : 'dot', color: value ? '#444444' : color };
+  if (layer === 'vertexMark') return { id: generateId('y'), cellId, layer: 'answer', pointType: 'vertex',
+    symbolType: value ? 'rule-vertex' : 'cross', size: 'medium', rotation: 0, color };
   if (value && target.placement) {
     const line = stroke(target, 'answer');
     if (lineMode === 'color') {
       line.ruleColor = value === 2 ? 'blue' : 'red';
       line.color = value === 2 ? '#1155aa' : '#ba2836';
+    }
+    if (lineMode === 'branches') {
+      const branch = branches[value - 1];
+      requireInput(branch);
+      line.ruleColor = branch.name;
+      line.color = branch.ink;
     }
     if (lineMode === 'directed') {
       line.directed = 'midpoint';
@@ -93,6 +103,13 @@ function readLayer(layout: CheckedLayer, answer: PuzzleElements) {
       requireInput(s.displayMode === 'fill' || s.displayMode === 'dot');
       put(index.cell.get(s.cellId), key, s, s.displayMode === 'fill' ? 1 : 0);
     }
+  } else if (layer === 'vertexMark') {
+    for (const [key, mark] of Object.entries(answer.symbols)) {
+      requireInput(mark.pointType === 'vertex' && mark.rotation === 0 && !mark.ruleClue &&
+        mark.objectKey === undefined && !mark.directions && !mark.directionAngles &&
+        (mark.symbolType === 'rule-vertex' || mark.symbolType === 'cross'));
+      put(index.vertex.get(mark.cellId), key, mark, mark.symbolType === 'cross' ? 0 : 1);
+    }
   } else {
     for (const [key, line] of Object.entries(answer.lines)) {
       if (layout.sharedEdges) {
@@ -102,7 +119,9 @@ function readLayer(layout: CheckedLayer, answer: PuzzleElements) {
       }
       const at = lineSlot(layout.targets, line, layout.lineMode);
       const reverse = layout.lineMode === 'directed' && ((line.from === items[at].placement!.from) === (line.arrowDirection === 'backward'));
-      put(at, key, line, reverse || line.ruleColor === 'blue' ? 2 : 1);
+      const code = layout.lineMode === 'branches' ? 1 + branches.findIndex(b => b.name === line.ruleColor) :
+        reverse || line.ruleColor === 'blue' ? 2 : 1;
+      put(at, key, line, code);
     }
     for (const [key, mark] of Object.entries(answer.symbols)) {
       // A cross lacks endpoints. On a board with both kinds of edge

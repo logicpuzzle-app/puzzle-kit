@@ -1,5 +1,6 @@
 import { Eraser } from 'lucide-react';
 import { useMemo } from 'react';
+import { branches } from '../../rule-kit/shared/marks';
 import type { InputView } from '../../rule-kit/shared/actions';
 import { answerChoices, chooseClue, clueTools, directions, lixTypes, locationOf, mirrorLetters, numberRange, valueLabels } from '../../rule-kit/shared/tools';
 import { useInputs, type CommonInputs } from './context';
@@ -20,7 +21,7 @@ function Clues({ inputs, view }: Props) {
   const numeric = api.numberInput(tool);
   const range = numberRange(view, tool);
   const series = numeric?.format === 'series' || tool === 'lengths';
-  const arrow = numeric?.format === 'direction' || tool === 'arrow-unknown' || tool === 'lix-clue';
+  const arrow = numeric?.format === 'direction' || tool === 'arrow-unknown' || tool === 'sight-question' || tool === 'lix-clue';
   const colors = ['wall', 'inside', 'outer-wall'];
   const labels = valueLabels(view, tool, en);
   const field = locationOf(tool);
@@ -100,6 +101,8 @@ function Answers({ inputs, view, layout }: Props & { layout: InputView['answer']
     {options.map(([number, name]) =>
       <button type="button" key={number} className="btn-office" data-answer-tool={number}
         aria-pressed={selected && !erase && answer === number} onClick={() => setAnswer(number, layer)}>
+        {layout.lineMode === 'branches' && number > 0 &&
+          <span aria-hidden="true" className="kit-branch" style={{ background: branches[number - 1].ink }} />}
         {layout.lineMode === 'color' && number !== 0 && <span aria-hidden="true" className={number === 1 ? 'kit-red-line' : 'kit-blue-line'} />}
         {pairedCells && !number && <span aria-hidden="true">{layer === 'shade' ? '● ' : '× '}</span>}{name}
       </button>)}

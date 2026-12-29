@@ -49,9 +49,9 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
   const edges = borders(ctx, board, createEmptyElements());
   if (!edges) throw Error('Unresolved input edge');
   const layout = lineLayout(ctx, rows, edges);
-  const interior = (layer: 'line' | 'border') => layout.slots(layer).map(({ placement }): Target =>
+  const segments = (layer: 'line' | 'border' | 'vertexLine') => layout.slots(layer).map(({ placement }): Target =>
     ({ kind: 'edge', id: placement.edgeId, placement }));
-  const edgeClues = targets(interior('border'));
+  const edgeClues = targets(segments('border'));
   const frame = algorithm<Frame>({ inputFrame: [h, w] });
   if (!frame) throw Error('Invalid input frame');
   const sides = frame.sides.map(([a, b, end]): Target => {
@@ -62,7 +62,7 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
   });
   const corners = spec.corners ? frame.corners.map(i => vertexClues.items[i]) : [];
   const outside = targets([...sides, ...corners]);
-  const line = spec.layers.includes('line') ? targets([...interior('line'), ...(spec.rim ? sides : [])]) : undefined;
+  const line = spec.layers.includes('line') ? targets([...segments('line'), ...(spec.rim ? sides : [])]) : undefined;
   // Two answers can share a physical cell and ID. Their gesture targets
   // must still be distinct within (and between) live projections.
   const pairedCells = spec.layers.includes('shade') && spec.layers.includes('value');
@@ -71,8 +71,13 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
   const values = pairedCells || mixed && spec.layers.includes('value') ? gridTargets('cell', rows) : cells;
   // A clue, a path and a wall can use a single edge ID. Actions must be
   // scoped to their original target, even if every other field matches.
-  const walls = mixed && spec.layers.includes('border') ? targets(interior('border')) : edgeClues;
+  const walls = mixed && spec.layers.includes('border') ? targets(segments('border')) : edgeClues;
+  // Keep writable pins and strokes distinct from the clue and room
+  // targets, even where the point or physical edge is the same.
+  const pins = spec.layers.includes('vertexMark') ? gridTargets('vertex', points) : undefined;
+  const paths = spec.layers.includes('vertexLine') ? targets(segments('vertexLine')) : undefined;
   const answer = (layer: InputProfile['layers'][number]) =>
+    layer === 'vertexMark' ? pins! : layer === 'vertexLine' ? paths! :
     layer === 'line' ? line! : layer === 'border' ? walls : layer === 'value' ? values : shades;
   const problem: Record<Location, ReturnType<typeof targets>> =
     { cells, borders: edgeClues, edgeClues, vertexClues, outside };

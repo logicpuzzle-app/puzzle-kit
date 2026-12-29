@@ -41,6 +41,109 @@ export function verifyCellPairs(runtime: RuleRuntime) {
     return table.items[at];
   }
 
+  it('keeps a pin, room corner and cell with the same key independent after moving or renaming a vertex', () => {
+    const original = JSON.stringify(opaque);
+    const renamed = original.replaceAll('"a|b"', '"pin / 角"');
+    const moved = renamed.replaceAll('"a"', '"a|b"');
+    function pin(file: string, id: string) {
+      const { session, store, view, check } = open('heyapin', file);
+      const v = view(), table = v.mapping.answer('vertexMark');
+      const at = table.items[table.index.vertex.get(id)!];
+      const { vertexClues, cells } = v.mapping.problem;
+      const empty = check();
+      for (const bad of [vertexClues.items[vertexClues.index.vertex.get(id)!], cells.items[cells.index.cell.get(id)!],
+        { ...at }, view().mapping.answer('vertexMark').items[table.index.vertex.get(id)!]]) {
+        assert(!writeAnswers(store, v, new Map([[bad, 1]])));
+        assert.deepEqual(check(), empty);
+      }
+      assert(!writeAnswers(store, v, new Map([[at, 2]])));
+      assert(writeAnswers(store, v, new Map([[at, 1]])));
+      const entry = Object.values(store.getState().puzzle.answer.symbols)[0];
+      assert.equal(entry.cellId, id);
+      assert.equal(entry.pointType, 'vertex');
+      const saved = JSON.parse(writeBoardFile(session, 'play', runtime));
+      const { session: copy } = readBoardFile(saved, runtime, false);
+      assert.deepEqual(programRequest(copy.program, copy.store.getState(), 'check'), check());
+      for (const changes of [{ pointType: 'cell' }, { cellId: 'missing' }, { symbolType: 'rule-exit' },
+        { objectKey: 'border' }, { rotation: 90 }]) {
+        const bad = structuredClone(saved);
+        Object.assign(bad.board.state.answer.symbols[entry.id], changes);
+        assert.throws(() => readBoardFile(bad, runtime, false));
+      }
+      const { state } = check();
+      assert('vertexMark' in state);
+      return state.vertexMark;
+    }
+    const first = pin(original, 'a|b');
+    assert.deepEqual(first, [1, ...Array(8).fill(null)]);
+    assert.deepEqual(pin(renamed, 'pin / 角'), first);
+    assert.deepEqual(pin(moved, 'a|b'), [...Array(4).fill(null), 1, ...Array(4).fill(null)]);
+  });
+
+  it('rejects stale pins when the mode changes or a vertex is duplicated or removed', () => {
+    const { store, view } = open('heyapin');
+    const v = view(), marks = v.mapping.answer('vertexMark');
+    const at = marks.items[marks.index.vertex.get('a|b')!];
+    const put = () => writeAnswers(store, v, new Map([[at, 1]]));
+    store.setState({ useTopology: false });
+    assert(!put());
+    store.setState({ useTopology: true });
+    const vertices = store.getState().topology!.vertices;
+    vertices.set('other', { ...vertices.get(at.id)!, id: 'other' });
+    assert.throws(view);
+    assert(!put());
+    vertices.delete('other');
+    vertices.delete(at.id);
+    assert.throws(view);
+    assert(!put());
+  });
+
+  it('scopes three branch colors to live frame segments and rejects malformed endpoints', () => {
+    const { session, store, view, check } = open('decoration-tree');
+    const v = view(), lines = v.mapping.answer('vertexLine');
+    assert.equal(lines.items.length, 12);
+    const side = lines.items[lines.index.edge.get('a|b')!];
+    const { outside } = v.mapping.problem;
+    const other = outside.items[outside.index.edge.get('a|b')!];
+    assert(!writeAnswers(store, v, new Map([[other, 1]])));
+    assert(!writeAnswers(store, v, new Map([[side, 4]])));
+    assert(writeAnswers(store, v, new Map([[side, 3]])));
+    const entry = Object.values(store.getState().puzzle.answer.lines)[0];
+    assert.equal(entry.ruleColor, 'cyan');
+    assert.equal(entry.fromType, 'vertex');
+    assert.equal(entry.toType, 'vertex');
+    assert.equal(entry.edgeId, 'a|b');
+    const { state } = check();
+    assert('vertexLine' in state);
+    assert.deepEqual(state.vertexLine, [3, ...Array(11).fill(null)]);
+    const saved = JSON.parse(writeBoardFile(session, 'play', runtime));
+    const { session: copy } = readBoardFile(saved, runtime, false);
+    assert.deepEqual(programRequest(copy.program, copy.store.getState(), 'check'), check());
+    for (const changes of [{ ruleColor: 'blue' }, { ruleColor: undefined }, { edgeId: 'border / 1' },
+      { fromType: 'cell' }, { to: 'a' }, { from: 'missing' }]) {
+      const bad = structuredClone(saved);
+      Object.assign(bad.board.state.answer.lines[entry.id], changes);
+      assert.throws(() => readBoardFile(bad, runtime, false));
+    }
+  });
+
+  it('requires installed vertex palettes, fixed positions and the matching segment geometry', () => {
+    for (const genre of ['heyapin', 'decoration-tree', 'diamond-chain', 'mejilink']) {
+      const { api, board, spec } = open(genre).view();
+      const { genre: id, ...raw } = board;
+      const options = api.genreOptions(id, board);
+      const layer = spec.layers[0];
+      for (const unsupported of [{ vertexMesh: {} }, { vertexRun: true }, { vertexPairs: true }])
+        assert.throws(() => acceptedBoard({ ...api, genreOptions: () => ({ ...options, ...unsupported }) }, spec, raw));
+      if (id === 'diamond-chain' || id === 'mejilink')
+        assert.throws(() => acceptedBoard({ ...api, genreOptions: () => ({ ...options, fixed: {} }) }, spec, raw));
+      assert.throws(() => initialLayers({ ...api, initial: () => ({ [layer]: Array(4).fill(null) }) }, spec, board));
+      const palette = initialLayers(api, spec, board)[0].choices;
+      if (palette) for (const wrong of [palette.slice(1), [...palette].reverse(), palette.map(() => palette[0])])
+        assert.throws(() => initialLayers({ ...api, genreOptions: () => ({ ...options, tools: { [layer]: wrong } }) }, spec, board));
+    }
+  });
+
   it('binds Wagiri diagonals and vertex clues to distinct targets on the current board', () => {
     const original = JSON.stringify(opaque);
     const renamed = original.replaceAll('"a|b"', '"V / 点"');

@@ -40,7 +40,7 @@ function candidates(view: InputView, field: Location, expected: NonNullable<Mark
       const list = sequence ?? (tool.startsWith('uto-') ? text.split(':')[1] : undefined);
       if (list) fields.push([list], list.split(',').map(n => n === '?' ? '' : n));
     }
-    const arrows = view.api.numberInput(tool)?.format === 'direction' || tool === 'arrow-unknown'
+    const arrows = view.api.numberInput(tool)?.format === 'direction' || tool === 'arrow-unknown' || tool === 'sight-question'
       ? Object.keys(directions(view)).filter(d => text.includes(d + ':')) : [base.direction];
     const colors = view.spec.tools.includes('outer-wall') ? ['wall', 'inside', 'outer-wall'] : [base.wall];
     for (const values of fields) {
@@ -61,8 +61,10 @@ function actions(view: InputView, field: Location, expected: NonNullable<Mark>) 
   if (single) return [single];
   if (field !== 'cells' || !view.api.genreOptions(view.spec.genre, view.board).combineClue) return;
   const states = new Map(Array.from(buttons, ([v, button]) => [v, [button]]));
+  // A Myopia clue can carry both groups of four directional arrows.
+  const limit = view.spec.genre === 'myopia' ? 8 : 4;
   for (const [prior, path] of states) {
-    if (path.length >= 4) continue;
+    if (path.length >= limit) continue;
     for (const button of buttons.values()) {
       const value = clueValue(view, button, prior);
       if (value === expected) return [...path, button];

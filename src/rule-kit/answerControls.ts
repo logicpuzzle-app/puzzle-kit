@@ -64,6 +64,14 @@ function cellControls(marks: CellMarks, region: boolean, points = false, hint?: 
  * refer to the same controls for the installed set. */
 export function answerControls(plan: ProgramBoardPlan): AnswerControls {
   const { cells, path: layer } = answerInputs(plan);
+  if (!cells && !layer) {
+    const common = { action: 'vertexMark', hint: 'ruleDb.markVertex' };
+    const style: Partial<ToolSettings> = { color: blue, symbolGridPoints: ['vertex'], symbolRotation: 0 };
+    return { choices: [
+      { ...common, kind: 'circle', label: 'ruleDb.vertexMark', settings: { ...style, overrideSymbolType: 'rule-vertex' } },
+      { ...common, kind: 'cross', label: 'ruleDb.noVertexMark', settings: { ...style, overrideSymbolType: 'cross' } },
+    ] };
+  }
   if (plan.answer === 'tiles') {
     const control = ({ symbol, label }: Tile): Control => ({
       action: 'shade', kind: 'tile', label, hint: plan.tile === 'diagonal' ? 'ruleDb.pickDiagonal' : 'ruleDb.pickTriangle',

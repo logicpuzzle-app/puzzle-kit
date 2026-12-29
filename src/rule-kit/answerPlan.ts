@@ -7,7 +7,7 @@ import { digitMeasure, type NumberSpec } from '../constraints/helpers/numberSpec
 import type { Constraint, RulePredicate } from './sets.js';
 
 export type AnswerPlan =
-  | { answer: 'shade' | 'star' | 'arrows' }
+  | { answer: 'shade' | 'star' | 'arrows' | 'vertexMark' }
   | { answer: 'tiles'; tile: TileKind }
   | { answer: 'number'; digits: NumberSpec }
   | { answer: 'path'; path: PathLayer; shade?: never }
@@ -18,6 +18,7 @@ export const starSymbols = { star: 'star-filled', cross: 'cross' } as const;
 const cellMarks = { tiles: 'symbols', arrows: 'symbols', shade: 'surfaces', star: 'symbols', number: 'numbers' } as const;
 export type CellMarks = typeof cellMarks[keyof typeof cellMarks];
 type AnswerInputs =
+  | { vertices: 'symbols'; cells?: never; path?: never }
   | { cells: CellMarks; path?: never }
   | { cells?: 'surfaces'; path: PathLayer };
 
@@ -25,6 +26,7 @@ type AnswerInputs =
  * share a worker output, but have different board marks. */
 export function answerInputs(plan: AnswerPlan & { valueReading?: ValueReading }): AnswerInputs {
   if (plan.valueReading) return { cells: valueReadings[plan.valueReading].marks };
+  if (plan.answer === 'vertexMark') return { vertices: 'symbols' };
   if (plan.answer !== 'path') return { cells: cellMarks[plan.answer] };
   return plan.shade ? { path: plan.path, cells: cellMarks.shade } : { path: plan.path };
 }

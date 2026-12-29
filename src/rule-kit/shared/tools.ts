@@ -123,6 +123,8 @@ export function clueValue(view: InputView, choice: Choice, previous: Mark, draft
         !/^\d{0,3}$/.test(fields[1]) || Number(fields[1]) > 288 || !options.editorValue) return;
   }
   parts(tool)?.forEach((key, i) => { named[key] = fields[i] ?? ''; });
+  if ((tool === 'diagonal-count' || tool === 'sight-question') && spec.genre === 'line-of-sight' &&
+      !Object.hasOwn(directions(view), direction)) return;
   if (tool === 'lix-clue') {
     if (!Object.hasOwn(cardinals, direction) || fields.length !== 1 || !lixTypes.includes(fields[0])) return;
     named['lix-dir'] = direction;
@@ -158,10 +160,11 @@ export function answerChoices(view: InputView, english: boolean, layout = view.a
     return digits;
   }
   if (layout.layer === 'shade') return [[1, english ? 'Shade' : '黒く塗る'], [0, english ? 'White dot' : '白い点']];
-  return [[1, layout.layer === 'line' ? (english ? 'Line' : '線') : (english ? 'Border' : '境界線')], [0, '×']];
+  return [[1, layout.layer === 'line' || layout.layer === 'vertexLine' ? (english ? 'Line' : '線') : (english ? 'Border' : '境界線')], [0, '×']];
 }
 
 const terms: Record<string, string> = {
+  ピン: 'Pin', ひし形: 'Diamond', 黄の枝: 'Yellow branch', マゼンタの枝: 'Magenta branch', シアンの枝: 'Cyan branch',
   '＼の鏡': '＼ mirror', '／の鏡': '／ mirror', 鏡なし: 'No mirror', 交差: 'Crossing', 斜線なし: 'No slash',
   '芯なし': 'No tip', '上向きの芯': 'Tip up', '右向きの芯': 'Tip right', '下向きの芯': 'Tip down', '左向きの芯': 'Tip left',
   '上と右・下と左': 'Up–right / down–left', '上と左・下と右': 'Up–left / down–right', '二重の曲がりなし': 'No double turn',

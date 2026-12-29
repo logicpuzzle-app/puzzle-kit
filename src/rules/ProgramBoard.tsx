@@ -480,7 +480,8 @@ function AnswerTools({ session }: Props) {
 
   const label = feedback instanceof RoomDigitOverflow ? t(feedback.messageKey, feedback.values) :
     t(issue ? 'ruleDb.violation.' + issue.reason : message ? 'ruleDb.' + message :
-      session.plan.shared ? (session.plan.answer === 'path' ? 'ruleDb.sharedEdges' : 'ruleDb.sharedCells') : hint);
+      session.plan.shared ? (session.plan.answer === 'path' ? 'ruleDb.sharedEdges' :
+        session.plan.answer === 'vertexMark' ? 'ruleDb.markVertex' : 'ruleDb.sharedCells') : hint);
   return <div ref={panel} className="rule-board-tools" role="group" aria-label={t('ruleDb.answer')}>
     {session.plan.ring === 'one-more-hint' && <span>{t('ruleDb.inferHint')}</span>}
     {session.plan.sheets && <ClueSheets session={session} mode={session.plan.sheets} />}
