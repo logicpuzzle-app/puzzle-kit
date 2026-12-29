@@ -26,9 +26,18 @@ test('rule database opens a native board, returns to the list and reports tool g
   await expect(page.getByRole('heading', { name: 'Required changes in Puzzle Kit' })).toBeVisible();
   await expect(page.getByText('nurikabe / sea', { exact: true })).toHaveCount(0);
   await expect(page.getByText('kakuro / outside-sum', { exact: true })).toHaveCount(0);
+  if (process.env.RULE_KIT_FULL_QA) {
+    await expect(page.locator('.rule-report')).toContainText('Another 0 run in the embedded workspace.');
+    await expect(page.locator('.rule-gap-tabs button').filter({ hasText: /Embedded workspace/ })).toHaveCount(0);
+  }
   const search = page.locator('.rule-gap-search input');
   if (await search.count()) {
+    // Manual entries can cite this rule. Check the listed rule's own key.
+    const keys = page.locator('.rule-report li > div:has(> button) > code');
+    await expect(keys.first()).toBeAttached();
     await search.fill('rule-0008');
+    await expect(keys.filter({ hasText: /^rule-0008$/ })).toHaveCount(0);
+    await search.fill('no-such-rule-or-tool-0008');
     await expect(page.locator('.rule-report li')).toHaveCount(0);
   } else {
     await expect(page.locator('.rule-report')).toContainText('No outstanding items among the loaded entries.');
@@ -217,13 +226,16 @@ test('rule names and badges change language without losing the current result', 
   await expect(current.locator('span')).toHaveText('Nurikabe');
   if (process.env.RULE_KIT_FULL_QA) {
     await expect(current.locator('small')).toHaveText(/\d+ variants/);
-    await expect(badges.filter({ hasText: /^Set$/ }).first()).toBeAttached();
+    // Every executable entry in the full catalog now runs in the built-in workspace.
+    await expect(badges.filter({ hasText: /^Puzzle Kit$/ }).first()).toBeAttached();
+    await expect(badges.filter({ hasText: /^Set$/ })).toHaveCount(0);
   }
   await page.locator('.rule-db-bar button[lang=ja]').click();
   await expect(current.locator('span')).toHaveText('ぬりかべ');
   if (process.env.RULE_KIT_FULL_QA) {
     await expect(current.locator('small')).toHaveText(/派生 \d+件/);
-    await expect(badges.filter({ hasText: /^制約セット$/ }).first()).toBeAttached();
+    await expect(badges.filter({ hasText: /^Puzzle Kit$/ }).first()).toBeAttached();
+    await expect(badges.filter({ hasText: /^制約セット$/ })).toHaveCount(0);
   }
   await expect(badges.filter({ hasText: /^Set$/ })).toHaveCount(0);
   await page.locator('.rule-db-bar button[lang=en]').click();
