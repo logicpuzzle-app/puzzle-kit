@@ -7,7 +7,7 @@ import type { RuleRuntime } from '../src/rule-kit/runtime';
 import { createProgramSession } from '../src/rule-kit/session';
 import { hit, neighbor, sites } from '../src/rules/shared/sites';
 import { inputView, setInputFields, writeAnswers, writeClue, writeClues } from '../src/rule-kit/shared/actions';
-import { acceptedBoard, initialLayers } from '../src/rule-kit/shared/profile';
+import { acceptedBoard, initialLayers, type Answers } from '../src/rule-kit/shared/profile';
 import { clueTools, clueValue, mirrorLetters, numberRange } from '../src/rule-kit/shared/tools';
 import { createEmptyElements } from '../src/store/slices/elements/state';
 import { checkedLayers, readAnswer, solution } from '../src/rule-kit/shared/answer';
@@ -41,6 +41,92 @@ export function verifyCellPairs(runtime: RuleRuntime) {
     assert(at !== undefined);
     return table.items[at];
   }
+
+  it('anchors every Turtle Shell Loop diagonal to its owning cell and named pair of corners', () => {
+    function exercise(file: string, first: string, last: string) {
+      const { store, view, check, session } = open('turtle-shell-loop', file);
+      const v = view(), layout = v.answer.layers[0];
+      const { mesh } = v.mapping;
+      assert(mesh);
+      assert.equal(mesh.nodes.items.length, 16);
+      assert.equal(layout.targets.items.length, 36);
+      assert.equal(layout.targets.items[1].id, first);
+      assert.equal(layout.targets.items[35].id, last);
+      const vertices = sites(v, undefined, false);
+      for (const node of vertices) {
+        assert.equal(hit(vertices, node.point), node);
+        assert.equal(node.target, mesh.nodes.items[node.slot]);
+        assert(node.label.includes('頂点'));
+      }
+      // Three long diagonals all pass through the same center.
+      const lines = layout.targets.items;
+      const changes = new Map([[lines[1], 1], [lines[4], 0], [lines[7], 1], [lines[35], 0]]);
+      const values = () => (check().state as Answers).vertexLine;
+      assert.equal(mesh.links.get(0)?.get(8), 1);
+      assert.equal(mesh.links.get(8)?.get(0), 1);
+      assert.equal(mesh.links.get(0)?.get(3), undefined);
+      for (const wrong of [mesh.nodes.items[0], { ...lines[1] }, view().mapping.answer('vertexLine').items[1]]) {
+        assert(!writeAnswers(store, v, new Map([[wrong, 1]])));
+      }
+      const { topology } = store.getState();
+      const owner = topology!.cells.get(first)!;
+      topology!.cells.delete(first);
+      assert.throws(view);
+      assert(!writeAnswers(store, v, changes));
+      topology!.cells.set(first, owner);
+      topology!.cells.set('repeat', { ...owner, id: 'repeat' });
+      assert.throws(view);
+      assert(!writeAnswers(store, v, changes));
+      topology!.cells.delete('repeat');
+      assert(writeAnswers(store, v, changes));
+      const actual = check();
+      assert.deepEqual(values(), Array(36).fill(null).with(1, 1).with(4, 0).with(7, 1).with(35, 0));
+      const saved = JSON.parse(writeBoardFile(session, 'play', runtime));
+      const { session: copy } = readBoardFile(saved, runtime, false);
+      assert.deepEqual(programRequest(copy.program, copy.store.getState(), 'check'), actual);
+      const marks = Object.values(store.getState().puzzle.answer.symbols);
+      const diagonal = marks.find(m => m.cellId === first && m.ruleChord === 'diag-03')!;
+      assert(diagonal);
+      for (const fields of [{ cellId: 'gone' }, { ruleChord: 'diag-14' }, { ruleChord: 'diag-01' },
+        { ruleChord: undefined }, { pointType: 'vertex' }, { symbolType: 'rule-vertex' }, { rotation: 90 }]) {
+        const bad = structuredClone(saved);
+        Object.assign(bad.board.state.answer.symbols[diagonal.id], fields);
+        assert.throws(() => readBoardFile(bad, runtime, false));
+      }
+      store.getState().setActiveLayer('problem');
+      const before = view(), clue = before.mapping.problem.cells.items[0];
+      assert(writeClue(store, before, 'cells', clue, 'chords:258'));
+      const given = view();
+      assert.deepEqual(given.answer.layers[0].fixed.slice(0, 9), [null, 1, null, null, null, null, null, null, 1]);
+      assert.equal(given.answer.layers[0].values[1], null);
+      assert.equal(given.answer.layers[0].values[4], 0);
+      assert.equal(given.answer.layers[0].values[7], 1);
+      assert.equal(values()[8], 1);
+      assert(!writeClue(store, before, 'cells', clue, 'diag-02'));
+      assert(!writeClue(store, given, 'cells', given.mapping.problem.cells.items[0], 'chords:512'));
+      assert(!writeClue(store, given, 'edgeClues', given.mapping.problem.edgeClues.items[1], 7));
+      assert(writeClue(store, given, 'edgeClues', given.mapping.problem.edgeClues.items[1], 0));
+      assert.deepEqual(check().puzzle.edgeClues, [null, 0, null, null, null]);
+      store.getState().undo();
+      store.getState().undo();
+      assert.deepEqual(check(), actual);
+      const { api, board, spec } = v;
+      const options = api.genreOptions(spec.genre, board);
+      assert(typeof options.vertexMesh === 'function');
+      const shape = options.vertexMesh(board);
+      for (const change of [{ owners: [] }, { points: [...shape.points].reverse() },
+        { pairs: [...shape.pairs].reverse() }, { endpointsOnly: true }]) {
+        assert.throws(() => initialLayers({ ...api, genreOptions: () => ({ ...options,
+          vertexMesh: () => ({ ...shape, ...change }) }) }, spec, board));
+      }
+      return actual;
+    }
+    const original = JSON.stringify(opaque);
+    const renamed = original.replaceAll('"a|b"', '"角 / 右上"');
+    const base = exercise(original, 'a|b', 'a');
+    assert.deepEqual(exercise(renamed, '角 / 右上', 'a'), base);
+    assert.deepEqual(exercise(renamed.replaceAll('"a"', '"a|b"'), '角 / 右上', 'a|b'), base);
+  });
 
   it('keeps the wall and the sum of 12 independent on the same oblique hexagon side', () => {
     function exercise(file: string, first: string, last: string) {

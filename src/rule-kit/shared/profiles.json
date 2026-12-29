@@ -281,6 +281,7 @@
   {"genre":"tumbleweed","operator":"tumbleweed::Tumbleweed","layer":"vertexLine","topology":"octovertex","tools":["vertex-flower","vertex-split","vertex-rock"]},
   {"genre":"turn-and-run","operator":"measured_circuits::Kind::Run","layer":"line","tools":["number","question","junction","unused"]},
   {"genre":"turn-sums","operator":"turn_sums::TurnSums","layer":"line","tools":["ray-sum","unused"]},
+  {"genre":"turtle-shell-loop","operator":"turtle_shell_loop::TurtleShellLoop","layer":"vertexLine","topology":"hexo","tools":["edge-hex-count","diag-02","diag-03","diag-04","diag-13","diag-14","diag-15","diag-24","diag-25","diag-35"]},
   {"genre":"u-bahn","operator":"rim_clues::Kind::Bahn","layer":"line","tools":["outside-track-counts"]},
   {"genre":"unequal-length-mazes","operator":"friedman_paths::Path::Unequal","layer":"line","tools":["start","finish","unused"]},
   {"genre":"unparalleled","operator":"polygon_tours::Tour::Unparalleled","layer":"vertexLine","topology":"vertex","tools":["vertex-dot","unused"],"vertexSegments":true},

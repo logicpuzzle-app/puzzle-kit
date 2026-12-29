@@ -20,7 +20,10 @@ const words: Record<string, string> = {
   'outside-letter': 'Outside letter', 'outside-digit-sums': 'Digit sums', 'outside-stream-runs': 'Run lengths',
   'path-offset': 'Arrow and distance', 'depth-count': 'Count', 'diagonal-count': 'Arrow and count',
   'outside-in': 'Entrance', 'outside-out': 'Exit', 'edge-wall': 'Wall', 'edge-rope': 'Rope',
-  'edge-dozen': 'Sum of 12',
+  'edge-dozen': 'Sum of 12', 'edge-hex-count': 'Diagonal count on both sides',
+  'diag-02': 'Top to lower right', 'diag-03': 'Top to bottom', 'diag-04': 'Top to lower left',
+  'diag-13': 'Upper right to bottom', 'diag-14': 'Upper right to lower left', 'diag-15': 'Upper right to upper left',
+  'diag-24': 'Lower right to lower left', 'diag-25': 'Lower right to upper left', 'diag-35': 'Bottom to upper left',
   'sum-dots': 'Sum and dots', 'arrow-u': '↑', 'arrow-r': '→', 'arrow-d': '↓', 'arrow-l': '←',
   ne: '↗', se: '↘', sw: '↙', nw: '↖', 'total:?': 'Unknown total', 'dry-total:?': 'Unknown dry total',
 };

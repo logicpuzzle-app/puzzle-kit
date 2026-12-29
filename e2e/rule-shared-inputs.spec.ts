@@ -1400,6 +1400,57 @@ for (const [name, key, row, col] of cellMoves) {
   });
 }
 
+test('Turtle Shell Loop keeps crossed, fixed and drawn diagonals separate on a shared corner', async ({ page, isMobile }) => {
+  const { site, svg, tool, save, play } = await paired(page, 'turtle-shell-loop');
+  const pick = (target: Locator) => isMobile ? target.tap() : target.click();
+  const history = (name: string) => page.getByRole('button', { name, exact: true }).first().click();
+  await tool('diag-03');
+  await pick(site(3));
+  await tool('diag-35');
+  await pick(site(3));
+  expect((await save()).marks).toEqual([{ field: 'cells', value: 'chords:258' }]);
+  await play();
+  await expect(svg).toHaveAttribute('data-input-board', 'vertexLine');
+  await expect(svg.locator('[data-input-slot]')).toHaveCount(130);
+  await pick(site(0));
+  await expect(svg.locator('[data-move-end]')).toHaveCount(2);
+  await expect(site(18)).not.toHaveAttribute('data-move-end', 'true');
+  await pick(site(18));
+  expect(Object.keys((await save()).answer.symbols)).toHaveLength(0);
+  await pick(site(0));
+  await pick(site(12));
+  await site(0).focus();
+  await page.keyboard.press('Enter');
+  await site(11).focus();
+  await page.keyboard.press('Space');
+  const drawn = await save();
+  expect(Object.values(drawn.answer.symbols)).toMatchObject([
+    { symbolType: 'rule-chord', ruleChord: 'diag-02' },
+    { symbolType: 'rule-chord', ruleChord: 'diag-04' },
+  ]);
+  await page.locator('[data-answer-tool="0"]').click();
+  await pick(site(6));
+  await pick(site(11));
+  const snapshot = await save();
+  const marks = Object.values(snapshot.answer.symbols) as { cellId: string }[];
+  expect(marks).toHaveLength(3);
+  expect(new Set(marks.map(m => m.cellId)).size).toBe(1);
+  expect(marks[2]).toMatchObject({ pointType: 'cell', ruleChord: 'diag-14', symbolType: 'cross' });
+  await history('元に戻す');
+  expect((await save()).answer).toEqual(drawn.answer);
+  await history('やり直す');
+  expect((await save()).answer).toEqual(snapshot.answer);
+  await page.reload();
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+    name: 'diagonals.json', mimeType: 'application/json', buffer: snapshot.buffer,
+  });
+  await expect(svg).toBeVisible();
+  const restored = await save();
+  expect(restored.answer).toEqual(snapshot.answer);
+  expect(restored.marks).toEqual(snapshot.marks);
+});
+
 for (const [key, name] of [['rule-0399', 'Honey Dozen'], ['slicy', 'Slicy']]) {
   test(name + ' saves a sloping hexagon wall by both cells and restores independent clues', async ({ page, isMobile }) => {
     const { svg, site, tool, save, play, content } = await paired(page, key);

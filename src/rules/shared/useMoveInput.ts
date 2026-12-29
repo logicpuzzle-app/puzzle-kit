@@ -14,7 +14,7 @@ export function useMoveInput(inputs: CommonInputs, view: InputView, items: Site[
   const { answer, erase, problem, session: { store }, reject } = inputs;
   const layout = view.answer.layers.find(entry => entry.layer === inputs.layer)!;
   const { targets, fixed, values } = layout;
-  const enabled = !problem && !!targets.pairs;
+  const enabled = !problem && (!!targets.pairs || !!view.mapping.mesh);
   const [selection, select] = useState<Pick>();
   const [hover, setHover] = useState<Site>();
   const active = useRef<Drag | null>(null);
@@ -34,6 +34,9 @@ export function useMoveInput(inputs: CommonInputs, view: InputView, items: Site[
     setHover(undefined);
   }
   function slot(a: Site, b: Site) {
+    // A corner shared by three hexagons has one site in this view.
+    // Corner offsets are local to these items and never go into a save.
+    if (view.mapping.mesh) return view.mapping.mesh.links.get(a.slot)?.get(b.slot);
     return targets.pairs?.get(pair(a.target.id, b.target.id));
   }
   function finish(first: Pick, end: Site, remove: boolean) {

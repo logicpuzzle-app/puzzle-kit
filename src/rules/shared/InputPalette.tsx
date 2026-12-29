@@ -101,7 +101,7 @@ function Answers({ inputs, view, layout }: Props & { layout: InputView['answer']
   const swatch = (number: number) => layout.targets.pairs ? moveColor(layout.lineMode, number) :
     layout.lineMode === 'color' && number ? number === 1 ? 'red' : 'blue' : undefined;
   const pairedCells = view.spec.layers.includes('shade') && view.spec.layers.includes('value');
-  const segments = view.spec.vertexSegments || view.spec.topology === 'pairs' && layer === 'line';
+  const segments = !!view.mapping.mesh || view.spec.vertexSegments || view.spec.topology === 'pairs' && layer === 'line';
   const count = segments && view.source.showAnswerLayer
     ? layout.values.filter(n => n === 0).length : 0;
   const tools = <>

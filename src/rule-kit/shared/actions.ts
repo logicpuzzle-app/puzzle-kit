@@ -10,7 +10,7 @@ import { structuralKey } from '../sets';
 import { answerEntry, readAnswer, type Entry } from './answer';
 import { hexLayout } from './hexLayout';
 import { inputContext, inputProjection } from './board';
-import { blankInput, growthArrow, problemMark, requireInput, settingsFor } from './marks';
+import { blankInput, growthArrow, problemMark, requireInput, settingsFor, sideCount } from './marks';
 import type { Fields, InputModule, InputSettings, InputProfile, Location, Mark } from './profile';
 import type { Drawing } from './shapes';
 import { inputTargets, targetSlot, type InputTargets, type Target } from './targets';
@@ -88,7 +88,7 @@ function commit(store: Store, view: InputView, changes: PuzzleAction[], problem:
           const value = previous.values[slot];
           // A new or removed dot can shift every later answer slot. Look
           // up retained strokes by their actual endpoints on the new board.
-          const nextSlot = previous.targets.pairs ? targetSlot(currentLayer.targets, previous.targets.items[slot]) : slot;
+          const nextSlot = previous.targets.pairs || previous.targets.parts ? targetSlot(currentLayer.targets, previous.targets.items[slot]) : slot;
           if (nextSlot === undefined || currentLayer.fixed[nextSlot] !== null || value === null || !currentLayer.accepts(value))
             changes.push(remove(entry));
         }
@@ -231,7 +231,8 @@ export function writeClues(store: Store, view: InputView, field: Location, marks
     if (previous) changes.push(remove(previous));
     if (!erase) {
       if (field === 'borders' && value !== 1) return false;
-      if (target.side && field === 'edgeClues' && (view.spec.genre !== 'honey-dozen' || value !== 'dozen')) return false;
+      if (target.side && field === 'edgeClues' && !(view.spec.genre === 'honey-dozen' && value === 'dozen' ||
+          view.spec.genre === 'turtle-shell-loop' && sideCount(value))) return false;
       changes.push(add(problemMark(target, field, value)));
       corner ||= field === 'outside' && target.kind === 'vertex';
     }
