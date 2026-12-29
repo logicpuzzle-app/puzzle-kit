@@ -40,6 +40,7 @@ export function readMove(table: TargetTable, line: LineElement, mode: InputProfi
   const kind = table.pairKind;
   if (!kind || typeof from !== 'string' || typeof to !== 'string' || line.fromType !== kind || line.toType !== kind ||
       line.lineTarget !== (kind === 'cell' ? 'cell' : 'edge') || line.edgeId !== undefined || line.boundaryClue !== undefined ||
+      line.ruleSide !== undefined ||
       line.isFree || line.style !== 'solid' || (ruleExcluded !== undefined && ruleExcluded !== true))
     throw Error('Invalid move endpoints');
   const slot = table.pairs?.get(pair(from, to));

@@ -1,5 +1,5 @@
 import { algorithm } from '../../algorithms/runtime.js';
-import type { BoardWithGenre, InputModule, Vocabulary } from './profile.js';
+import type { BoardWithGenre, InputModule, InputProfile, Vocabulary } from './profile.js';
 
 type Center = [number, number];
 export interface HexLayout {
@@ -8,10 +8,24 @@ export interface HexLayout {
   pairs: [number, number][];
   shade?: (0 | null)[];
   line?: (0 | null)[];
+  value?: (number | null)[];
 }
 
 export function hexInput(pattern: unknown) {
   return pattern === 'hexo' || pattern === 'hex-staggered';
+}
+
+export type HexSide = { cells: [number, number]; ends: [Center, Center] };
+
+// Only geometry is reusable. Resolve both cell references on the current board.
+let lastGeometry: { h: number; w: number; sides: HexSide[] } | undefined;
+export function hexSides(spec: InputProfile, h: number, w: number) {
+  if (spec.topology !== 'hexo' || !spec.tools.includes('region')) return;
+  if (lastGeometry?.h === h && lastGeometry.w === w) return lastGeometry.sides;
+  const sides = algorithm<HexSide[]>({ inputHexSides: [h, w] });
+  if (!sides) throw Error('Invalid hexagonal sides');
+  lastGeometry = { h, w, sides };
+  return sides;
 }
 
 export function hexBoard({ h, w, cells, genre, brickLayout }: BoardWithGenre) {
@@ -24,6 +38,7 @@ export function hexLayout(board: BoardWithGenre, api: InputModule, options: Voca
   if (brick !== (typeof options.rowShift === 'function') || brick !== (typeof options.activeCell === 'function') ||
       (['arrow-loop', 'pointing-at-the-crowd'].includes(genre) !== (typeof options.combineClue === 'function')) ||
       (['tawamurenga', 'pointing-at-the-crowd', 'rgb-loop'].includes(genre) !== (typeof options.fixed?.shade === 'function')) ||
+      (genre === 'honey-dozen' ? options.givenLink !== 'dozen' : options.givenLink !== undefined) ||
       options.linePairs !== undefined || options.answerMarks !== undefined)
     throw Error('Incompatible hexagonal inputs');
   const layout = algorithm<HexLayout>({ inputHexLayout: hexBoard(board) });

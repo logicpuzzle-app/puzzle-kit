@@ -72,12 +72,13 @@ export async function verifyInputs(session: ProgramSession, runtime: RuleRuntime
 
   // Some unmarked boards are solved by the givens alone. Flip a genuine
   // editable fact instead of assuming the untouched board must be wrong.
-  for (const { layer, fixed, choices, accepts } of solution.layers) {
+  for (const { layer, fixed, choices, allowed, accepts } of solution.layers) {
     const slot = fixed.findIndex(v => v === null);
     if (slot < 0) continue;
     // Some palettes require a direction and have no "empty" choice.
     const correct = solution.state[layer][slot];
-    const alternatives = choices?.map(([n]) => Number(n)) ?? [1];
+    // Fixed positive domains (e.g. Honey Dozen) can omit both a palette and zero.
+    const alternatives = choices?.map(([n]) => Number(n)) ?? allowed ?? [1];
     const wrong = [0, ...alternatives].find(n => n !== correct && accepts(n));
     assert(wrong !== undefined, 'No alternative for ' + layer);
     const live = current();

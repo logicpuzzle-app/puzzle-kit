@@ -5,7 +5,7 @@ import { validField, type Drawing, type Figure } from './shapes.js';
 import { isMovePattern, moves, type MovePattern } from './moves.js';
 import { pointDomain, type PointDomain } from './pointDomain.js';
 import { denseSegments, vertexSegments, type SegmentDomain } from './vertexSegments.js';
-import { hexInput, hexLayout, type HexLayout } from './hexLayout.js';
+import { hexInput, hexLayout, hexSides, type HexLayout } from './hexLayout.js';
 import signatures from './profiles.json' with { type: 'json' };
 
 export interface InputProfile {
@@ -80,6 +80,7 @@ export interface Vocabulary {
   rowShift?: unknown;
   activeCell?: (board: BoardWithGenre, slot: number) => boolean;
   pairEndpoint?: (clue: Mark) => boolean;
+  givenLink?: unknown;
   linePairs?: unknown;
   drawLink?: unknown;
   vertexPairs?: unknown;
@@ -143,11 +144,11 @@ const profiles = new Map<string, InputProfile>(signatures.map(({ layer, layers, 
     throw Error('Unsupported shared answer layers');
   const { lineMode, topology } = spec;
   if (hexInput(topology)) {
-    const shade = spec.genre === 'tawamurenga' || spec.genre === 'pointing-at-the-crowd';
+    const shade = ['tawamurenga', 'pointing-at-the-crowd', 'slicy'].includes(spec.genre);
     const mode = spec.genre === 'rgb-loop' ? 'rgb' : spec.genre === 'bouba-kiki-loop' ? 'bouba' : undefined;
     if (spec.rim || spec.corners || spec.diamond || lineMode !== mode ||
         (topology === 'hex-staggered') !== (spec.genre === 'tawamurenga') ||
-        names.join(',') !== (mode === 'rgb' ? 'shade,line' : shade ? 'shade' : 'line'))
+        names.join(',') !== (mode === 'rgb' ? 'shade,line' : shade ? 'shade' : spec.genre === 'honey-dozen' ? 'value' : 'line'))
       throw Error('Unsupported hexagonal layers');
   }
   if (spec.vertexSegments && (topology !== 'vertex' || names.join(',') !== 'vertexLine' || lineMode || spec.diamond))
@@ -209,7 +210,7 @@ export function sharedProfile(constraints: readonly Constraint[]) {
 export const locations = ['cells', 'borders', 'edgeClues', 'vertexClues', 'outside'] as const;
 export function inputSizes(spec: InputProfile, h: number, w: number) {
   const profile = sharedEditor(spec.operator)!.profile;
-  const edges = h * (w - 1) + w * (h - 1);
+  const edges = hexSides(spec, h, w)?.length ?? h * (w - 1) + w * (h - 1);
   return {
     cells: h * w, borders: profile.regions ? edges : undefined,
     edgeClues: profile.edgeClue ? edges : undefined,
@@ -301,6 +302,7 @@ export function acceptedBoard(api: InputModule, spec: InputProfile, raw: unknown
 // Require the installed drawing and codes to agree with the profile.
 function compatiblePalette(spec: InputProfile, layer: AnswerLayer, options: Vocabulary, choices?: Palette) {
   if (hexInput(spec.topology)) {
+    if (layer === 'value') return spec.genre === 'honey-dozen' && !choices;
     if (layer === 'shade') return !choices;
     if (layer !== 'line' || !!spec.lineMode !== (typeof options.lineClass === 'function')) return false;
     if (!spec.lineMode) return !choices;
@@ -370,7 +372,8 @@ export function initialLayers(api: InputModule, spec: InputProfile, board: Board
   const strict = spec.layers.length > 1 || !!spec.topology;
   if (Object.keys(initial).length !== spec.layers.length) throw Error('Unexpected answer layers');
   return spec.layers.map(layer => {
-    const expected = strokes?.fixed ?? (layer === 'line' ? hex?.line ?? points?.line : hex?.shade ?? points?.shade);
+    const expected = strokes?.fixed ?? (layer === 'value' ? hex?.value :
+      layer === 'line' ? hex?.line ?? points?.line : hex?.shade ?? points?.shade);
     const count = expected ? expected.length : isMovePattern(spec.topology) ? moves(spec.topology, h, w).length :
       layer === 'vertexMark' ? (h + 1) * (w + 1) :
       layer === 'vertexLine' ? (h + 1) * w + h * (w + 1) :
@@ -386,6 +389,7 @@ export function initialLayers(api: InputModule, spec: InputProfile, board: Board
         !Array.from(fixed).every(v => v === null || Number.isInteger(v) && v >= 0 && v <= (strict ? max : 65535)))
       throw Error('Incompatible answer layer');
     if (strict && (!compatiblePalette(spec, layer, options, choices) ||
+        (spec.genre === 'honey-dozen' && max !== 9) ||
         (spec.genre === 'wagiri' && fixed.some(v => v === 0)) ||
         (layer === 'value' && choices && max !== choices.length - 1)))
       throw Error('Incompatible answer palette');
@@ -412,7 +416,8 @@ export function inputPlan(shared: InputProfile, raw?: unknown): ProgramBoardPlan
   }
   // Shared programs use the complete layer list for editing and checking.
   // Report the primary tool to clients that only display one answer type.
-  if (layers.includes('value')) return { ...plan, sample, answer: 'number', digits: { min: 0, marks: [] } };
+  if (layers.includes('value')) return { ...plan, sample, answer: 'number',
+    digits: { min: shared.genre === 'honey-dozen' ? 1 : 0, marks: [] } };
   if (layers.includes('vertexMark')) return { ...plan, sample, answer: 'vertexMark' };
   const path = layers.find(layer => layer === 'line' || layer === 'border' || layer === 'vertexLine');
   if (path && path !== 'vertexLine' && layers.includes('shade')) return { ...plan, sample, answer: 'path', path, shade: true, edgeCrosses: true };

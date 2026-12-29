@@ -31,7 +31,8 @@ export function checkedLayers(spec: InputProfile, api: InputModule, board: Board
     // Use the exact codes for diagonals. In particular, an absent entry
     // in Wagiri is null. A stored zero or a solved zero is invalid there.
     const codes = choices?.map(([n]) => Number(n));
-    const allowed = codes && !spec.topology ? [0, ...codes] : codes;
+    const allowed = spec.genre === 'honey-dozen' && layer === 'value' ? [1, 2, 3, 4, 5, 6, 7, 8, 9] :
+      codes && !spec.topology ? [0, ...codes] : codes;
     const accepts = (n: number) => Number.isInteger(n) && n >= 0 && n <= max && (!allowed || allowed.includes(n));
     const categorical = layer === 'value' || (layer === 'shade' && max > 1);
     const kind = table.pairKind ?? (layer === 'vertexMark' ? 'vertex' :

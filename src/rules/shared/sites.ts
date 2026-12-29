@@ -47,7 +47,7 @@ export function sites(view: InputView, field: Location | undefined, english: boo
   // The pack keeps padding in its rectangular arrays. Only real cells
   // participate in focus, gestures and hit testing. Keep their storage slots.
   return targets.items.map((target, slot): Site | undefined => {
-    const center = mapping.hex?.centers[slot];
+    const center = target.side ? undefined : mapping.hex?.centers[slot];
     if (center === null) return;
     let ends: Site['ends'];
     let point: Point;
@@ -55,6 +55,10 @@ export function sites(view: InputView, field: Location | undefined, english: boo
     if (field === 'outside') {
       point = spaces[slot].center;
       radius = 18;
+    } else if (target.side) {
+      ends = target.side;
+      point = mid(...ends);
+      radius = 13;
     } else if (target.placement) {
       const { from, fromType, to, toType } = target.placement;
       ends = [centers(fromType, from), centers(toType, to)];
@@ -71,13 +75,21 @@ export function sites(view: InputView, field: Location | undefined, english: boo
     const locked = endpoints ? !active.has(target.id) : field === 'vertexClues' && board.genre === 'nikuzuke'
       ? !options.canPlace?.(board, field, slot, 'cross') : !field && layout.fixed[slot] !== null;
     const previous = field ? board[field]?.[slot] : endpoints ? undefined : layout.fixed[slot] ?? layout.values[slot];
-    const kind = field === 'outside' ? 'outside' : target.kind;
+    const kind = field === 'outside' ? 'outside' : target.side ? 'edge' : target.kind;
     const name = english ? kind : { outside: '盤外', edge: '辺', vertex: '頂点', cell: 'マス' }[kind];
     // Display rotation does not change row/column addresses. The four
     // corners come from the current board's vertex table, never an ID.
     let diamond: Site['diamond'];
     let place = String(slot + 1);
-    if (kind === 'cell' || kind === 'vertex') {
+    if (target.side) {
+      place = [target.id, target.peer].map(id => {
+        const index = id === undefined ? undefined : cells.index.cell.get(id);
+        const position = index === undefined ? undefined : cells.items[index].position;
+        if (!position) throw Error('Unresolved hexagon side');
+        const { row, col } = position;
+        return english ? `row ${row + 1}, column ${col + 1}` : `${row + 1}行${col + 1}列`;
+      }).join(english ? ' to ' : 'と');
+    } else if (kind === 'cell' || kind === 'vertex') {
       if (!target.position) throw Error('Missing input coordinates');
       const { row, col } = target.position;
       place = english ? `row ${row + 1}, column ${col + 1}` : `${row + 1}行${col + 1}列`;
@@ -92,7 +104,7 @@ export function sites(view: InputView, field: Location | undefined, english: boo
     const text = previous == null ? '' : names?.get(Number(previous)) ?? String(previous);
     const clue = field && !english && text ? options.labels?.[text] ?? text : text;
     const label = [name, place, clue, locked && (english ? 'Fixed' : '固定')].filter(Boolean).join(' ');
-    const hex = mapping.hex?.outline?.map(([dx, dy]) => ({ x: point[0] + dx, y: point[1] + dy }));
+    const hex = target.side ? undefined : mapping.hex?.outline?.map(([dx, dy]) => ({ x: point[0] + dx, y: point[1] + dy }));
     return { target, slot, point, radius, ends, locked, label, diamond, hex };
   }).filter((site): site is Site => !!site);
 }

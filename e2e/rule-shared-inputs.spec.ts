@@ -1400,6 +1400,71 @@ for (const [name, key, row, col] of cellMoves) {
   });
 }
 
+for (const [key, name] of [['rule-0399', 'Honey Dozen'], ['slicy', 'Slicy']]) {
+  test(name + ' saves a sloping hexagon wall by both cells and restores independent clues', async ({ page, isMobile }) => {
+    const { svg, site, tool, save, play, content } = await paired(page, key);
+    const history = (name: string) => page.getByRole('button', { name, exact: true }).first().click();
+    const undo = () => history('元に戻す');
+    const redo = () => history('やり直す');
+    const pick = (target: Locator) => isMobile ? target.tap() : target.click();
+    const problem = (file: { buffer: Buffer }) => JSON.parse(file.buffer.toString()).board.state.problem;
+    const honey = key === 'rule-0399';
+    await tool('region');
+    await expect(svg).toHaveAttribute('data-input-board', 'borders');
+    await expect(site(1)).toHaveAccessibleName(/辺 1行4列と2行3列/);
+    const blank = await content();
+    await pick(site(1));
+    const initial = await save();
+    expect(Object.values(problem(initial).lines)).toMatchObject([{
+      lineTarget: 'cell', fromType: 'cell', toType: 'cell', ruleSide: 'region',
+    }]);
+    const wall = await content();
+    expect(wall).not.toEqual(blank);
+    await site(1).focus();
+    await page.keyboard.press('Space');
+    expect(await content()).toEqual(blank);
+    await undo();
+    expect(await content()).toEqual(wall);
+    if (honey) {
+      await tool('edge-dozen');
+      await pick(site(1));
+      const withSum = await save();
+      const lines = Object.values(problem(withSum).lines) as { ruleSide: string; from: string; to: string }[];
+      expect(lines.map(l => l.ruleSide).sort()).toEqual(['dozen', 'region']);
+      expect([lines[0].from, lines[0].to]).toEqual([lines[1].from, lines[1].to]);
+      expect(await content()).not.toEqual(wall);
+      await tool('region');
+      await pick(site(1));
+      expect(Object.values(problem(await save()).lines)).toMatchObject([{ ruleSide: 'dozen' }]);
+      await undo();
+      expect(problem(await save()).lines).toEqual(problem(withSum).lines);
+    }
+    await tool('unused');
+    await pick(site(5));
+    await play();
+    await expect(site(5)).toHaveAttribute('aria-disabled', 'true');
+    if (honey) await expect(page.locator('[data-answer-tool="0"]')).toHaveCount(0);
+    await page.locator('[data-answer-tool="' + (honey ? 9 : 1) + '"]').click();
+    await pick(site(3));
+    const snapshot = await save();
+    const field = honey ? 'numbers' : 'surfaces';
+    expect(Object.keys(snapshot.answer[field])).toHaveLength(1);
+    await undo();
+    expect(Object.keys((await save()).answer[field])).toHaveLength(0);
+    await redo();
+    expect((await save()).answer).toEqual(snapshot.answer);
+    await page.reload();
+    await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+    await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+      name: 'rooms.json', mimeType: 'application/json', buffer: snapshot.buffer,
+    });
+    await expect(svg).toBeVisible();
+    const restored = await save();
+    expect(problem(restored)).toEqual(problem(snapshot));
+    expect(restored.answer).toEqual(snapshot.answer);
+  });
+}
+
 test('Tawamurenga reflows the outer bricks and undoes one change together with its clue', async ({ page }) => {
   const { svg, site, save, tool, bar, play } = await paired(page, 'rule-0085');
   const offsets = page.locator('[data-input-field="brickLayout"] select');

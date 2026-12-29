@@ -8,7 +8,7 @@ import {
   type ClueMark, type InputSettings, type Location,
 } from './profile';
 import { decodeFigures, encodeFigures } from './shapes';
-import type { InputTargets, Target, TargetTable } from './targets';
+import { targetSlot, type InputTargets, type Target, type TargetTable } from './targets';
 
 export function requireInput(valid: unknown): asserts valid {
   if (!valid) throw Error('Invalid or unresolved board mark');
@@ -27,7 +27,7 @@ export const branches = [
 export function lineSlot(targets: TargetTable, line: LineElement, mode?: InputProfile['lineMode']) {
   const slot = line.edgeId === undefined ? undefined : targets.index.edge.get(line.edgeId);
   const p = slot === undefined ? undefined : targets.items[slot]?.placement;
-  requireInput(line.ruleExcluded === undefined);
+  requireInput(line.ruleExcluded === undefined && line.ruleSide === undefined);
   requireInput(mode === 'branches' ? branches.some(b => b.name === line.ruleColor) :
     mode === 'color' ? line.ruleColor === 'red' || line.ruleColor === 'blue' : line.ruleColor === undefined);
   requireInput(slot !== undefined && p && (mode === 'directed'
@@ -42,6 +42,32 @@ export function stroke(target: Target, layer: 'problem' | 'answer'): LineElement
   requireInput(target.placement);
   return { id: generateId('l'), ...target.placement, style: 'solid', thickness: 'normal',
     layer, color: layer === 'problem' ? '#222222' : '#1155aa' };
+}
+
+export function problemMark(target: Target, field: Location, value: ClueMark['value']): LineElement | SymbolElement {
+  if (target.side) {
+    requireInput(target.kind === 'cell' && typeof target.peer === 'string' &&
+      (field === 'borders' && value === 1 || field === 'edgeClues' && value === 'dozen'));
+    const wall = field === 'borders';
+    return { id: generateId('l'), from: target.id, to: target.peer, fromType: 'cell', toType: 'cell',
+      lineTarget: 'cell', ruleSide: wall ? 'region' : 'dozen', style: 'solid', thickness: 'normal',
+      layer: 'problem', color: wall ? '#222222' : '#aaa69c' };
+  }
+  return field === 'borders' ? stroke(target, 'problem') : clue(target, field, value);
+}
+
+function readSide(mapping: InputTargets, line: LineElement) {
+  const { from, to, ruleSide } = line;
+  requireInput(typeof from === 'string' && typeof to === 'string' && line.fromType === 'cell' &&
+    line.toType === 'cell' && line.lineTarget === 'cell' && line.edgeId === undefined &&
+    (ruleSide === 'region' || ruleSide === 'dozen') && line.ruleColor === undefined &&
+    line.boundaryClue === undefined && line.ruleExcluded === undefined && !line.isFree &&
+    line.style === 'solid' && !line.directed && !line.arrowDirection);
+  const field = ruleSide === 'region' ? 'borders' : 'edgeClues';
+  const table = mapping.problem[field];
+  const slot = targetSlot(table, { kind: 'cell', id: from, peer: to });
+  requireInput(slot !== undefined && table.items[slot].side);
+  return { field, slot } as const;
 }
 
 export function clue(target: Target, field: ClueMark['field'], value: ClueMark['value']): SymbolElement {
@@ -111,13 +137,9 @@ export function problemMarks(mapping: InputTargets, spec: InputProfile, data: In
     if (value === null || (field === 'borders' && !value)) return;
     const target = mapping.problem[field].items[i];
     requireInput(target);
-    if (field === 'borders') {
-      const line = stroke(target, 'problem');
-      out.lines[line.id] = line;
-    } else {
-      const symbol = clue(target, field, value);
-      out.symbols[symbol.id] = symbol;
-    }
+    const mark = problemMark(target, field, value);
+    if ('symbolType' in mark) out.symbols[mark.id] = mark;
+    else out.lines[mark.id] = mark;
   });
   return out;
 }
@@ -166,10 +188,17 @@ export function readProblem(mapping: InputTargets, spec: InputProfile, api: Inpu
     refs[field].set(slot, symbol);
   }
   for (const [key, line] of Object.entries(problem.lines)) {
-    const slot = lineSlot(mapping.problem.borders, line);
-    requireInput(line.id === key && line.layer === 'problem' && data.borders && data.borders[slot] === 0);
-    data.borders[slot] = 1;
-    refs.borders.set(slot, line);
+    requireInput(line.id === key && line.layer === 'problem');
+    const { field, slot } = mapping.problem.borders.pairs ? readSide(mapping, line) :
+      { field: 'borders' as const, slot: lineSlot(mapping.problem.borders, line) };
+    if (field === 'borders') {
+      requireInput(data.borders && data.borders[slot] === 0);
+      data.borders[slot] = 1;
+    } else {
+      requireInput(spec.genre === 'honey-dozen' && data.edgeClues && data.edgeClues[slot] === null);
+      data.edgeClues[slot] = 'dozen';
+    }
+    refs[field].set(slot, line);
   }
   const board = acceptedBoard(api, spec, data);
   return { board, data, refs };

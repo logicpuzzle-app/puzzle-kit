@@ -46,7 +46,7 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
   ]);
   const hexPrograms = new Set([
     'tawamurenga', 'pointing-at-the-crowd', 'honey-circuit', 'arrow-loop', 'hex-loop', 'hex-turn',
-    'bouba-kiki-loop', 'ornamented-tree', 'rgb-loop', 'tring-tring',
+    'bouba-kiki-loop', 'ornamented-tree', 'rgb-loop', 'tring-tring', 'honey-dozen', 'slicy',
   ]);
   const segmentsAtVertices = new Set([
     'kouchoku', 'oddstitch', 'unparalleled', 'taj-mahal', 'unrectangles', 'untangram',
@@ -83,13 +83,14 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
       assert.equal(!!current.board.shared.vertexSegments, segmentsAtVertices.has(genre));
       if (hexPrograms.has(genre)) {
         const brick = genre === 'tawamurenga';
-        const shade = brick || genre === 'pointing-at-the-crowd';
+        const shade = brick || genre === 'pointing-at-the-crowd' || genre === 'slicy';
+        const value = genre === 'honey-dozen';
         const both = genre === 'rgb-loop';
-        const ready = genre === 'honey-circuit' || genre === 'tring-tring';
+        const ready = genre === 'honey-circuit' || genre === 'tring-tring' || genre === 'slicy';
         assert.deepEqual(old, ready ? ['layout'] : both ? ['layout', 'inputs', 'layers'] : ['layout', 'inputs'], row.key);
-        assert.deepEqual(layers, both ? ['shade', 'line'] : [shade ? 'shade' : 'line']);
+        assert.deepEqual(layers, both ? ['shade', 'line'] : [shade ? 'shade' : value ? 'value' : 'line']);
         assert.equal(current.board.shared.topology, brick ? 'hex-staggered' : 'hexo');
-        assert.equal(current.board.answer, shade ? 'shade' : 'path');
+        assert.equal(current.board.answer, shade ? 'shade' : value ? 'number' : 'path');
       } else if (segmentsAtVertices.has(genre)) {
         // Check the Engine menu by itself, before any optional catalog has supplied additional tools.
         assert.deepEqual(old, genre === 'unrectangles' ? ['layout'] : ['layout', 'inputs'], row.key);

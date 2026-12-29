@@ -352,6 +352,8 @@ export interface LineElement {
   ruleColor?: 'red' | 'blue' | 'yellow' | 'magenta' | 'cyan' | 'green';
   /** A player excluded the connection between two points without a grid edge. */
   ruleExcluded?: true;
+  /** A problem mark on the shared side of two hexagonal cells. */
+  ruleSide?: 'region' | 'dozen';
 
   // For freehand lines (not snapped to grid)
   isFree?: boolean;

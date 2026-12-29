@@ -3,6 +3,7 @@ import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from
 import { useTranslation } from 'react-i18next';
 import { writeGrowth, type InputView } from '../../rule-kit/shared/actions';
 import { readAnswer } from '../../rule-kit/shared/answer';
+import { targetSlot } from '../../rule-kit/shared/targets';
 import { locationOf } from '../../rule-kit/shared/tools';
 import type { CanvasProps } from '../../components/canvas/CanvasOverride';
 import { useInputs, type CommonInputs } from './context';
@@ -46,7 +47,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
     selected.targets.pairKind === 'vertex' ? view.mapping.problem.vertexClues : view.mapping.problem.cells;
   const focusedSlot = focused && focused.field === field && focused.layer === inputs.layer && focused.grid === grid &&
     focused.topology === topology && focused.useTopology === useTopology
-    ? focusTable.index[focused.target.kind].get(focused.target.id)
+    ? targetSlot(focusTable, focused.target)
     : undefined;
   const focusIndex = focusedSlot !== undefined && items.some(site => site.slot === focusedSlot)
     ? focusedSlot : items[0]?.slot;
@@ -206,7 +207,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
           {!preview && items.map(site => {
             const { point, slot, locked, label, radius } = site;
             const r = site.hex ? 16 : radius - 2;
-            return <rect key={JSON.stringify([field ?? selected.layer, site.target.kind, site.target.id])} data-input-slot={slot} role="button" aria-label={label}
+            return <rect key={JSON.stringify([field ?? selected.layer, site.target.kind, site.target.id, site.target.peer])} data-input-slot={slot} role="button" aria-label={label}
               aria-pressed={moves.enabled ? moves.start === site : undefined}
               aria-description={moves.descriptions.get(site)}
               data-move-end={moves.descriptions.has(site) || undefined}

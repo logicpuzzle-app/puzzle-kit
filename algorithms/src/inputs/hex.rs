@@ -17,6 +17,8 @@ enum Rule {
     OrnamentedTree,
     RgbLoop,
     TringTring,
+    HoneyDozen,
+    Slicy,
 }
 
 #[derive(Deserialize)]
@@ -47,6 +49,8 @@ pub(crate) struct Channels {
     shade: Option<Values>,
     #[serde(skip_serializing_if = "Option::is_none")]
     line: Option<Values>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    value: Option<Values>,
 }
 
 #[derive(Deserialize)]
@@ -55,6 +59,73 @@ pub(crate) struct Submission {
     board: Board,
     shade: Option<Layer>,
     line: Option<Layer>,
+    value: Option<Layer>,
+}
+
+fn axial(h: usize, w: usize, i: usize) -> Option<Point> {
+    let (x, y) = (i % w, i / w);
+    let trim = (h.min(w) - 1) / 2;
+    (trim..=(w + h - 2 - trim))
+        .contains(&(x + y))
+        .then_some([48.0 * x as f64 + 24.0 * y as f64, 1.5 * radius() * y as f64])
+}
+
+fn radius() -> f64 {
+    48.0 / 3.0_f64.sqrt()
+}
+
+fn neighbors(h: usize, w: usize, centers: &[Option<Point>]) -> Vec<[usize; 2]> {
+    let mut pairs = Vec::new();
+    // In pack order the later neighbors are east, southwest and southeast.
+    for (i, point) in centers.iter().enumerate() {
+        if point.is_none() {
+            continue;
+        }
+        let x = i % w;
+        let mut add = |j: usize| {
+            if centers[j].is_some() {
+                pairs.push([i, j]);
+            }
+        };
+        if x + 1 < w {
+            add(i + 1)
+        }
+        if i + w < h * w {
+            if x > 0 {
+                add(i + w - 1)
+            }
+            add(i + w);
+        }
+    }
+    pairs
+}
+
+#[derive(Serialize)]
+pub(crate) struct Side {
+    pub(crate) cells: [usize; 2],
+    ends: [Point; 2],
+}
+
+/// A side belongs to the two original matrix locations. Its drawn segment
+/// is perpendicular to their link and ends at the two common corners.
+pub(crate) fn sides([h, w]: [usize; 2]) -> Option<Vec<Side>> {
+    if !(1..=50).contains(&h) || !(1..=50).contains(&w) {
+        return None;
+    }
+    let centers = (0..h * w).map(|i| axial(h, w, i)).collect::<Vec<_>>();
+    let mut sides = Vec::new();
+    for [i, j] in neighbors(h, w, &centers) {
+        let [x, y] = centers[i]?;
+        let [u, v] = centers[j]?;
+        let [a, b] = [(x + u) * 0.5, (y + v) * 0.5];
+        let scale = 0.5 / 3.0_f64.sqrt();
+        let [dx, dy] = [(y - v) * scale, (u - x) * scale];
+        sides.push(Side {
+            cells: [i, j],
+            ends: [[a - dx, b - dy], [a + dx, b + dy]],
+        });
+    }
+    Some(sides)
 }
 
 impl Board {
@@ -72,8 +143,7 @@ impl Board {
         }
         let brick = rule == Tawamurenga;
         let layout = self.brick_layout.unwrap_or(3);
-        let trim = (h.min(w) - 1) / 2;
-        let radius = 48.0 / 3.0_f64.sqrt();
+        let radius = radius();
         let outline = (!brick).then_some([
             [0.0, -radius],
             [24.0, -0.5 * radius],
@@ -95,10 +165,15 @@ impl Board {
                     48.0 * y as f64 + 24.0,
                 ])
             } else {
-                (trim..=(w + h - 2 - trim))
-                    .contains(&(x + y))
-                    .then_some([48.0 * x as f64 + 24.0 * y as f64, 1.5 * radius * y as f64])
+                axial(h, w, i)
             };
+            if matches!(rule, HoneyDozen | Slicy)
+                && !value.is_null()
+                && value != "unused"
+                && !(rule == HoneyDozen && matches!(value.as_u64(), Some(1..=9)))
+            {
+                return None;
+            }
             if rule == RgbLoop
                 && !value.is_null()
                 && !matches!(
@@ -123,7 +198,20 @@ impl Board {
             }
             centers.push(point);
         }
-        let shade = matches!(rule, Tawamurenga | PointingAtTheCrowd | RgbLoop).then(|| {
+        let value = (rule == HoneyDozen).then(|| {
+            self.cells
+                .iter()
+                .enumerate()
+                .map(|(i, c)| {
+                    if centers[i].is_none() || c == "unused" {
+                        Some(0)
+                    } else {
+                        c.as_u64().map(|n| n as u16)
+                    }
+                })
+                .collect()
+        });
+        let shade = matches!(rule, Tawamurenga | PointingAtTheCrowd | RgbLoop | Slicy).then(|| {
             self.cells
                 .iter()
                 .enumerate()
@@ -138,49 +226,31 @@ impl Board {
                 .collect()
         });
         let mut pairs = Vec::new();
-        let line = (!matches!(rule, Tawamurenga | PointingAtTheCrowd)).then(|| {
-            // In provider order the later neighbors are east, southwest,
-            // then southeast. No row wrap or edge into an inactive corner.
-            for (i, point) in centers.iter().enumerate() {
-                if point.is_none() {
-                    continue;
-                }
-                let x = i % w;
-                let mut add = |j: usize| {
-                    if centers[j].is_some() {
-                        pairs.push([i, j]);
-                    }
+        let line =
+            (!matches!(rule, Tawamurenga | PointingAtTheCrowd | Slicy | HoneyDozen)).then(|| {
+                pairs = neighbors(h, w, &centers);
+                let blocked = |c: &Value| {
+                    c == "unused"
+                        || match rule {
+                            HoneyCircuit => c == "white" || c == "black",
+                            ArrowLoop => c == "cross",
+                            HexLoop => c.is_number(),
+                            RgbLoop => arrow(c),
+                            _ => false,
+                        }
                 };
-                if x + 1 < w {
-                    add(i + 1);
-                }
-                if i + w < h * w {
-                    if x > 0 {
-                        add(i + w - 1);
-                    }
-                    add(i + w);
-                }
-            }
-            let blocked = |c: &Value| {
-                c == "unused"
-                    || match rule {
-                        HoneyCircuit => c == "white" || c == "black",
-                        ArrowLoop => c == "cross",
-                        HexLoop => c.is_number(),
-                        RgbLoop => arrow(c),
-                        _ => false,
-                    }
-            };
-            pairs
-                .iter()
-                .map(|&[a, b]| (blocked(&self.cells[a]) || blocked(&self.cells[b])).then_some(0))
-                .collect()
-        });
+                pairs
+                    .iter()
+                    .map(|&[a, b]| {
+                        (blocked(&self.cells[a]) || blocked(&self.cells[b])).then_some(0)
+                    })
+                    .collect()
+            });
         Some(Domain {
             centers,
             outline,
             pairs,
-            fixed: Channels { shade, line },
+            fixed: Channels { shade, line, value },
         })
     }
 }
@@ -228,6 +298,17 @@ impl Submission {
         Some(Channels {
             shade: channel(self.shade, fixed.shade, 1)?,
             line: channel(self.line, fixed.line, max)?,
+            value: match (self.value, fixed.value) {
+                (None, None) => None,
+                (Some(layer), Some(expected))
+                    if layer.max == 9
+                        && layer.fixed == expected
+                        && layer.allowed == Some((1..=9).collect()) =>
+                {
+                    Some(layer.project_bounded(expected.len())?)
+                }
+                _ => return None,
+            },
         })
     }
 }
@@ -236,6 +317,86 @@ impl Submission {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn internal_sides_join_the_same_pairs_as_lines_in_all_three_directions() {
+        for (h, w) in [(1, 1), (1, 7), (7, 1), (3, 3), (5, 6), (6, 5), (50, 50)] {
+            let sides = sides([h, w]).unwrap();
+            let board = grid(Rule::HoneyCircuit, h, w).domain().unwrap();
+            assert_eq!(sides.len(), board.pairs.len());
+            for (side, pair) in sides.iter().zip(board.pairs) {
+                assert_eq!(side.cells, pair);
+                let [[a, b], [c, d]] = side.ends;
+                assert!(((a - c).hypot(b - d) - radius()).abs() < 1e-8);
+                for i in pair {
+                    let [x, y] = board.centers[i].unwrap();
+                    for [u, v] in side.ends {
+                        assert!(((x - u).hypot(y - v) - radius()).abs() < 1e-8);
+                    }
+                }
+            }
+        }
+        let grid = sides([5, 5]).unwrap();
+        assert_eq!(grid.len(), 42);
+        assert_eq!(grid[0].cells, [2, 3]);
+        assert_eq!(grid[0].ends[0][0], 120.0);
+        assert!(sides([0, 2]).is_none() && sides([51, 1]).is_none());
+    }
+
+    #[test]
+    fn honey_dozen_keeps_the_digits_separate_from_gaps() {
+        let mut p = grid(Rule::HoneyDozen, 3, 3);
+        p.cells[4] = json!(9);
+        p.cells[5] = json!("unused");
+        let b = p.domain().unwrap();
+        assert_eq!(
+            b.fixed.value.unwrap(),
+            [
+                Some(0),
+                None,
+                None,
+                None,
+                Some(9),
+                Some(0),
+                None,
+                None,
+                Some(0)
+            ]
+        );
+        assert!(b.fixed.shade.is_none() && b.fixed.line.is_none());
+        for v in [json!(0), json!(10), json!("2"), json!(true)] {
+            p.cells[3] = v;
+            assert!(p.domain().is_none());
+        }
+        let mut p = grid(Rule::Slicy, 3, 3);
+        p.cells[4] = json!("unused");
+        assert_eq!(p.domain().unwrap().fixed.shade.unwrap()[4], Some(0));
+        p.cells[4] = json!(1);
+        assert!(p.domain().is_none());
+    }
+
+    #[test]
+    fn digit_answers_validate_givens_and_refuse_zero_or_out_of_range() {
+        let payload = json!({"board":{"genre":"honey-dozen","h":1,"w":2,"cells":[3,null]},
+            "value":{"phase":"check","max":9,"allowed":[1,2,3,4,5,6,7,8,9],"values":[null,9],"fixed":[3,null]}});
+        let project = |raw| serde_json::from_value::<Submission>(raw).unwrap().project();
+        assert_eq!(
+            project(payload.clone()).unwrap().value.unwrap(),
+            [Some(3), Some(9)]
+        );
+        for (key, v) in [
+            ("/value/values/1", json!(0)),
+            ("/value/values/1", json!(10)),
+            ("/value/values/0", json!(3)),
+            ("/value/max", json!(8)),
+            ("/value/allowed", json!(null)),
+            ("/value/fixed/0", json!(2)),
+        ] {
+            let mut altered = payload.clone();
+            *altered.pointer_mut(key).unwrap() = v;
+            assert!(project(altered).is_none());
+        }
+    }
 
     fn grid(genre: Rule, h: usize, w: usize) -> Board {
         Board {

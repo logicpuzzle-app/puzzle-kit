@@ -192,6 +192,23 @@ export function compareModules(embedded, rebuilt) {
     count++;
     return expected;
   }
+  for (const size of [[1, 1], [3, 4], [5, 5], [7, 6], [50, 2]]) {
+    const [h, w] = size;
+    const sides = check({ inputHexSides: size });
+    const matrix = { h, w, cells: Array(h * w).fill(null) };
+    const links = check({ inputHexLayout: { genre: 'hex-loop', ...matrix } });
+    assert.deepEqual(sides.map(s => s.cells), links.pairs);
+    for (const genre of ['honey-dozen', 'slicy']) {
+      const board = { genre, ...matrix };
+      const spec = check({ inputHexLayout: board });
+      const name = genre === 'slicy' ? 'shade' : 'value';
+      const layer = { phase: 'check', values: matrix.cells, fixed: spec[name], max: name === 'shade' ? 1 : 9 };
+      if (name === 'value') layer.allowed = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+      assert.deepEqual(check({ inputHexLayers: { board, [name]: layer } }), { [name]: spec[name] });
+      check({ inputHexLayers: { board, [name]: { ...layer, max: 0 } } }, false);
+    }
+  }
+  check({ inputHexSides: [51, 1] }, false);
   for (const genre of ['tawamurenga', 'pointing-at-the-crowd', 'honey-circuit', 'arrow-loop', 'hex-loop', 'hex-turn',
     'bouba-kiki-loop', 'ornamented-tree', 'rgb-loop', 'tring-tring']) {
     const cells = Array(9).fill(null);
