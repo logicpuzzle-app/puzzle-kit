@@ -5,7 +5,8 @@ import { readBoardFile, writeBoardFile } from '../src/rule-kit/boardFile';
 import { programRequest } from '../src/rule-kit/programCheck';
 import type { RuleRuntime } from '../src/rule-kit/runtime';
 import { createProgramSession } from '../src/rule-kit/session';
-import { inputView, writeAnswers, writeClue, writeClues } from '../src/rule-kit/shared/actions';
+import { hit, neighbor, sites } from '../src/rules/shared/sites';
+import { inputView, setInputFields, writeAnswers, writeClue, writeClues } from '../src/rule-kit/shared/actions';
 import { acceptedBoard, initialLayers } from '../src/rule-kit/shared/profile';
 import { clueTools, clueValue, mirrorLetters, numberRange } from '../src/rule-kit/shared/tools';
 import { createEmptyElements } from '../src/store/slices/elements/state';
@@ -40,6 +41,123 @@ export function verifyCellPairs(runtime: RuleRuntime) {
     assert(at !== undefined);
     return table.items[at];
   }
+
+  it('binds the two RGB layers by cell ID and rejects missing, ambiguous and stale references', () => {
+    function exercise(file: string, first: string, last: string) {
+      const { session, store, view, check, target } = open('rgb-loop', file);
+      const v = view(), { cells, vertexClues, outside } = v.mapping.problem;
+      assert(cells.index.cell.has(first) && vertexClues.index.vertex.has(first) && outside.index.edge.has(first));
+      const links = v.mapping.answer('line').items;
+      assert.deepEqual(links.map(t => [t.id, t.peer]), [
+        [first, 'cell-0-0'], [first, 'A'], ['cell-0-0', 'A'], ['cell-0-0', last], ['A', last],
+      ]);
+      const at = target(v, 'shade', first);
+      const all = new Map([[at, 1], [links[0], 1], [links[1], 2], [links[2], 3], [links[4], 0]]);
+      for (const other of [outside.items[0], vertexClues.items[0], { ...links[0] }, view().mapping.answer('line').items[0]]) {
+        assert(!writeAnswers(store, v, new Map([[at, 0], [other, 1]])));
+      }
+      assert(!writeAnswers(store, v, new Map([[at, 0], [links[0], 4]])));
+      assert(!writeAnswers(store, v, new Map([[links[1], 1], [at, 2]])));
+      store.setState({ useTopology: false });
+      assert(!writeAnswers(store, v, all));
+      store.setState({ useTopology: true });
+      const { topology } = store.getState();
+      const cell = topology!.cells.get(first)!;
+      topology!.cells.set('duplicate', { ...cell, id: 'duplicate' });
+      assert.throws(view);
+      assert(!writeAnswers(store, v, all));
+      topology!.cells.delete('duplicate');
+      topology!.cells.delete(first);
+      assert.throws(view);
+      assert(!writeAnswers(store, v, all));
+      topology!.cells.set(first, cell);
+      assert.deepEqual(store.getState().puzzle.answer, createEmptyElements());
+      const current = view(), items = current.mapping.answer('line').items;
+      assert(writeAnswers(store, current, new Map([[target(current, 'shade', first), 1],
+        [items[0], 1], [items[1], 2], [items[2], 3], [items[4], 0]])));
+      const actual = check();
+      assert.deepEqual(actual.state, { shade: [1, null, null, null], line: [1, 2, 3, null, 0] });
+      const saved = JSON.parse(writeBoardFile(session, 'play', runtime));
+      const { session: copy } = readBoardFile(saved, runtime, false);
+      assert.deepEqual(programRequest(copy.program, copy.store.getState(), 'check'), actual);
+      const lines = Object.values(store.getState().puzzle.answer.lines);
+      assert.deepEqual(lines.map(l => l.ruleColor), ['red', 'green', 'blue', undefined]);
+      for (const [index, change] of [
+        [0, { ruleColor: undefined }], [1, { ruleColor: 'yellow' }], [2, { toType: 'vertex' }], [2, { to: 'missing' }],
+        [1, { to: last }], [3, { ruleColor: 'red' }], [2, { directed: 'midpoint', arrowDirection: 'forward' }],
+      ] as const) {
+        const bad = structuredClone(saved);
+        Object.assign(bad.board.state.answer.lines[lines[index].id], change);
+        assert.throws(() => readBoardFile(bad, runtime, false));
+      }
+      store.getState().setActiveLayer('problem');
+      const edit = view();
+      assert(writeClue(store, edit, 'cells', edit.mapping.problem.cells.items[0], 'right:0'));
+      assert.deepEqual(check().state, { shade: [0, null, null, null], line: [0, 0, 3, null, 0] });
+      const stale = view(), printed = Object.values(store.getState().puzzle.problem.symbols)[0].ruleClue!;
+      printed.value = 'down:1';
+      assert(!writeClue(store, stale, 'cells', stale.mapping.problem.cells.items[0], null));
+      printed.value = 'right:0';
+      store.getState().undo();
+      assert.deepEqual(check(), actual);
+      return actual;
+    }
+    const source = JSON.stringify(opaque);
+    const renamed = source.replaceAll('"a|b"', '" 蜂 / 端 "');
+    const base = exercise(source, 'a|b', 'a');
+    assert.deepEqual(exercise(renamed, ' 蜂 / 端 ', 'a'), base);
+    assert.deepEqual(exercise(renamed.replaceAll('"a"', '"a|b"'), ' 蜂 / 端 ', 'a|b'), base);
+  });
+
+  it('excludes padded hexes, checks polygon tips and moves by exactly one visible row', () => {
+    const { store, view } = open('hex-loop');
+    store.getState().newPuzzle({ gridType: 'square', rows: 5, cols: 5 });
+    const v = view(), grid = sites(v, 'cells', true);
+    assert.equal(grid.length, 19);
+    const first = grid[0];
+    assert.equal(first.slot, 2);
+    const [x, y] = first.point;
+    assert.equal(hit(grid, [x - 20, y - 20]), undefined);
+    assert.equal(hit(grid, [x, y - 26]), first);
+    assert.equal(hit(grid, [x, y - 29]), undefined);
+    assert.equal(hit(grid, [x + 23, y + 4]), first);
+    assert.equal(hit(grid, [x + 25, y + 4])?.slot, 3);
+    assert.equal(neighbor(grid, first, 'ArrowDown')?.slot, 7);
+    assert.equal(neighbor(grid, grid.find(s => s.slot === 7)!, 'ArrowUp'), first);
+    assert.equal(neighbor(grid, first, 'ArrowRight')?.slot, 3);
+    assert.equal(neighbor(grid, { ...first }, 'ArrowRight'), undefined);
+    const { api, spec, board } = v;
+    assert.throws(() => initialLayers({ ...api, center: () => [0, 0] }, spec, board));
+    const options = api.genreOptions(spec.genre, board);
+    assert.throws(() => initialLayers({ ...api, genreOptions: () => ({ ...options, rowShift: () => 0 }) }, spec, board));
+  });
+
+  it('changes the brick layout and clears only dropped marks in the same undo step', () => {
+    const { store, view, check } = open('tawamurenga');
+    store.getState().setActiveLayer('problem');
+    assert(setInputFields(store, view(), { brickLayout: 1 }));
+    const edit = view(), { cells } = edit.mapping.problem;
+    assert(writeClues(store, edit, 'cells', new Map<typeof cells.items[number], string | number>([[cells.items[0], 2], [cells.items[1], 'question']])));
+    store.getState().setActiveLayer('answer');
+    const v = view(), answers = v.mapping.answer('shade').items;
+    assert(writeAnswers(store, v, new Map([[answers[2], 1], [answers[3], 0]])));
+    const initial = check();
+    store.getState().setActiveLayer('problem');
+    assert(setInputFields(store, view(), { brickLayout: 3 }));
+    const cropped = check();
+    assert.deepEqual(cropped.puzzle.cells, [2, null, null, null]);
+    assert.deepEqual(cropped.state, initial.state);
+    assert.deepEqual(sites(view(), 'cells', false).map(s => s.slot), [0, 2, 3]);
+    assert(setInputFields(store, view(), { brickLayout: 0 }));
+    assert.deepEqual(sites(view(), 'cells', false).map(s => s.slot), [0, 1, 2]);
+    assert.equal(Object.keys(store.getState().puzzle.answer.surfaces).length, 1);
+    store.getState().undo();
+    assert.deepEqual(check(), cropped);
+    store.getState().undo();
+    assert.deepEqual(check(), initial);
+    store.getState().redo();
+    assert.deepEqual(check(), cropped);
+  });
 
   it('retains the exact vertex segments when a new mark changes their slots', () => {
     function exercise(file: string, first: string, last: string) {

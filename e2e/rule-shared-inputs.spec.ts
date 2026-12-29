@@ -1400,6 +1400,157 @@ for (const [name, key, row, col] of cellMoves) {
   });
 }
 
+test('Tawamurenga reflows the outer bricks and undoes one change together with its clue', async ({ page }) => {
+  const { svg, site, save, tool, bar, play } = await paired(page, 'rule-0085');
+  const offsets = page.locator('[data-input-field="brickLayout"] select');
+  const history = (name: string) => page.getByRole('button', { name, exact: true }).first().click();
+  await expect(offsets).toHaveValue('');
+  await expect(svg.locator('[data-input-slot]')).toHaveCount(60);
+  await expect(site(7)).toHaveCount(0);
+  await expect(site(15)).toBeVisible();
+  await offsets.selectOption('0');
+  await expect(site(7)).toBeVisible();
+  await expect(site(15)).toHaveCount(0);
+  await offsets.selectOption('1');
+  await expect(svg.locator('[data-input-slot]')).toHaveCount(64);
+  const right = await center(site(8));
+  await offsets.selectOption('2');
+  expect((await center(site(8)))[0]).toBeLessThan(right[0]);
+  await tool('question');
+  await site(7).click();
+  const initial = await save();
+  expect(initial.settings.values.brickLayout).toBe(2);
+  expect(initial.marks).toMatchObject([{ value: 'question' }]);
+  await offsets.selectOption('3');
+  await expect(site(7)).toHaveCount(0);
+  expect((await save()).marks).toEqual([]);
+  await history('元に戻す');
+  await expect(offsets).toHaveValue('2');
+  expect((await save()).marks).toEqual(initial.marks);
+  await history('やり直す');
+  await play();
+  await expect(bar).toBeVisible();
+  await expect(site(7)).toHaveCount(0);
+  await site(8).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(site(9)).toBeFocused();
+  await page.keyboard.press('Space');
+  expect(Object.keys((await save()).answer.surfaces)).toHaveLength(1);
+});
+
+test('Pointing at the Crowd keeps the six rays independent on the same hexagon', async ({ page, isMobile }) => {
+  const { svg, site, tool, play, save } = await paired(page, 'rule-0178');
+  const pick = (target: Locator) => isMobile ? target.tap() : target.click();
+  await expect(site(0)).toHaveCount(0);
+  await expect(site(3)).toHaveAttribute('tabindex', '0');
+  await expect(svg.locator('[data-input-slot]')).toHaveCount(52);
+  await tool('ray-e');
+  // The upper left corner of the bounding box lies outside the hexagon.
+  const [x, y] = await center(site(3));
+  const scale = (await site(3).boundingBox())!.width / 32;
+  await page.mouse.click(x - 20 * scale, y - 20 * scale);
+  expect((await save()).marks).toEqual([]);
+  await page.mouse.click(x, y - 23 * scale);
+  await expect(site(3)).toHaveAccessibleName(/右向き/);
+  for (const ray of ['se', 'sw', 'w', 'nw', 'ne']) {
+    await tool('ray-' + ray);
+    await pick(site(3));
+  }
+  expect((await save()).marks).toMatchObject([{ value: 'ray-e-se-sw-w-nw-ne' }]);
+  await tool('ray-w');
+  await pick(site(3));
+  expect((await save()).marks).toMatchObject([{ value: 'ray-e-se-sw-nw-ne' }]);
+  await play();
+  await expect(site(3)).toHaveAttribute('aria-disabled', 'true');
+  await page.mouse.click(...await center(site(3)));
+  await pick(site(4));
+  expect(Object.keys((await save()).answer.surfaces)).toHaveLength(1);
+});
+
+const hexPaths = [
+  ['Honey Circuit', 'rule-0480'], ['Arrow Loop', 'rule-0516'], ['Hex Loop', 'hex-loop'], ['Hex Turn', 'hex-turn'],
+  ['Bouba and Kiki', 'bouba-kiki-loop'], ['Ornamented Tree', 'ornamented-tree'],
+  ['RGB Loop', 'rgb-loop'], ['Tring-tring', 'tring-tring'],
+] as const;
+
+for (const [name, key] of hexPaths) {
+  test(name + ' connects only adjacent hexagons and remembers the selected ink', async ({ page, isMobile }) => {
+    const { svg, site, play, tool, bar, save, select, content } = await paired(page, key);
+    const pick = (target: Locator) => isMobile ? target.tap() : target.click();
+    const rgb = key === 'rgb-loop', bouba = key === 'bouba-kiki-loop';
+    const choose = (n: number) => rgb ? select('line', n) : page.locator('[data-answer-tool="' + n + '"]').click();
+    const lines = async () => Object.values((await save()).answer.lines);
+    await play();
+    if (rgb) {
+      await select('shade', 1);
+      await pick(site(5));
+    }
+    await choose(1);
+    await expect(svg).toHaveAttribute('data-move-input', 'true');
+    await expect(site(2)).toHaveCount(0);
+    await expect(site(3)).toHaveAttribute('tabindex', '0');
+    const clean = await content();
+    await pick(site(3));
+    const neighbors = svg.locator('[data-move-end]');
+    expect(await neighbors.evaluateAll(nodes => nodes.map(t => t.getAttribute('data-input-slot')))).toEqual(['4', '10', '11']);
+    await pick(site(12));
+    await expect(neighbors).toHaveCount(0);
+    expect(await content()).toEqual(clean);
+    await site(3).focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowDown');
+    await expect(site(11)).toBeFocused();
+    await page.keyboard.press('Enter');
+    expect(await lines()).toMatchObject([{ fromType: 'cell', toType: 'cell', lineTarget: 'cell' }]);
+    const drawn = await content();
+    expect(drawn).not.toEqual(clean);
+    await page.mouse.move(...await center(site(11)));
+    await page.mouse.down();
+    await page.mouse.move(...await center(site(3)), { steps: 4 });
+    await page.mouse.up();
+    expect(await content()).toEqual(clean);
+    await page.getByRole('button', { name: '元に戻す', exact: true }).first().click();
+    expect(await content()).toEqual(drawn);
+    if (rgb || bouba) {
+      expect(await lines()).toMatchObject([{ ruleColor: rgb ? 'red' : 'green' }]);
+      await choose(2);
+      await pick(site(3));
+      await pick(site(11));
+      expect(await lines()).toMatchObject([{ ruleColor: rgb ? 'green' : 'red' }]);
+      if (rgb) {
+        await choose(3);
+        await pick(site(3));
+        await pick(site(11));
+        expect(await lines()).toMatchObject([{ ruleColor: 'blue' }]);
+        expect(Object.keys((await save()).answer.surfaces)).toHaveLength(1);
+      }
+    }
+    await choose(0);
+    await pick(site(3));
+    await pick(site(11));
+    expect(await lines()).toMatchObject([{ ruleExcluded: true }]);
+    if (key === 'rule-0480' || key === 'rule-0516' || key === 'hex-loop') {
+      await bar.getByRole('button', { name: '作問', exact: true }).click();
+      await tool(key === 'rule-0480' ? 'white' : key === 'rule-0516' ? 'cross' : 'hex-count');
+      await pick(site(3));
+      await play();
+      await expect(site(3)).toHaveAttribute('aria-disabled', 'true');
+      expect(await lines()).toEqual([]);
+    }
+    const snapshot = await save();
+    await page.reload();
+    await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+    await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+      name: 'hex.json', mimeType: 'application/json', buffer: snapshot.buffer,
+    });
+    await expect(svg).toBeVisible();
+    const reopened = await save();
+    expect(reopened.answer).toEqual(snapshot.answer);
+    expect(reopened.marks).toEqual(snapshot.marks);
+    if (rgb) expect(Object.keys(reopened.answer.surfaces)).toHaveLength(1);
+  });
+}
+
 const pointConnections = [
   ['Dot Square', 'dot-square'], ['Dot Triangle', 'dot-triangle'], ['Non-Crossing', 'non-crossing'],
   ['Tricky Tour', 'tricky-tour'], ['Try Angles', 'try-angles'], ['Zig-Zag', 'zig-zag'],

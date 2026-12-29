@@ -8,6 +8,7 @@ import type { PuzzleStore } from '../../store/slices/types';
 import type { StoreApi } from 'zustand';
 import { structuralKey } from '../sets';
 import { answerEntry, readAnswer, type Entry } from './answer';
+import { hexLayout } from './hexLayout';
 import { inputContext, inputProjection } from './board';
 import { blankInput, clue, growthArrow, requireInput, settingsFor, stroke } from './marks';
 import type { Fields, InputModule, InputSettings, InputProfile, Location, Mark } from './profile';
@@ -57,6 +58,16 @@ function parameters(view: InputView, next: InputSettings): PuzzleAction {
     after: { ruleParameters: { inputs: next } } };
 }
 
+// Recheck a live map even when a host mutates the topology object in place.
+// A valid identifier alone cannot tell us whether it still occupies the same site.
+function sameProjection(state: PuzzleStore, view: InputView) {
+  const current = inputProjection(inputContext(state), view.spec, view.api);
+  if (structuralKey(current.board) !== structuralKey(view.board) ||
+      structuralKey(current.mapping.rows) !== structuralKey(view.mapping.rows) ||
+      view.spec.vertexSegments && structuralKey(current.mapping.points) !== structuralKey(view.mapping.points)) return;
+  return current.mapping;
+}
+
 // Validate a proposed edit before recording it. New givens can lock one or
 // several player marks. Undo must restore those marks in the same step.
 function commit(store: Store, view: InputView, changes: PuzzleAction[], problem: boolean) {
@@ -68,6 +79,7 @@ function commit(store: Store, view: InputView, changes: PuzzleAction[], problem:
   if (!next.puzzle) return false;
   if (problem) {
     try {
+      if (view.mapping.hex && !sameProjection(current, view)) return false;
       const { layout } = inputProjection(inputContext({ ...current, puzzle: next.puzzle }), view.spec, view.api);
       for (const previous of view.answer.layers) {
         const currentLayer = layout.layers.find(item => item.layer === previous.layer);
@@ -135,7 +147,20 @@ export function inputWorkspace(store: Store, spec: InputProfile, api: InputModul
 export function setInputFields(store: Store, view: InputView, values: Fields) {
   const prior = view.source.puzzle.problem.ruleParameters?.inputs;
   if (!prior || structuralKey(prior.values) === structuralKey(values)) return false;
-  return commit(store, view, [parameters(view, { ...prior, values: structuredClone(values) })], true);
+  const changes: PuzzleAction[] = [parameters(view, { ...prior, values: structuredClone(values) })];
+  if (view.spec.genre === 'tawamurenga') {
+    // Reflow the edge bricks in the same history step as their clues and player marks.
+    try {
+      const { board, api } = view;
+      const draft = { ...board, cells: board.cells.map(() => null), brickLayout: values.brickLayout };
+      const { centers } = hexLayout(draft, api, api.genreOptions(board.genre, draft));
+      for (const [slot, mark] of view.refs.cells)
+        if (!centers[slot]) changes.push(remove(mark));
+    } catch {
+      return false;
+    }
+  }
+  return commit(store, view, changes, true);
 }
 
 export function setFigures(store: Store, view: InputView, figures: Drawing[]) {
@@ -226,14 +251,12 @@ export function writeAnswers(store: Store, view: InputView, marks: ReadonlyMap<T
   // once per gesture before accepting targets from the drawing's projection.
   let live: InputTargets;
   try {
-    const ctx = inputContext(store.getState());
-    if (view.spec.topology === 'pairs' || view.spec.vertexSegments) {
-      const current = inputProjection(ctx, view.spec, view.api);
-      if (structuralKey(current.board) !== structuralKey(view.board) ||
-          structuralKey(current.mapping.rows) !== structuralKey(view.mapping.rows) ||
-          view.spec.vertexSegments && structuralKey(current.mapping.points) !== structuralKey(view.mapping.points)) return false;
-      live = current.mapping;
-    } else live = inputTargets(ctx, view.spec);
+    const state = store.getState();
+    if (view.spec.topology === 'pairs' || view.spec.vertexSegments || view.mapping.hex) {
+      const resolved = sameProjection(state, view);
+      if (!resolved) return false;
+      live = resolved;
+    } else live = inputTargets(inputContext(state), view.spec);
   } catch {
     return false;
   }

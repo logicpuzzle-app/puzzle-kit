@@ -7,6 +7,7 @@ import { Figures } from './Figures';
 import type { CommonInputs } from './context';
 
 const titles: Record<string, [string, string]> = {
+  brickLayout: ['偶数行のれんが', 'Bricks in even rows'],
   sharedPinsOnly: ['2部屋以上に触れる点だけにピンを置く', 'Pins must touch at least two rooms'],
   visitAllCells: ['火のマスも含めてすべてのマスを通る', 'Visit all cells, including fire'],
   outsideShading: ['黒マスをすべて輪の外に置く', 'All shaded cells outside the loop'],
@@ -48,6 +49,7 @@ type Props = { inputs: CommonInputs; view: InputView; field: string };
 export function InputFields(props: Props) {
   const { inputs, view, field } = props;
   const { english: en, choice, problem, preview, erase } = inputs;
+  if (field === 'brickLayout') return <BrickLayout {...props} />;
   if (field === 'shape' && view.spec.genre === 'magic-shape') return <PieceField {...props} />;
   if (field === 'figures') return <Figures inputs={inputs} view={view} />;
   if (field === 'growthArrows') {
@@ -66,6 +68,32 @@ export function InputFields(props: Props) {
     if (field === 'alphabet') return <WordList {...props} />;
   }
   return <SingleField {...props} />;
+}
+
+function BrickLayout({ inputs, view, field }: Props) {
+  const { english: en, session, problem, preview } = inputs;
+  const original = view.source.puzzle.problem.ruleParameters!.inputs!.values;
+  const value = original[field];
+  const title = titles[field][en ? 1 : 0];
+  const offsets = en ? ['Inset at both ends', 'Shift right', 'Shift left', 'Extend at both ends']
+    : ['両端を短く', '右にずらす', '左にずらす', '両端を長く'];
+  if (!problem || preview)
+    return <span data-input-field={field}>{title} {offsets[Number(value ?? 3)]}</span>;
+  return <div className="kit-fields" data-input-field={field}>
+    <label>{title}
+      <select className="input-office" value={String(value ?? '')} onChange={e => {
+        const next = { ...original };
+        if (e.target.value === '') delete next[field];
+        else next[field] = Number(e.target.value);
+        inputs.reject(!setInputFields(session.store, view, next));
+      }}>
+        <option value="">{en ? 'Default' : '既定'} ({offsets[3]})</option>
+        {offsets.map((name, i) => <option key={i} value={i}>{name}</option>)}
+      </select>
+    </label>
+    <small>{en ? 'Cells outside the new layout are cleared. Undo restores them.'
+      : '盤外になるマスの入力は消えます。「元に戻す」で復元できます。'}</small>
+  </div>;
 }
 
 function WordList({ inputs, view }: Props) {

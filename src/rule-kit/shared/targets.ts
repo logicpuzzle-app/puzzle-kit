@@ -6,6 +6,7 @@ import { litsReferenceMode, type LitsContext } from '../../constraints/helpers/l
 import { vertexRows } from '../../constraints/helpers/vertexRows';
 import { createEmptyElements } from '../../store/slices/elements/state';
 import { lineLayout, type LineSlot } from '../lineSlots';
+import { hexInput, type HexLayout } from './hexLayout.js';
 import type { SegmentDomain } from './vertexSegments.js';
 import type { PointDomain } from './pointDomain.js';
 import type { InputProfile, Location } from './profile';
@@ -25,6 +26,12 @@ export type Target = {
   /** Index in this projection's cells, for entering/leaving via a frame edge. */
   end?: number;
 };
+
+function endpoints(kind: 'vertex' | 'cell', nodes: TargetTable, pairs: [number, number][]) {
+  return targets(pairs.map(([a, b]) => ({
+    kind, id: nodes.items[a].id, peer: nodes.items[b].id,
+  })), kind);
+}
 
 function targets(items: Target[], pairKind?: 'cell' | 'vertex') {
   const pairs = pairKind ? new PairMap<number>() : undefined;
@@ -78,16 +85,14 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
   const pattern = spec.topology;
   function links(kind: 'vertex' | 'cell', nodes: TargetTable) {
     if (!isMovePattern(pattern)) throw Error('Missing connection layout');
-    return targets(moves(pattern, h, w).map(([a, b]) => ({
-      kind, id: nodes.items[a].id, peer: nodes.items[b].id,
-    })), kind);
+    return endpoints(kind, nodes, moves(pattern, h, w));
   }
-  const line = !spec.layers.includes('line') || pattern === 'pairs' ? undefined : isMovePattern(pattern)
+  const line = !spec.layers.includes('line') || pattern === 'pairs' || hexInput(pattern) ? undefined : isMovePattern(pattern)
     ? links('cell', cells) : targets([...segments('line'), ...(spec.rim ? sides : [])]);
   // Two answers can share a physical cell and ID. Their gesture targets
   // must still be distinct within (and between) live projections.
   const pairedCells = spec.layers.includes('shade') && spec.layers.includes('value');
-  const shades = pairedCells || spec.genre === 'dream-sequence' ? gridTargets('cell', rows) : cells;
+  const shades = pairedCells || spec.genre === 'dream-sequence' || hexInput(pattern) ? gridTargets('cell', rows) : cells;
   const mixed = spec.layers.length > 1 && !spec.layers.includes('shade');
   const values = pairedCells || mixed && spec.layers.includes('value') ? gridTargets('cell', rows) : cells;
   // A clue, a path and a wall can use a single edge ID. Actions must be
@@ -124,22 +129,24 @@ export function targetSlot(table: TargetTable, target: Target) {
     ? target.peer === undefined ? undefined : table.pairs.get(pair(target.id, target.peer))
     : target.peer === undefined ? table.index[target.kind].get(target.id) : undefined;
 }
-export type InputTargets = ReturnType<typeof inputTargets> & { domain?: PointDomain; segments?: SegmentDomain };
+export type InputTargets = ReturnType<typeof inputTargets> & { domain?: PointDomain; segments?: SegmentDomain; hex?: HexLayout };
 
 export function bindSegments(mapping: InputTargets, segments: SegmentDomain): InputTargets {
-  const nodes = mapping.problem.vertexClues.items;
-  const strokes = targets(segments.pairs.map(([a, b]) => ({
-    kind: 'vertex', id: nodes[a].id, peer: nodes[b].id,
-  })), 'vertex');
+  const strokes = endpoints('vertex', mapping.problem.vertexClues, segments.pairs);
   return { ...mapping, segments, answer: layer => layer === 'vertexLine' ? strokes : mapping.answer(layer) };
+}
+
+/** Hexagonal sides have no one-to-one correspondence with the storage grid's edges.
+ * Bind each connection to both actual cell IDs, as for a long move. */
+export function bindHex(mapping: InputTargets, hex: HexLayout): InputTargets {
+  if (!hex.line) return { ...mapping, hex };
+  const line = endpoints('cell', mapping.problem.cells, hex.pairs);
+  return { ...mapping, hex, answer: layer => layer === 'line' ? line : mapping.answer(layer) };
 }
 
 /** The board's cell/vertex/edge tables exist before its problem is read.
  * Pairs depend on that problem and are local to this projection. */
 export function bindPoints(mapping: InputTargets, domain: PointDomain): InputTargets {
-  const cells = mapping.problem.cells.items;
-  const line = targets(domain.pairs.map(([a, b]) => ({
-    kind: 'cell', id: cells[a].id, peer: cells[b].id,
-  })), 'cell');
+  const line = endpoints('cell', mapping.problem.cells, domain.pairs);
   return { ...mapping, domain, answer: layer => layer === 'line' ? line : mapping.answer(layer) };
 }

@@ -54,6 +54,8 @@ export function vertexOption(genre: string) {
 export function validField(genre: string, key: string, value: unknown, h: number, w: number) {
   const option = vertexOption(genre);
   if (key === 'shape' && option) return value === option;
+  if (key === 'brickLayout') return genre === 'tawamurenga' && typeof value === 'number' &&
+    Number.isInteger(value) && value >= 0 && value <= 3;
   if (key === 'sharedPinsOnly') return typeof value === 'boolean';
   if (genre === 'zukei' && key === 'shape') return typeof value === 'string' && Object.hasOwn(zukeiShapes, value);
   if (genre === 'magic-shape' && key === 'shape') return pieceRows(value) !== null;

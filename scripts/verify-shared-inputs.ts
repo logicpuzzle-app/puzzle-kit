@@ -44,6 +44,10 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
     'mejilink', 'heyapin', 'decoration-tree', 'crosswall', 'line-of-sight',
     'diamond-chain', 'myopia', 'redemption', 'sheep-wolf-slitherlink', 'venn',
   ]);
+  const hexPrograms = new Set([
+    'tawamurenga', 'pointing-at-the-crowd', 'honey-circuit', 'arrow-loop', 'hex-loop', 'hex-turn',
+    'bouba-kiki-loop', 'ornamented-tree', 'rgb-loop', 'tring-tring',
+  ]);
   const segmentsAtVertices = new Set([
     'kouchoku', 'oddstitch', 'unparalleled', 'taj-mahal', 'unrectangles', 'untangram',
   ]);
@@ -77,7 +81,16 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
       assert(!was && now, row.key);
       const { genre, layers } = current.board.shared;
       assert.equal(!!current.board.shared.vertexSegments, segmentsAtVertices.has(genre));
-      if (segmentsAtVertices.has(genre)) {
+      if (hexPrograms.has(genre)) {
+        const brick = genre === 'tawamurenga';
+        const shade = brick || genre === 'pointing-at-the-crowd';
+        const both = genre === 'rgb-loop';
+        const ready = genre === 'honey-circuit' || genre === 'tring-tring';
+        assert.deepEqual(old, ready ? ['layout'] : both ? ['layout', 'inputs', 'layers'] : ['layout', 'inputs'], row.key);
+        assert.deepEqual(layers, both ? ['shade', 'line'] : [shade ? 'shade' : 'line']);
+        assert.equal(current.board.shared.topology, brick ? 'hex-staggered' : 'hexo');
+        assert.equal(current.board.answer, shade ? 'shade' : 'path');
+      } else if (segmentsAtVertices.has(genre)) {
         // Check the Engine menu by itself, before any optional catalog has supplied additional tools.
         assert.deepEqual(old, genre === 'unrectangles' ? ['layout'] : ['layout', 'inputs'], row.key);
         assert.deepEqual(layers, ['vertexLine']);
@@ -160,8 +173,9 @@ it('fills supported input, mapping and paired answer gaps and preserves every ot
   for (const genre of slopingEdges) assert(changed.has(genre), genre);
   for (const genre of pointLines) assert(changed.has(genre), genre);
   for (const genre of segmentsAtVertices) assert(changed.has(genre), genre);
+  for (const genre of hexPrograms) assert(changed.has(genre), genre);
   const segments = connections.size + slopingEdges.size + pointLines.size + segmentsAtVertices.size;
-  assert.equal(changed.size - segments - mappings - paths - walls - pairedCells - mixed.size - diagonals.size - vertices.size, 158);
+  assert.equal(changed.size - hexPrograms.size - segments - mappings - paths - walls - pairedCells - mixed.size - diagonals.size - vertices.size, 158);
   console.log('Engine workspaces', { total: before.length, original, installed, improved, mappings, paths, walls, pairedCells, mixed: mixed.size });
 });
 
