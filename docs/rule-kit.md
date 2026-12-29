@@ -576,6 +576,20 @@ given can lock an answer position. Undoing that edit restores the previous
 answer there. **Check progress** leaves unmarked positions open. **Submit
 answer** fills the remaining positions according to the layer's convention.
 
+### Combining cell marks and lines
+
+In R・B Loop, mark a cell with **Shade** or **White dot**. Switch to **Red
+line** or **Blue line** to draw between cell centers. The blue line is
+dashed. Each group has its own **Erase** button. Erasing a line leaves the
+cell marks in place. A white dot and a cross explicitly rule out a shaded
+cell and a line respectively. Erasing either mark leaves that choice open.
+
+Check progress after entering just the cells or just the lines. Submit
+the complete answer to check both together. The order of the groups
+depends on the rule. Skating uses directions instead of colors. In
+Cross Border Parity Loop, enter the light and dark cells separately.
+Use **Save with rules** to reopen the clues and both parts of the answer.
+
 ### Opening a variant example
 
 Select a branch in the variant tree, choose its example number, then use **Open in Kit**. The player and editor share that example's board. **Check progress**, **Submit answer** and **Solve** use its extra condition even after clue edits. Switching to another example, another branch or the standard puzzle keeps the boards separate while the catalog stays open. Use **Save with rules** to keep the branch and its condition. Ordinary board files omit the variant selection.
@@ -760,7 +774,7 @@ cannot provide a script path. The package includes the compatibility
 table in `rule-kit/shared/profiles.json`. The optional module, examples
 and Engine worker stay in the installation.
 
-A matching operator, tool set, output layer, editor profile and readable
+A matching operator, tool set, output layers, editor profile and readable
 sample are required. A missing or incompatible module keeps the original
 workspace available. Kit owns pointer and keyboard input, undo, reload
 and answer checking through the existing worker. The mark types and
@@ -769,8 +783,10 @@ saved board, and an unresolved or ambiguous reference rejects the import.
 
 `check:inputs` compares the same Engine catalog with and without the
 optional vocabulary. It verifies that existing boards remain available
-and that each new board previously lacked only input tools or only a
-rule mapping. A change to the output layer or tool set, an unrecognized
+and checks the previous gaps for each group of new boards. It requires
+the declared order, compatible initial values and separate cell and edge
+tables for a paired answer. The Rust/WASM projection checks both arrays
+in one call. A change to the output layers or tool set, an unrecognized
 operator, or an incompatible field keeps the dedicated workspace. It checks the
 declared tools, answer choices, drawings, hit positions and history on
 each supported program. It also replays every
@@ -778,8 +794,9 @@ printed clue in the digest-checked example files with the same value-building
 functions used by the palette. The replay counts repeated marks, distinct
 patterns and patterns requiring multiple actions separately. Run the
 numbered check below to compare the solver requests and results with the
-native executable. See the checks for [158 input profiles](qa/rule-inputs-20261228/README.md)
-and [48 additional rule mappings](qa/rule-mapping-20261228/README.md).
+native executable. See the checks for [158 input profiles](qa/rule-inputs-20261228/README.md),
+[48 additional rule mappings](qa/rule-mapping-20261228/README.md)
+and [15 rules with cell marks and lines](qa/shade-line-20261228/README.md).
 
 In Curve Data, draw a connected figure using the horizontal and vertical
 segments in the figure editor. A referenced figure cannot be deleted.

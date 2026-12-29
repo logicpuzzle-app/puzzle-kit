@@ -56,11 +56,13 @@ export function inputTargets(ctx: LitsContext, spec: InputProfile) {
   });
   const corners = spec.corners ? frame.corners.map(i => vertexClues.items[i]) : [];
   const outside = targets([...sides, ...corners]);
-  const answer = spec.layer === 'line' ? targets([...interior('line'), ...(spec.rim ? sides : [])])
-    : spec.layer === 'border' ? edgeClues : cells;
+  const line = spec.layers.includes('line') ? targets([...interior('line'), ...(spec.rim ? sides : [])]) : undefined;
+  const answer = (layer: InputProfile['layers'][number]) =>
+    layer === 'line' ? line! : layer === 'border' ? edgeClues : cells;
   const problem: Record<Location, ReturnType<typeof targets>> =
     { cells, borders: edgeClues, edgeClues, vertexClues, outside };
   return { h, w, rows, problem, answer };
 }
 
+export type TargetTable = ReturnType<typeof targets>;
 export type InputTargets = ReturnType<typeof inputTargets>;

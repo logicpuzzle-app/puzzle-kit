@@ -35,9 +35,10 @@ export function inputView(state: PuzzleStore, spec: InputProfile, api: InputModu
   const saved = state.trialStack.map(layer => readAnswer(view.layout, layer, 'check').values);
   // Trial color is a display property. Never serialize trial depth or
   // confuse a replacement with a surviving mark at the same position.
-  const trial = saved.length ? { levels: { [spec.layer]: answer.values.map((value, i) =>
-    value === null ? 0 : saved.reduce((level, previous, index) =>
-      previous[i] === value ? level : index + 1, 0)) } } : undefined;
+  const trial = saved.length ? { levels: Object.fromEntries(answer.layers.map(({ layer, values }) => [
+    layer, values.map((value, i) => value === null ? 0 : saved.reduce((level, previous, index) =>
+      previous[layer][i] === value ? level : index + 1, 0)),
+  ])) } : undefined;
   return { ...view, api, spec, answer, trial, source: state };
 }
 export type InputView = ReturnType<typeof inputView>;
@@ -68,9 +69,13 @@ function commit(store: Store, view: InputView, changes: PuzzleAction[], problem:
   if (problem) {
     try {
       const { layout } = inputProjection(inputContext({ ...current, puzzle: next.puzzle }), view.spec, view.api);
-      for (const [slot, entry] of view.answer.entries) {
-        const value = view.answer.values[slot];
-        if (layout.fixed[slot] !== null || value === null || !layout.accepts(value)) changes.push(remove(entry));
+      for (const previous of view.answer.layers) {
+        const currentLayer = layout.layers.find(item => item.layer === previous.layer);
+        requireInput(currentLayer);
+        for (const [slot, entry] of previous.entries) {
+          const value = previous.values[slot];
+          if (currentLayer.fixed[slot] !== null || value === null || !currentLayer.accepts(value)) changes.push(remove(entry));
+        }
       }
       next = apply();
       requireInput(next.puzzle);
@@ -213,16 +218,18 @@ export function writeClues(store: Store, view: InputView, field: Location, marks
  * before applying a group; a stale pointer cannot edit a replacement board. */
 export function writeAnswers(store: Store, view: InputView, marks: ReadonlyMap<Target, number | null>) {
   if (!editable(store, view, 'answer')) return false;
-  const { answer, layout } = view;
+  const byKind = new Map(view.answer.layers.map(layer => [layer.kind, layer]));
   const changes: PuzzleAction[] = [];
   for (const [target, value] of marks) {
-    const slot = layout.targets.index[target.kind].get(target.id);
-    if (slot === undefined || layout.targets.items[slot] !== target || layout.fixed[slot] !== null ||
-        (value !== null && !layout.accepts(value))) return false;
-    if (answer.values[slot] === value) continue;
-    const previous = answer.entries.get(slot);
+    const layer = byKind.get(target.kind);
+    if (!layer) return false;
+    const slot = layer.targets.index[target.kind].get(target.id);
+    if (slot === undefined || layer.targets.items[slot] !== target || layer.fixed[slot] !== null ||
+        (value !== null && !layer.accepts(value))) return false;
+    if (layer.values[slot] === value) continue;
+    const previous = layer.entries.get(slot);
     if (previous) changes.push(remove(previous));
-    if (value !== null) changes.push(add(answerEntry(layout, target, value)));
+    if (value !== null) changes.push(add(answerEntry(layer, target, value)));
   }
   return commit(store, view, changes, false);
 }

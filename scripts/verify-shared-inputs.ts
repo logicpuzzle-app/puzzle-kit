@@ -22,14 +22,14 @@ let clues = 0, answers = 0, marks = 0, patterns = 0, combined = 0;
 
 // Use identical installed records in both menus. A deployment can serve
 // the new manifest before the optional module is available in the cache.
-it('fills only single input or mapping gaps and preserves every other fallback', () => {
+it('fills supported input, mapping and shade/line gaps and preserves every other fallback', () => {
   const rows = (pack: typeof runtime) => attachRuntime({ source: 'engine', rows: [] }, pack).rows;
   const before = rows(readRuleRuntime(data, puzzleKitHost, 'engine'));
   const after = new Map(rows(runtime).map(row => [row.key, row]));
   assert.equal(after.size, before.length);
   let installed = 0, original = 0, improved = 0;
   const changed = new Set<string>();
-  let mappings = 0;
+  let mappings = 0, paired = 0;
   for (const row of before) {
     const current = after.get(row.key);
     assert(current && row.program && current.program, row.key);
@@ -43,7 +43,12 @@ it('fills only single input or mapping gaps and preserves every other fallback',
     assert(!was || now, row.key);
     if (current.board?.shared) {
       assert(!was && now, row.key);
-      if (old[0] === 'mapping') {
+      if (current.board.shared.layers.length === 2) {
+        const additionalTools = ['whitelink', 'rb-loop', 'cross-border-parity-loop', 'kurarin', 'seiza', 'pento-loop'];
+        assert.deepEqual(old, additionalTools.includes(current.board.shared.genre) ? ['inputs', 'layers'] : ['layers'], row.key);
+        assert.deepEqual(new Set(current.board.shared.layers), new Set(['line', 'shade']));
+        paired++;
+      } else if (old[0] === 'mapping') {
         assert.deepEqual(old, ['mapping'], row.key);
         mappings++;
       } else assert.deepEqual(old, ['inputs'], row.key);
@@ -59,8 +64,9 @@ it('fills only single input or mapping gaps and preserves every other fallback',
   assert.deepEqual(changed, new Set(signatures.map(p => p.genre)));
   assert.equal(installed - original, changed.size);
   assert.equal(mappings, 48);
-  assert.equal(changed.size - mappings, 158);
-  console.log('Engine workspaces', { total: before.length, original, installed, improved, mappings });
+  assert.equal(paired, 15);
+  assert.equal(changed.size - mappings - paired, 158);
+  console.log('Engine workspaces', { total: before.length, original, installed, improved, mappings, paired });
 });
 
 function drawing(src: string, box?: string) {
@@ -133,36 +139,41 @@ for (const program of programs) it(program.doc.id!, () => {
   const answerView = () => inputView(player.getState(), shared, api);
   const check = () => programRequest(program, player.getState(), 'check');
   const empty = check();
-  let first = true;
-  for (const [n, label] of answerChoices(answerView(), false)) {
-    const v = answerView();
-    assert(label);
-    const items = sites(v, undefined, false);
-    const site = items.find(t => !t.locked);
-    if (!site) { failed.push('answer=' + n); continue; }
-    assert.equal(hit(items, site.point), site);
-    assert(writeAnswers(player, v, new Map([[site.target, n]])));
-    const edited = answerView();
-    drawing(api.boardContent(edited.board, edited.answer.state), api.viewBox(edited.board));
-    assert.equal(edited.answer.values[site.slot], n);
-    if (first) {
-      first = false;
-      const marked = check();
-      player.getState().setActiveLayer('problem');
-      player.getState().clearLayer('problem');
-      const cleared = answerView();
-      assert(cleared.board.cells.every(v => v === null));
-      assert(Object.values(cleared.refs).every(refs => !refs.size));
-      if (shared.fields?.includes('growthArrows')) assert.deepEqual(cleared.board.growthArrows, []);
-      assert.deepEqual(cleared.source.puzzle.problem.ruleParameters, edited.source.puzzle.problem.ruleParameters);
-      if (cleared.layout.fixed[site.slot] !== null) assert(!cleared.answer.entries.has(site.slot));
+  for (const { layer } of answerView().answer.layers) {
+    const part = (input: ReturnType<typeof answerView>) => input.answer.layers.find(item => item.layer === layer)!;
+    const initial = answerView();
+    let first = true;
+    for (const [n, label] of answerChoices(initial, false, part(initial))) {
+      const v = answerView();
+      assert(label);
+      const items = sites(v, undefined, false, part(v));
+      const site = items.find(t => !t.locked);
+      if (!site) { failed.push('answer=' + n); continue; }
+      assert.equal(hit(items, site.point), site);
+      assert(writeAnswers(player, v, new Map([[site.target, n]])));
+      const edited = answerView();
+      drawing(api.boardContent(edited.board, edited.answer.state), api.viewBox(edited.board));
+      assert.equal(part(edited).values[site.slot], n);
+      assert.deepEqual(edited.answer.state, { ...initial.answer.state, [layer]: initial.answer.state[layer].with(site.slot, n) });
+      if (first) {
+        first = false;
+        const marked = check();
+        player.getState().setActiveLayer('problem');
+        player.getState().clearLayer('problem');
+        const cleared = answerView();
+        assert(cleared.board.cells.every(v => v === null));
+        assert(Object.values(cleared.refs).every(refs => !refs.size));
+        if (shared.fields?.includes('growthArrows')) assert.deepEqual(cleared.board.growthArrows, []);
+        assert.deepEqual(cleared.source.puzzle.problem.ruleParameters, edited.source.puzzle.problem.ruleParameters);
+        if (part(cleared).fixed[site.slot] !== null) assert(!part(cleared).entries.has(site.slot));
+        player.getState().undo();
+        assert.deepEqual(check(), marked);
+        player.getState().setActiveLayer('answer');
+      }
       player.getState().undo();
-      assert.deepEqual(check(), marked);
-      player.getState().setActiveLayer('answer');
+      assert.deepEqual(check(), empty);
+      answers++;
     }
-    player.getState().undo();
-    assert.deepEqual(check(), empty);
-    answers++;
   }
   store.getState().clearAll();
   assert.deepEqual(request(), blank);

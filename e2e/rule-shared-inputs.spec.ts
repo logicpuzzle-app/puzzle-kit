@@ -4,8 +4,8 @@ import { expect, requireRulePack, test } from './fixtures';
 
 requireRulePack('engine');
 
-async function open(page: Page, key: string) {
-  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'ja'));
+async function open(page: Page, key: string, language: 'ja' | 'en' = 'ja') {
+  await page.addInitScript(lang => localStorage.setItem('puzzlekit-language', lang), language);
   let installed = false;
   page.on('response', response => {
     if (new URL(response.url()).pathname === '/rule-engine/kit/inputs.js' && response.ok()) installed = true;
@@ -22,7 +22,7 @@ async function open(page: Page, key: string) {
   const site = (slot: number) => svg.locator('[data-input-slot="' + slot + '"]');
   const save = async () => {
     const [file] = await Promise.all([
-      page.waitForEvent('download'), bar.getByRole('button', { name: 'ルール付き保存' }).click(),
+      page.waitForEvent('download'), bar.getByRole('button', { name: language === 'ja' ? 'ルール付き保存' : 'Save with rules' }).click(),
     ]);
     const buffer = await readFile(await file.path());
     const { format, board } = JSON.parse(buffer.toString());
@@ -34,7 +34,7 @@ async function open(page: Page, key: string) {
     return { marks, settings: problem.ruleParameters.inputs, arrows, answer, buffer };
   };
   const history = (name: string) => page.locator('button[title="' + name + '"]:visible').first().click();
-  return { svg, site, tool, save, bar, undo: () => history('元に戻す'), redo: () => history('やり直す') };
+  return { svg, site, tool, save, bar, undo: () => history(language === 'ja' ? '元に戻す' : 'Undo'), redo: () => history(language === 'ja' ? 'やり直す' : 'Redo') };
 }
 
 async function center(target: Locator): Promise<[number, number]> {
@@ -392,4 +392,128 @@ test('a split count can leave one direction unknown', async ({ page }) => {
   await palette.getByLabel('右', { exact: true }).fill('');
   await site(0).click();
   expect((await save()).marks).toEqual([{ field: 'cells', value: 'seq:3,?' }]);
+});
+
+async function paired(page: Page, key: string) {
+  const workspace = await open(page, key);
+  const { bar, svg } = workspace;
+  const play = () => bar.getByRole('button', { name: '解答', exact: true }).click();
+  const group = (layer: string) => page.locator('[data-answer-layer="' + layer + '"]');
+  const select = async (layer: string, n: number) => {
+    const button = group(layer).locator('[data-answer-tool="' + n + '"]');
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.kit-palette [aria-pressed=true]')).toHaveCount(1);
+    await expect(svg).toHaveAttribute('data-input-board', layer);
+  };
+  const content = async () => decodeURIComponent((await svg.locator('image').getAttribute('href'))!);
+  return { ...workspace, select, play, group, content };
+}
+
+test('the English editor names the black cell and keeps its installed clue value', async ({ page }) => {
+  const { site, save } = await open(page, 'implicit-directors', 'en');
+  await page.locator('.kit-palette').getByRole('button', { name: 'Black cell', exact: true }).click();
+  await site(0).click();
+  expect((await save()).marks).toEqual([{ field: 'cells', value: 'sea' }]);
+});
+
+test('shade and colored lines survive trial, erase, undo and reopening together', async ({ page }) => {
+  const { play, select, site, save, content, group } = await paired(page, 'rb-loop');
+  await play();
+  await select('shade', 1);
+  await site(0).focus();
+  await page.keyboard.press('Enter');
+  await select('line', 2);
+  await site(1).click();
+  const marked = await content();
+  expect(marked).toContain('class="trail rb-blue"');
+  const trial = (name: string) => page.getByRole('button', { name, exact: true }).first().click();
+  await trial('仮置き開始');
+  await select('line', 1);
+  await site(2).click();
+  await select('shade', 0);
+  await site(3).click();
+  const temporary = await content();
+  expect(temporary).toContain('class="trial ');
+  expect(temporary).toContain('trial-dots');
+  expect(temporary).toContain('trial-thin');
+  await trial('取消');
+  expect(await content()).toBe(marked);
+  await group('line').locator('[data-input-erase]').click();
+  await site(1).click();
+  const erased = (await save()).answer;
+  expect(Object.keys(erased.surfaces)).toHaveLength(1);
+  expect(Object.keys(erased.lines)).toHaveLength(0);
+  await page.getByRole('button', { name: '元に戻す', exact: true }).first().click();
+  await select('line', 1);
+  await site(2).click();
+  await select('line', 0);
+  await site(3).click();
+  const { answer, buffer } = await save();
+  const art = await content();
+  expect(art).toContain('class="trail rb-red"');
+  expect(art).toContain('class="trail rb-blue"');
+  expect(Object.values(answer.surfaces)).toMatchObject([{ displayMode: 'fill' }]);
+  expect(Object.keys(answer.lines)).toHaveLength(2);
+  expect(Object.values(answer.lines)).toEqual(expect.arrayContaining([
+    expect.objectContaining({ ruleColor: 'blue' }), expect.objectContaining({ ruleColor: 'red' }),
+  ]));
+  expect(Object.values(answer.symbols)).toMatchObject([{ pointType: 'edge', symbolType: 'cross' }]);
+  await page.reload();
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+    name: 'colors.json', mimeType: 'application/json', buffer,
+  });
+  await expect(group('line')).toBeVisible();
+  expect(await content()).toBe(art);
+  expect((await save()).answer).toEqual(answer);
+});
+
+test('line first keeps light, dark, explicit zero and the combined clue separate', async ({ page }) => {
+  const { play, select, site, save, tool, content, svg } = await paired(page, 'cross-border-parity-loop');
+  for (const key of ['number-zero', 'paired-count', 'black']) {
+    await tool(key);
+    await site(0).click();
+  }
+  expect((await save()).marks).toEqual([{ field: 'cells', value: '1@1/black' }]);
+  await play();
+  await expect(svg).toHaveAttribute('data-input-board', 'line');
+  await select('line', 1);
+  await site(2).click();
+  await select('shade', 2);
+  await site(1).click();
+  await select('shade', 1);
+  await site(2).click();
+  await select('shade', 0);
+  await site(0).click();
+  expect(await content()).toContain('class="kit-explicit-dot"');
+  const { answer } = await save();
+  expect(Object.keys(answer.numbers)).toHaveLength(3);
+  expect(Object.values(answer.numbers)).toEqual(expect.arrayContaining(
+    ['0', '1', '2'].map(value => expect.objectContaining({ value })),
+  ));
+  expect(Object.keys(answer.lines)).toHaveLength(1);
+  await site(0).focus();
+  await page.keyboard.press('Delete');
+  expect(await content()).not.toContain('class="kit-explicit-dot"');
+});
+
+test('skating directions and the outside shading option use their own stored fields', async ({ page }) => {
+  const { play, select, site, save } = await paired(page, 'skating');
+  await play();
+  await select('line', 2);
+  await site(1).click();
+  const { answer } = await save();
+  expect(Object.values(answer.lines)).toMatchObject([{ directed: 'midpoint', arrowDirection: 'backward' }]);
+  expect(Object.values(answer.lines)[0]).not.toHaveProperty('ruleColor');
+  const next = await paired(page, 'retsurin');
+  for (const option of ['outsideShading', 'grayClues']) {
+    await page.locator('[data-input-field="' + option + '"] input').check();
+  }
+  expect((await next.save()).settings.values).toEqual({ outsideShading: true, grayClues: true });
+  await next.undo();
+  expect((await next.save()).settings.values).toEqual({ outsideShading: true });
+  await next.play();
+  await expect(page.locator('[data-input-field=outsideShading]')).toContainText('輪の外');
+  await expect(page.locator('[data-input-field=grayClues]')).toHaveCount(0);
 });

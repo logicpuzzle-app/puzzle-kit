@@ -1,3 +1,5 @@
+import type { Answers, BoardWithGenre, InputModule } from '../../rule-kit/shared/profile';
+
 // Give a trusted pack's drawing the Kit palette. An SVG image is an isolated
 // document: its elements never become part of the editor DOM or receive input.
 const ink = `
@@ -12,6 +14,8 @@ text { font: bold 16px system-ui, sans-serif; text-anchor:middle; dominant-basel
 .frame,.mesh-slot,.mesh-ring { fill:none }
 .frame,.mesh-ring { stroke:var(--board-ink); stroke-width:2.5 }
 .trail,.user-border { stroke:var(--blue); stroke-linecap:round; stroke-width:5 }
+.rb-red { stroke:#ba2836 }
+.rb-blue { stroke:#1155aa; stroke-dasharray:9 7 }
 .given-border,.user-border { stroke-width:4; stroke-linecap:square }
 .given-border { stroke:var(--board-ink) }
 .given-link { stroke:#aaa69c; stroke-width:8; stroke-linecap:round }
@@ -43,13 +47,34 @@ text { font: bold 16px system-ui, sans-serif; text-anchor:middle; dominant-basel
 .trial2 { color:#087e71 }
 .trial-fill > * { fill:currentColor }
 .trial-cross line,.trial-stroke :is(line,path,polyline) { stroke:currentColor }
+.trial-thin :is(line,path,polyline) { stroke-width:3 }
 .trial-dots :is(line,path,polyline) { stroke:currentColor;stroke-width:3;stroke-dasharray:1 6 }
 .trial-symbol :is(g,path,line,rect,polygon,circle,ellipse) { stroke:currentColor;stroke-width:3 }
 .trial-symbol text { paint-order:stroke fill;stroke:white;stroke-width:1 }
 .target.yellow + text,.target.cyan + text { fill:var(--board-ink) }
 `;
 
-export function diagram(content: string, box = '0 0 48 48') {
-  const xml = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}"><style>${ink}</style>${content}</svg>`;
+// The native room numbers start four units from a corner. Centering them
+// like an ordinary clue clips the first digit against the room wall.
+const pairedInk = `
+text[paint-order="stroke"][font-size="13"]:not([class]) { font-size:13px; text-anchor:start }
+.kit-explicit-dot { fill:var(--blue); stroke:white; stroke-width:1.2 }
+.kit-explicit-dot.trial { fill:currentColor }
+`;
+
+export function diagram(content: string, box = '0 0 48 48', paired = false) {
+  const xml = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}"><style>${ink}${paired ? pairedInk : ''}</style>${content}</svg>`;
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+}
+
+/** Only explicit player zeros need a dot. Never overlay givens, blanks, or
+ * the center of a clue. Use the installed drawing's own projected centers. */
+export function clueDots(api: InputModule, board: BoardWithGenre, marks: Answers, levels?: number[]) {
+  return marks.shade.flatMap((value, i) => {
+    if (value !== 0 || board.cells[i] === null) return [];
+    const [x, y] = api.center(board, i);
+    const level = levels?.[i] ?? 0;
+    const trial = level ? (level === 1 ? ' trial' : ' trial trial2') : '';
+    return [`<circle class="kit-explicit-dot${trial}" cx="${x - 13}" cy="${y + 13}" r="3.5"/>`];
+  }).join('');
 }

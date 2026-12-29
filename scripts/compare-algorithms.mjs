@@ -196,6 +196,17 @@ export function compareModules(embedded, rebuilt) {
     const layer = { phase, max: 26, allowed: [0, 3, 26], fixed: [null] };
     check({ inputLayer: { ...layer, values: [2] } }, false);
     assert.deepEqual(check({ inputLayer: { ...layer, values: [3] } }), [3]);
+    const shade = { phase, max: 2, fixed: [null, null], values: [2, 0] };
+    const line = { phase, max: 1, fixed: [null], values: [1] };
+    const paired = { h: 2, w: 1, shade, line };
+    assert.deepEqual(check({ inputShadeLine: paired }), { shade: [2, 0], line: [1] });
+    check({ inputShadeLine: { ...paired, w: 2 } }, false);
+    check({ inputShadeLine: { ...paired, line: { ...line, values: [2] } } }, false);
+    check({ inputShadeLine: { ...paired, shade: { ...shade, fixed: [3, null] } } }, false);
+    if (phase !== 'unique') {
+      const partial = { ...paired, line: { ...line, values: [null] } };
+      assert.deepEqual(check({ inputShadeLine: partial }).line, [phase === 'judge' ? 0 : null]);
+    }
   }
   for (const [h, w] of [[1, 6], [6, 1], [3, 5], [50, 50]]) {
     const count = h * (w - 1) + (h - 1) * w;

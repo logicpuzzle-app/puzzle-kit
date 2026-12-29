@@ -1,4 +1,4 @@
-.kit-palette, .kit-palette label, .kit-fields, .kit-shapes {
+.kit-palette, .kit-answer-group, .kit-palette label, .kit-fields, .kit-shapes {
   display: inline-flex;
   min-width: 0;
   max-width: 100%;
@@ -7,7 +7,24 @@
   justify-content: center;
   gap: 5px;
 }
+.kit-answer-group {
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 2px 4px;
+}
+.kit-answer-group[data-active=true] { background: #edf5fd; border-color: #93bcdc; }
+.kit-red-line, .kit-blue-line {
+  display: inline-block;
+  width: 18px;
+  height: 4px;
+  border-radius: 2px;
+  outline: 1px solid white;
+}
+.kit-red-line { background: #ba2836; }
+.kit-blue-line { background: repeating-linear-gradient(to right, #1155aa 0 5px, white 5px 7px); }
 .kit-palette input, .kit-palette select { min-height: 32px; }
+.kit-palette input[type=checkbox] { min-height: 16px; width: 16px; accent-color: #1155aa; }
+.kit-palette label:has(input[type=checkbox]) { min-height: 32px; cursor: pointer; }
 .kit-palette button { overflow-wrap: anywhere; max-width: 100%; }
 .kit-palette img { flex-shrink: 0; background: white; border-radius: 3px; }
 .kit-fields textarea { width: 116px; font-family: monospace; }

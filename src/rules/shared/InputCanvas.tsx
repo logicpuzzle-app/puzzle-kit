@@ -6,7 +6,7 @@ import { readAnswer } from '../../rule-kit/shared/answer';
 import { locationOf } from '../../rule-kit/shared/tools';
 import type { CanvasProps } from '../../components/canvas/CanvasOverride';
 import { useInputs, type CommonInputs } from './context';
-import { diagram } from './diagram';
+import { clueDots, diagram } from './diagram';
 import { neighbor, sites, type Point, type Site } from './sites';
 import { startStroke } from './stroke';
 
@@ -32,17 +32,18 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
   const showAnswers = useBoard(s => s.showAnswerLayer);
   const showClues = useBoard(s => s.showProblemLayer);
   const { api, board, layout } = view;
+  const selected = view.answer.layers.find(part => part.layer === inputs.layer)!;
   const field = problem ? locationOf(choice.tool) : undefined;
   const growth = field === 'cells' && choice.tool === 'growth';
-  const items = useMemo(() => sites(view, field, english), [view, field, english]);
+  const items = useMemo(() => sites(view, field, english, selected), [view, field, english, selected]);
   const [scale, setScale] = useState(100);
   const { grid, topology, useTopology } = view.source;
   const [focused, setFocused] = useState<{
-    target: Site['target']; grid: typeof grid; topology: typeof topology; useTopology: boolean; field: typeof field;
+    target: Site['target']; grid: typeof grid; topology: typeof topology; useTopology: boolean; field: typeof field; layer: typeof inputs.layer;
   }>();
-  const focusIndex = focused && focused.field === field && focused.grid === grid &&
+  const focusIndex = focused && focused.field === field && focused.layer === inputs.layer && focused.grid === grid &&
     focused.topology === topology && focused.useTopology === useTopology
-    ? (field ? view.mapping.problem[field] : layout.targets).index[focused.target.kind].get(focused.target.id)
+    ? (field ? view.mapping.problem[field] : selected.targets).index[focused.target.kind].get(focused.target.id)
     : undefined;
   const [pan, setPan] = useState(false);
   const moving = scale > 100 && (pan || preview);
@@ -59,10 +60,12 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
     const visible = showClues ? board : api.fresh(board.genre, board.h, board.w);
     const answer = solution ? readAnswer(layout, solution, partial ? 'check' : 'judge')
       : showAnswers ? view.answer : null;
-    const values = showClues ? (answer?.state[layout.layer] ?? layout.fixed) : answer?.values;
-    const state = values ? { [layout.layer]: values } : {};
+    const state = showClues
+      ? answer?.state ?? Object.fromEntries(layout.layers.map(({ layer, fixed }) => [layer, fixed]))
+      : answer?.values ?? {};
     const trial = !solution && showAnswers ? view.trial : undefined;
-    return diagram(api.boardContent(visible, state, undefined, undefined, trial), box);
+    const dots = view.spec.clueDot && answer && showClues ? clueDots(api, visible, answer.values, trial?.levels.shade) : '';
+    return diagram(api.boardContent(visible, state, undefined, undefined, trial) + dots, box, layout.layers.length === 2);
   }, [api, board, box, view, layout, showClues, showAnswers, solution, partial]);
 
   function zoom(value: number) {
@@ -158,7 +161,7 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
   return <div className="rule-faces flex-1 flex flex-col">
     <div className="rule-face-viewport relative flex-1 min-h-0">
       <div className="rule-face-scroll">
-        <svg id="puzzle-canvas" ref={svgRef} data-input-board={field ?? layout.layer}
+        <svg id="puzzle-canvas" ref={svgRef} data-input-board={field ?? selected.layer}
           data-moving={moving} aria-label={t('ruleDb.boardTitle')} viewBox={box} width={scale + '%'} height={scale + '%'}
           onPointerDown={begin} onPointerMove={e => drag(e)} onPointerUp={e => drag(e, true)}
           onLostPointerCapture={e => {
@@ -170,10 +173,10 @@ function Canvas({ inputs, view, svgRef }: CanvasProps & { view: InputView; input
           {!preview && items.map(site => {
             const { point, slot, locked, label, radius } = site;
             const r = radius - 2;
-            return <rect key={JSON.stringify([field, site.target.kind, site.target.id])} data-input-slot={slot} role="button" aria-label={label}
+            return <rect key={JSON.stringify([field ?? selected.layer, site.target.kind, site.target.id])} data-input-slot={slot} role="button" aria-label={label}
               aria-disabled={locked || !drawable} tabIndex={slot === (focusIndex ?? 0) ? 0 : -1}
               x={point[0] - r} y={point[1] - r} width={2 * r} height={2 * r} rx={site.ends ? r : 3}
-              onFocus={() => setFocused({ target: site.target, field, grid, topology, useTopology })}
+              onFocus={() => setFocused({ target: site.target, field, layer: selected.layer, grid, topology, useTopology })}
               onKeyDown={e => key(e, site)} fill="transparent" />;
           })}
           <g className="kit-input-trail" pointerEvents="none">

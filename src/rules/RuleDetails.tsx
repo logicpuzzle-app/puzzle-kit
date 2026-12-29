@@ -262,7 +262,8 @@ export function RuleDetails({ row, comparisons, compare, citation, branches, tit
             const walls = constraint.type === 'action' && row.board?.valueReading;
             if (walls && constraint.action === 'cellValue') return null;
             const label = constraint.type === 'tool' ? names?.clue(constraint.tool) ?? t(clueLabel(constraint.tool, row.board), constraint.tool) :
-              walls || constraint.type === 'output' ? names?.answer ?? choices.map(choice => t(choice.label)).join(' / ') :
+              walls || constraint.type === 'output' ? (constraint.type === 'output' ? names?.answer(constraint.layer) : undefined) ??
+                choices.map(choice => t(choice.label)).join(' / ') :
               choices.filter(choice => choice.action === constraint.action).map(choice => t(choice.label)).join(' / ');
             const key = 'kit' + i;
             const meaning = tool && clueMeaning(tool, row.board);

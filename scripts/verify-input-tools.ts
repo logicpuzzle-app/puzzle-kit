@@ -33,7 +33,7 @@ export async function verifyInputs(session: ProgramSession, runtime: RuleRuntime
       if (field === 'borders') expected.borders![first] = 0;
       else expected[field]![first] = null;
       const valid = api.validPuzzle({ ...expected, genre: shared.genre },
-        { id: shared.genre, tools: shared.tools, layers: [shared.layer], variants: [] });
+        { id: shared.genre, tools: shared.tools, layers: shared.layers, variants: [] });
       assert.equal(writeClue(store, before, field, target, null), valid, 'Cannot erase ' + field);
       if (valid) {
         assert.deepEqual(project().puzzle, expected);
@@ -49,8 +49,8 @@ export async function verifyInputs(session: ProgramSession, runtime: RuleRuntime
   state.setActiveLayer('answer');
   const view = current();
   const solution = readAnswer(view.layout, answer, 'judge');
-  const { targets, fixed } = view.layout;
-  const placements = new Map([...solution.entries.keys()].map(slot => [targets.items[slot], solution.values[slot]]));
+  const placements = new Map(solution.layers.flatMap(({ targets, entries, values }) =>
+    [...entries.keys()].map(slot => [targets.items[slot], values[slot]] as const)));
   if (placements.size) assert(writeAnswers(store, view, placements), 'Player cannot enter the solution');
   const solved = project();
   assert.deepEqual(solved.state, solution.state);
@@ -72,19 +72,25 @@ export async function verifyInputs(session: ProgramSession, runtime: RuleRuntime
 
   // Some unmarked boards are solved by the givens alone. Flip a genuine
   // editable fact instead of assuming the untouched board must be wrong.
-  const slot = fixed.findIndex(v => v === null);
-  if (slot < 0) {
+  for (const { layer, fixed, choices } of solution.layers) {
+    const slot = fixed.findIndex(v => v === null);
+    if (slot < 0) continue;
+    const first = choices?.find(([n]) => Number(n) > 0)?.[0];
+    const wrong = solution.state[layer][slot] === 0 ? Number(first ?? 1) : 0;
+    const live = current();
+    const active = live.answer.layers.find(part => part.layer === layer);
+    assert(active);
+    assert(writeAnswers(store, live, new Map([[active.targets.items[slot], wrong]])));
+    const changed = project();
+    assert(!isDeepStrictEqual(changed, solved));
+    assert.deepEqual(changed.state, { ...solution.state, [layer]: solution.state[layer].with(slot, wrong) });
+    assert.equal(await checkProgram(program, store.getState(), 'judge', signal), false, 'Accepted wrong ' + layer);
+    assert.equal(await checkProgram(program, store.getState(), 'check', signal), false, 'Missed wrong ' + layer);
+    state.undo();
+    assert.deepEqual(project(), solved);
+  }
+  if (solution.layers.every(({ fixed }) => !fixed.includes(null))) {
     assert.deepEqual(solved, start);
     assert.equal(await checkProgram(program, state, 'judge', signal), true);
-    return;
   }
-  const first = view.layout.choices?.find(([n]) => Number(n) > 0)?.[0];
-  const wrong = solution.state[shared.layer][slot] === 0 ? Number(first ?? 1) : 0;
-  const live = current();
-  assert(writeAnswers(store, live, new Map([[live.layout.targets.items[slot], wrong]])));
-  assert(!isDeepStrictEqual(project(), solved));
-  assert.equal(await checkProgram(program, store.getState(), 'judge', signal), false);
-  assert.equal(await checkProgram(program, store.getState(), 'check', signal), false);
-  state.undo();
-  assert.deepEqual(project(), solved);
 }

@@ -1,4 +1,4 @@
-import { acceptedBoard, initialLayer, installedInputs, sampleData, type InputModule } from './shared/profile.js';
+import { acceptedBoard, initialLayers, installedInputs, sampleData, type InputModule } from './shared/profile.js';
 import { boardPlan, relationEditor, boardForRelation, type ProgramBoardPlan } from './boardPlan.js';
 import { refersToRule, ruleKeys } from './identity.js';
 import { readBranchExamples, type BranchExample } from './branchExamples.js';
@@ -98,14 +98,14 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
     if (doc.source === 'native' && preview) {
       const candidate = boardForRelation(constraints, preview);
       if (candidate?.sample && candidate.relation &&
-          structuralKey(records[index].player) === structuralKey({ layers: [candidate.answer === 'path' ? candidate.path :
+          structuralKey(records[index].player) === structuralKey({ layers: candidate.shared?.layers ?? [candidate.answer === 'path' ? candidate.path :
             candidate.answer === 'number' || candidate.answer === 'arrows' ? 'value' : 'shade'] }) &&
           structuralKey(records[index].editor) === structuralKey(relationEditor(candidate.relation))) {
         if (!candidate.shared) board = candidate;
         else if (candidate.shared.genre === doc.id && installedInputs(inputs, data.inputs)) {
           try {
             const sample = acceptedBoard(inputs, candidate.shared, sampleData(candidate.sample));
-            initialLayer(inputs, candidate.shared, sample);
+            initialLayers(inputs, candidate.shared, sample);
             board = candidate;
           } catch {
             // Keep this program in its original workspace if its preview is incompatible.

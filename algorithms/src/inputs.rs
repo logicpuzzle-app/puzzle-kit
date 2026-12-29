@@ -33,7 +33,7 @@ pub(super) fn frame([h, w]: [usize; 2]) -> Option<Frame> {
     })
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 enum Phase {
     Check,
@@ -100,6 +100,47 @@ impl Layer {
             out.push(cell);
         }
         Some(out)
+    }
+}
+
+/// Exact cell and internal-edge domains for the paired provider contract.
+/// Resolve both sets or neither, including a provider's partial answer.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ShadeLine {
+    h: usize,
+    w: usize,
+    shade: Layer,
+    line: Layer,
+}
+
+#[derive(Serialize)]
+pub(super) struct Projected {
+    shade: Vec<Option<u16>>,
+    line: Vec<Option<u16>>,
+}
+
+impl ShadeLine {
+    pub fn project(self) -> Option<Projected> {
+        let Self { h, w, shade, line } = self;
+        if !(1..=50).contains(&h)
+            || !(1..=50).contains(&w)
+            || shade.phase != line.phase
+            || shade.values.len() != h * w
+            || line.values.len() != h * (w - 1) + w * (h - 1)
+        {
+            return None;
+        }
+        for layer in [&shade, &line] {
+            if !(1..=2).contains(&layer.max) || layer.fixed.iter().flatten().any(|n| *n > layer.max)
+            {
+                return None;
+            }
+        }
+        Some(Projected {
+            shade: shade.project()?,
+            line: line.project()?,
+        })
     }
 }
 
@@ -172,6 +213,46 @@ mod tests {
         assert_eq!(step(3, Direction::Up), Some(2));
         assert_eq!(step(3, Direction::Down), Some(1));
         assert_eq!(step(4, Direction::Down), None);
+    }
+    #[test]
+    fn paired_givens_and_zero_marks_are_independent() {
+        let pair = || ShadeLine {
+            h: 1,
+            w: 2,
+            shade: Layer {
+                phase: Phase::Check,
+                max: 1,
+                allowed: None,
+                fixed: vec![Some(1), None],
+                values: vec![None, Some(0)],
+            },
+            line: Layer {
+                phase: Phase::Check,
+                max: 2,
+                allowed: None,
+                fixed: vec![None],
+                values: vec![Some(2)],
+            },
+        };
+        let out = pair().project().unwrap();
+        assert_eq!(out.shade, [Some(1), Some(0)]);
+        assert_eq!(out.line, [Some(2)]);
+        let mut bad = pair();
+        bad.line.fixed[0] = Some(0);
+        assert!(bad.project().is_none());
+        let mut bad = pair();
+        bad.shade.fixed[0] = Some(2);
+        assert!(bad.project().is_none());
+        let mut bad = pair();
+        bad.line.phase = Phase::Judge;
+        assert!(bad.project().is_none());
+        let mut bad = pair();
+        bad.h = 0;
+        assert!(bad.project().is_none());
+        let mut bad = pair();
+        bad.line.values.clear();
+        bad.line.fixed.clear();
+        assert!(bad.project().is_none());
     }
     #[test]
     fn perimeter_order_and_limits() {

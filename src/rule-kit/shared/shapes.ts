@@ -14,6 +14,7 @@ export function encodeFigures(encode: unknown) {
 }
 
 export function validField(key: string, value: unknown, h: number, w: number) {
+  if (key === 'outsideShading' || key === 'grayClues') return typeof value === 'boolean';
   if (key === 'figures') return decodeFigures(value) !== null;
   if (key === 'growthArrows') return algorithm({ inputShapes: { paths: { h, w, paths: value } } }) !== null;
 }
