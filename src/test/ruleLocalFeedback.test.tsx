@@ -5,6 +5,7 @@ import { HighlightLayer } from '../components/canvas/HighlightLayer';
 import { ViolationLayer } from '../components/canvas/ViolationLayer';
 import { lattice } from '../constraints/helpers/lattice';
 import i18n from '../i18n';
+import { bindProgramCheck, type ProgramChecker } from '../rule-kit/programProvider';
 import { puzzleKitHost } from '../rule-kit/host';
 import { readRuleRuntime } from '../rule-kit/runtime';
 import { createProgramSession, type ProgramSession } from '../rule-kit/session';
@@ -14,7 +15,8 @@ import { PuzzleStoreProvider } from '../store/puzzleStoreContext';
 
 vi.mock('../rule-kit/worker', () => ({ requestProgram: vi.fn() }));
 const send = vi.mocked(requestProgram);
-const [slant, shaka] = readRuleRuntime(geometry, puzzleKitHost).programs;
+const runtime = readRuleRuntime(geometry, puzzleKitHost);
+const [slant, shaka] = runtime.programs;
 const original = i18n.language;
 beforeEach(async () => { send.mockReset(); await i18n.changeLanguage('ja'); });
 afterEach(async () => { cleanup(); await i18n.changeLanguage(original); });
@@ -97,4 +99,50 @@ it('drops the active explanation if the next check returns a corrupt verdict', a
   await check();
   expect(status()).toHaveAttribute('data-result', 'checkError');
   expect(marks()).toHaveLength(0);
+});
+
+it('does not turn a local rule check into a proof of completion', async () => {
+  const checker = vi.fn<ProgramChecker>();
+  checker.mockReturnValueOnce('clear').mockReturnValueOnce('violation')
+    .mockReturnValueOnce('possible').mockReturnValueOnce('incorrect').mockReturnValueOnce('correct');
+  const release = bindProgramCheck(runtime, slant, checker);
+  try {
+    const { check, status, marks } = example();
+    const judge = () => act(async () => { fireEvent.click(screen.getByText('解答判定')); });
+    await check();
+    expect(status()).toHaveAttribute('data-result', 'noViolation');
+    expect(status()).toHaveTextContent('完成できるかは未確認です');
+    await check();
+    expect(status()).toHaveAttribute('data-result', 'hasViolation');
+    expect(marks()).toHaveLength(0);
+    await check();
+    expect(status()).toHaveAttribute('data-result', 'possible');
+    await judge();
+    expect(status()).toHaveAttribute('data-result', 'incorrect');
+    await judge();
+    expect(status()).toHaveAttribute('data-result', 'correct');
+    expect(checker.mock.calls.map(([request]) => request.op)).toEqual(['check', 'check', 'check', 'judge', 'judge']);
+    expect(send).not.toHaveBeenCalled();
+  } finally {
+    release();
+  }
+});
+
+it('discards a check if a different example replaces the current board', async () => {
+  let reply!: (result: 'correct') => void;
+  const checker = vi.fn<ProgramChecker>(() => new Promise(resolve => { reply = resolve; }));
+  const release = bindProgramCheck(runtime, slant, checker);
+  try {
+    const { replace, status } = example();
+    fireEvent.click(screen.getByText('解答判定'));
+    expect(status()).toHaveAttribute('data-result', 'checking');
+    const [{ signal }] = checker.mock.calls[0];
+    replace(true);
+    expect(signal.aborted).toBe(true);
+    await act(async () => reply('correct'));
+    expect(status()).not.toHaveAttribute('data-result');
+    expect(send).not.toHaveBeenCalled();
+  } finally {
+    release();
+  }
 });

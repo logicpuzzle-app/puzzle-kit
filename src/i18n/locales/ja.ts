@@ -668,6 +668,8 @@ export const ja = {
   'ruleDb.submit': '解答判定',
   'ruleDb.blankWhite': '解答判定では空欄を白マスとします。',
   'ruleDb.checking': '判定中…',
+  'ruleDb.noViolation': '今の入力に違反は見つかりません。完成できるかは未確認です。',
+  'ruleDb.hasViolation': '今の入力にルール違反があります。',
   'ruleDb.possible': 'ここから完成できる解があります。',
   'ruleDb.conflict': '今の入力では完成できません。',
   'ruleDb.correct': '正解です。',
