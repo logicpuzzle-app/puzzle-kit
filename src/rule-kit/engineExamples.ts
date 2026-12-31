@@ -1,6 +1,7 @@
 import { acceptedBoard } from './shared/profile';
 import { boardPlan, boardForRelation } from './boardPlan';
 import { verifyExampleFile } from './exampleData';
+import { numberedProgram } from './programProvider';
 import type { InstalledProgram } from './runtime';
 import { constraintSetKey, readConstraints, structuralKey } from './sets';
 
@@ -59,8 +60,9 @@ export async function engineExample(program: InstalledProgram, number: number, b
   const { board, constraints, doc, examples } = program;
   if (!Number.isSafeInteger(number) || number < 1 || number > examples.base) throw Error('Missing program example');
   if (!board?.sample || !program.exampleDigest) throw Error('Mismatched example file');
-  await verifyExampleFile(bytes, program.exampleDigest);
-  let data: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+  const file = bytes.slice(0), digest = program.exampleDigest;
+  await verifyExampleFile(file, digest);
+  let data: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(file));
   if (doc.id === 'custom') {
     if (!object(data) || Object.keys(data).length !== 3 || data.recordId !== doc.recordId ||
         !matchesCombination(program, data.ruleSet)) throw Error('Mismatched example collection');
@@ -80,5 +82,5 @@ export async function engineExample(program: InstalledProgram, number: number, b
     if (!program.inputs || program.doc.id !== plan.shared.genre) throw Error('Missing installed inputs');
     acceptedBoard(program.inputs, plan.shared, sample);
   }
-  return { ...program, board: plan };
+  return numberedProgram(program, plan, digest);
 }

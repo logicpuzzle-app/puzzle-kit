@@ -6,6 +6,8 @@ import { engineExampleFile, engineExample } from '../rule-kit/engineExamples';
 import { puzzleKitHost } from '../rule-kit/host';
 import { readRuleRuntime } from '../rule-kit/runtime';
 import { loadProgramExample } from '../rule-kit/worker';
+import { bindProgramCheck, hasProgramCheck } from '../rule-kit/programProvider';
+import { assessProgram } from '../rule-kit/diagnostics/assess';
 import { programRequest } from '../rule-kit/programCheck';
 import { createProgramSession } from '../rule-kit/session';
 import { attachRuntime, importRows } from '../rules/database';
@@ -33,6 +35,43 @@ function setup(data: string) {
   });
   return fetcher;
 }
+
+it('keeps only verified numbered boards on the checker of their original installation', async () => {
+  vi.stubGlobal('crypto', webcrypto);
+  const loaded = readRuleRuntime(pack, puzzleKitHost);
+  const source = loaded.programs[0];
+  const file = new TextEncoder().encode(body);
+  const pending = engineExample(source, 2, file.buffer);
+  file.fill(0);
+  const next = await pending;
+  const other = await engineExample(program, 2, new TextEncoder().encode(body).buffer);
+  const session = createProgramSession(next, 'Second', true);
+  const state = session.store.getState();
+  const signal = new AbortController().signal;
+  let calls = 0;
+  const release = bindProgramCheck(loaded, source, request => {
+    calls++;
+    expect(request.program).toBe(source);
+    expect(request.board.puzzle).toBe(state.puzzle);
+    return request.op === 'check' ? 'clear' : 'incorrect';
+  });
+  expect(hasProgramCheck(next)).toBe(true);
+  expect(hasProgramCheck(other)).toBe(false);
+  expect(hasProgramCheck({ ...next })).toBe(false);
+  expect(hasProgramCheck(structuredClone(next))).toBe(false);
+  await expect(assessProgram(next, state, 'check', signal)).resolves.toEqual({ partial: 'clear' });
+  await expect(assessProgram(next, state, 'judge', signal)).resolves.toEqual({ ok: false });
+  const original = next.board;
+  next.board = { ...original };
+  expect(hasProgramCheck(next)).toBe(false);
+  await expect(assessProgram(next, state, 'check', signal)).rejects.toThrow('Inactive');
+  next.board = original;
+  const inFlight = assessProgram(next, state, 'check', signal);
+  release();
+  await expect(inFlight).rejects.toThrow('Stale');
+  expect(hasProgramCheck(next)).toBe(false);
+  expect(calls).toBe(3);
+});
 
 it('uses only the installed program, complete description and base example numbers', async () => {
   const file = { ...record, name: 'Copy', id: 'another', solver: { ...record.solver, genre: 'another' },
