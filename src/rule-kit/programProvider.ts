@@ -1,4 +1,5 @@
 import type { InstalledProgram, RuleRuntime } from './runtime.js';
+import type { ConstraintSchema } from '../constraints/types.js';
 import { structuralKey } from './sets.js';
 
 /** The host resolves these opaque references through its own board APIs.
@@ -180,6 +181,48 @@ export function installedCheck(program: InstalledProgram, board: ProgramCheckBoa
   const current = () => !signal.aborted && installed.get(source) === binding &&
     currentExample(program) && matches(source, binding);
   if (!current() || board.currentSchemaId !== null) throw Error('Inactive program check');
+  return checkedBoard(board, op, signal, read, current,
+    request => binding.checker(Object.freeze({ ...request, program: source })));
+}
+
+type BoardRequest = Omit<ProgramCheckRequest, 'program'>;
+export type PresetCheckRequest = BoardRequest & { readonly schema: ConstraintSchema };
+export type PresetChecker = (input: PresetCheckRequest) => ProgramVerdict | Promise<ProgramVerdict>;
+type PresetBinding = { key: string; checker: PresetChecker };
+
+// A preset can be shared across catalog views. Its checker belongs only
+// to the view that opted in, and never to an ID from a saved file.
+const presets = new WeakMap<RuleRuntime, WeakMap<ConstraintSchema, PresetBinding>>();
+
+export function bindPresetCheck(runtime: RuleRuntime, schema: ConstraintSchema, checker: PresetChecker) {
+  if (!schema?.pid || schema.freeDrawing || !schema.validation?.length || typeof checker !== 'function')
+    throw Error('Unrecognized preset');
+  const table = presets.get(runtime) ?? new WeakMap<ConstraintSchema, PresetBinding>();
+  if (table.has(schema)) throw Error('Preset already has a checker');
+  const binding = { key: structuralKey(schema), checker };
+  table.set(schema, binding);
+  presets.set(runtime, table);
+  return () => {
+    if (table.get(schema) === binding) table.delete(schema);
+  };
+}
+
+export function hasPresetCheck(runtime: RuleRuntime, schema: ConstraintSchema) {
+  return presets.get(runtime)?.has(schema) === true;
+}
+
+export function installedPresetCheck(runtime: RuleRuntime, schema: ConstraintSchema, board: ProgramCheckBoard,
+  op: BoardRequest['op'], signal: AbortSignal, read: BoardRequest['references']) {
+  const binding = presets.get(runtime)?.get(schema);
+  const current = () => !!binding && !signal.aborted && presets.get(runtime)?.get(schema) === binding &&
+    schema.pid === board.currentSchemaId && structuralKey(schema) === binding.key;
+  if (!binding || !current()) throw Error('Inactive preset check');
+  return checkedBoard(board, op, signal, read, current,
+    request => binding.checker(Object.freeze({ ...request, schema })));
+}
+
+function checkedBoard(board: ProgramCheckBoard, op: BoardRequest['op'], signal: AbortSignal,
+  read: BoardRequest['references'], current: () => boolean, check: (request: BoardRequest) => ReturnType<ProgramChecker>) {
   // Do not expose store actions to a service that only needs board data.
   const { grid, puzzle, topology, useTopology, currentSchemaId, workspaceGeometry, workspaceHexRooms } = board;
   const snapshot = Object.freeze({ grid, puzzle, topology, useTopology, currentSchemaId, workspaceGeometry, workspaceHexRooms });
@@ -188,12 +231,12 @@ export function installedCheck(program: InstalledProgram, board: ProgramCheckBoa
     if (!active || !current()) throw Error('Stale program check');
     return read();
   };
-  const request = Object.freeze({ program: source, board: snapshot, op, signal, references });
+  const request = { board: snapshot, op, signal, references };
   return invoke();
 
   async function invoke() {
     let verdict: ProgramVerdict;
-    try { verdict = await binding!.checker(request); }
+    try { verdict = await check(request); }
     finally { active = false; }
     if (!current()) throw Error('Stale program check');
     if (op === 'judge' ? verdict === 'correct' || verdict === 'incorrect' :

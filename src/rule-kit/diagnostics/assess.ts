@@ -1,9 +1,11 @@
 import { lattice } from '../../constraints/helpers/lattice';
 import { getLitsBorders } from '../../constraints/helpers/litsBorders';
-import { installedCheck, type ProgramReferences } from '../programProvider';
+import type { ConstraintSchema } from '../../constraints/types';
+import type { PuzzleStore } from '../../store/slices/types';
+import { installedCheck, installedPresetCheck, type ProgramReferences } from '../programProvider';
 import { checkProjection, checkRequest, type CheckMode } from '../programCheck';
 import { explainProgram, type ProgramViolation } from '../programViolations';
-import type { InstalledProgram } from '../runtime';
+import type { InstalledProgram, RuleRuntime } from '../runtime';
 import { vertexRows } from '../../constraints/helpers/vertexRows';
 import { algorithm } from '../../algorithms/runtime.js';
 import { splitClue } from '../boardPlan';
@@ -102,6 +104,18 @@ function readReferences(board: Board): ProgramReferences | null {
     roomEdges: borders,
     linkEdges: () => borders()?.edges ?? null,
   };
+}
+
+/** A changed set of constraints belongs to the ordinary Kit validator. */
+export function isPresetBoard(board: PuzzleStore, schema: ConstraintSchema) {
+  return board.currentSchemaId === schema.pid && !board.isSolverMode && !board.isSolving &&
+    !Object.keys(board.validationOverrides).length;
+}
+
+export async function assessPreset(runtime: RuleRuntime, schema: ConstraintSchema, board: PuzzleStore,
+  op: CheckMode, signal: AbortSignal) {
+  if (!isPresetBoard(board, schema)) throw Error('Changed preset');
+  return installedPresetCheck(runtime, schema, board, op, signal, () => readReferences(board));
 }
 
 /** A bound checker owns this verdict. Worker diagnostics apply only to the
