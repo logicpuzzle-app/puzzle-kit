@@ -39,6 +39,8 @@ Call `request.references()` while checking a rectangular board to read the activ
 
 If a check fails, throw or reject. Kit reports a check error for an active board and discards responses for abandoned boards. It never asks a second worker to interpret a failure. A bound checker supplies the verdict only. Worker-specific explanations, hints, editing operations and file conversion remain separate.
 
+A host that already has the numbered example file can pass a fourth argument to `bindProgramCheck`. This function receives an abort signal and returns the complete `Uint8Array` or a promise for it. Kit checks the file against the installed digest and builds the example's board. Only that verified example can use the original binding. A copied object, a separate installation, and an imported variant do not inherit it. A missing or invalid response fails the load.
+
 ### Preparing checks for the rules view
 
 An application that mounts the rules view from source can provide a stable `installChecks` callback to `RuleDatabaseApp`. The default application leaves it unset. The callback runs after loading a complete installation that contains the Engine manifest. It receives the runtime used by the editors, the original manifest text in `engineManifest`, and an abort signal for this installation.

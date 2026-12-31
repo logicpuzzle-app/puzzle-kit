@@ -5,6 +5,7 @@ import { runtimeFamily, type InstalledProgram } from './runtime';
 import { collectionExchange, exampleFile, ringSample } from './ringProblem';
 import { verifyExampleFile } from './exampleData';
 import { engineExample, engineExampleFile } from './engineExamples';
+import { installedExamples } from './programProvider';
 import type { Constraint } from './sets';
 import type { ProgramSource } from './branchExamples';
 
@@ -58,6 +59,12 @@ export async function loadProgramExample(program: InstalledProgram, number: numb
   if (!program.exampleDigest || program.branch || !program.board?.sample ||
       !Number.isSafeInteger(number) || number < 1 || number > program.examples.base)
     throw Error('Missing program example');
+  const installed = installedExamples(program, signal);
+  if (installed) {
+    const example = await engineExample(program, number, await installed.bytes);
+    installed.current();
+    return example;
+  }
   const description = await send({ op: 'describe', constraints: program.constraints, puzzle: {} }, signal, EXAMPLE_TIMEOUT_MS, false);
   signal.throwIfAborted();
   const bytes = await readExamples(engineExampleFile(program, description), signal);

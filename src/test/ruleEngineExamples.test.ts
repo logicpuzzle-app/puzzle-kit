@@ -73,6 +73,47 @@ it('keeps only verified numbered boards on the checker of their original install
   expect(calls).toBe(3);
 });
 
+it('can open a matching installed example without starting a separate worker', async () => {
+  vi.stubGlobal('crypto', webcrypto);
+  const other = readRuleRuntime(pack, puzzleKitHost);
+  const source = other.programs[0];
+  const worker = vi.fn();
+  vi.stubGlobal('Worker', worker);
+  const signal = new AbortController().signal;
+  const read = vi.fn(() => new TextEncoder().encode(body));
+  const close = bindProgramCheck(other, source, () => 'clear', read);
+  const next = await loadProgramExample(source, 2, signal);
+  expect(hasProgramCheck(next)).toBe(true);
+  expect(next.board.sample?.borders).toEqual(entries[1].borders);
+  expect(read).toHaveBeenCalledWith(signal);
+  await expect(loadProgramExample(source, 0, signal)).rejects.toThrow('Missing');
+  expect(read).toHaveBeenCalledTimes(1);
+  close();
+  for (const bytes of [new TextEncoder().encode(body + ' '), new Uint8Array(2_000_001)]) {
+    const release = bindProgramCheck(other, source, () => 'clear', () => bytes);
+    await expect(loadProgramExample(source, 1, signal)).rejects.toThrow(/example file/);
+    release();
+  }
+  expect(worker).not.toHaveBeenCalled();
+});
+
+it('does not reopen an example from a replaced binding or a cancelled load', async () => {
+  vi.stubGlobal('crypto', webcrypto);
+  const other = readRuleRuntime(pack, puzzleKitHost);
+  const source = other.programs[0];
+  const controller = new AbortController();
+  const read = () => new TextEncoder().encode(body);
+  const close = bindProgramCheck(other, source, () => 'clear', read);
+  const pending = loadProgramExample(source, 1, controller.signal);
+  close();
+  const release = bindProgramCheck(other, source, () => 'clear', read);
+  await expect(pending).rejects.toThrow('Inactive');
+  const cancelled = loadProgramExample(source, 1, controller.signal);
+  controller.abort();
+  await expect(cancelled).rejects.toMatchObject({ name: 'AbortError' });
+  release();
+});
+
 it('uses only the installed program, complete description and base example numbers', async () => {
   const file = { ...record, name: 'Copy', id: 'another', solver: { ...record.solver, genre: 'another' },
     exampleDigest: '0'.repeat(64), examples: { base: 1000, variants: 0 } };

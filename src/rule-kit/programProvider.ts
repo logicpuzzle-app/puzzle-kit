@@ -81,10 +81,13 @@ export interface ProgramCheckRequest {
  * rule check can report clear without having found any solution. */
 export type ProgramChecker = (input: ProgramCheckRequest) => ProgramVerdict | Promise<ProgramVerdict>;
 
+export type ProgramExamples = (signal: AbortSignal) => Uint8Array | Promise<Uint8Array>;
+
 type Binding = {
   runtime: RuleRuntime;
   key: string;
   checker: ProgramChecker;
+  readExamples?: ProgramExamples;
   plan: InstalledProgram['board'];
   inputs: InstalledProgram['inputs'];
 };
@@ -133,15 +136,38 @@ function matches(program: InstalledProgram, binding: Binding) {
 
 /** Register before mounting the program editor. Release when unmounting
  * the installation. A stale release handle cannot remove a later binding. */
-export function bindProgramCheck(runtime: RuleRuntime, program: InstalledProgram, checker: ProgramChecker) {
-  const binding = { runtime, checker, key: programKey(program), plan: program.board, inputs: program.inputs };
-  if (typeof checker !== 'function' || !matches(program, binding))
+export function bindProgramCheck(runtime: RuleRuntime, program: InstalledProgram, checker: ProgramChecker,
+  readExamples?: ProgramExamples) {
+  const binding = { runtime, checker, readExamples, key: programKey(program), plan: program.board, inputs: program.inputs };
+  if (typeof checker !== 'function' || (readExamples !== undefined && typeof readExamples !== 'function') ||
+      !matches(program, binding))
     throw Error('Unrecognized program');
   if (installed.has(program)) throw Error('Program already has a checker');
   installed.set(program, binding);
   return () => {
     if (installed.get(program) === binding) installed.delete(program);
   };
+}
+
+/** A trusted installation may already have the complete file. Keep the
+ * digest and board validation in the same reader as ordinary examples. */
+export function installedExamples(program: InstalledProgram, signal: AbortSignal) {
+  const binding = installed.get(program);
+  if (!binding?.readExamples) return;
+  const current = () => {
+    signal.throwIfAborted();
+    if (installed.get(program) !== binding || !matches(program, binding))
+      throw Error('Inactive program examples');
+  };
+  current();
+  const bytes = Promise.resolve(binding.readExamples(signal)).then(value => {
+    current();
+    if (!ArrayBuffer.isView(value) || Object.prototype.toString.call(value) !== '[object Uint8Array]' ||
+        value.byteLength > 2_000_000)
+      throw Error('Invalid example file');
+    return new Uint8Array(value).buffer;
+  });
+  return { bytes, current };
 }
 
 /** No provider is the only case that selects the default worker. A bad
