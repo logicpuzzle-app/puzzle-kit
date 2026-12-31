@@ -3,7 +3,7 @@ import { refersToRule, selectRule } from '../rule-kit/identity';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, FileUp, Home, RefreshCw, Search } from 'lucide-react';
 import { createDrawingSession, createProgramSession, createRuleSession, type BoardSession } from '../rule-kit/session';
-import { createRuleSearch, filters, type RuleFilter, type RuleRow } from './database';
+import { createRuleSearch, filters, type InstallProgramChecks, type RuleFilter, type RuleRow } from './database';
 import { VariantPanel } from './VariantPanel';
 import { useVariantTrees } from './useVariantTrees';
 import { useRuleDatabase } from './useRuleDatabase';
@@ -43,11 +43,11 @@ const RuleResult = memo(function RuleResult({ row, active, focusable, children, 
   </li>;
 });
 
-export default function RuleDatabaseApp() {
+export default function RuleDatabaseApp({ installChecks }: { installChecks?: InstallProgramChecks } = {}) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language.startsWith('ja') ? 'ja' : 'en';
   const { snapshot, revision, busy, openingFile, cancelFile, error, load, origin, hasCatalog,
-    canSwitch, presetsOnly, switchSource } = useRuleDatabase(params.get('source') === 'presets');
+    canSwitch, presetsOnly, switchSource } = useRuleDatabase(params.get('source') === 'presets', installChecks);
   const [report, setReport] = useState(params.get('view') === 'changes');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<RuleFilter>(params.get('view') === 'tapa' ? 'tapa' : 'all');
