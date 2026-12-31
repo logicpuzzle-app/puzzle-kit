@@ -35,7 +35,13 @@ type PlayerMenu = {
   items: PlayerMenuItem[];
 };
 
-function PlayerApp({ temporary = false, drawingTools }: { temporary?: boolean; drawingTools?: React.ReactNode } = {}) {
+interface PlayerProps {
+  temporary?: boolean;
+  drawingTools?: React.ReactNode;
+  answerChecks?: React.ReactNode;
+}
+
+function PlayerApp({ temporary = false, drawingTools, answerChecks }: PlayerProps = {}) {
   const { t } = useTranslation();
   const {
     addSymbol,
@@ -355,13 +361,13 @@ function PlayerApp({ temporary = false, drawingTools }: { temporary?: boolean; d
             <button className="btn-office" onClick={handleImportFromUrl}>
               {t('file.importFromUrl')}
             </button>
-            {!drawingTools && <button
+            {!drawingTools && (answerChecks ?? <button
               className="btn-office-primary"
               onClick={() => checkAnswer()}
               disabled={!isConstraintAvailable}
             >
               {t('constraint.checkAnswer')}
-            </button>}
+            </button>)}
             <button className="btn-office" onClick={() => undo()} disabled={!canUndo()}>
               {t('edit.undo')}
             </button>
