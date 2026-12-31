@@ -1,8 +1,8 @@
 import { isPresetFile, readPresetFile } from '../rule-kit/presetFile';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RuleRuntime, RuntimeFamily } from '../lib/rule-kit';
 import { isBoardFile, readBoardFile } from '../rule-kit/boardFile';
-import { attachRuntime, createRuntimeLoader, engineOrigin, fetchRules, importRows, localPresets, maxBytes, type RuleSnapshot } from './database';
+import { attachRuntime, createRuntimeLoader, engineOrigin, fetchRules, importRows, localPresets, maxBytes, type InstallProgramChecks, type RuleSnapshot } from './database';
 
 const origin = import.meta.env.DEV
   ? engineOrigin(import.meta.env.VITE_RULE_ENGINE_ORIGIN, window.location.hostname) : null;
@@ -16,9 +16,9 @@ const installed = families.length > 0;
 // This view keeps the independent presets reachable even when a catalog
 // has a different rule, or an installed board, with the same record key.
 const canSwitch = hasCatalog || installed;
-export function useRuleDatabase(startWithPresets = false) {
+export function useRuleDatabase(startWithPresets = false, installChecks?: InstallProgramChecks) {
   const [presetsOnly, setPresetsOnly] = useState(canSwitch && startWithPresets);
-  const [loadRuntime] = useState(() => createRuntimeLoader(families));
+  const loadRuntime = useMemo(() => createRuntimeLoader(families, installChecks), [installChecks]);
   const [{ snapshot, revision }, setCatalog] = useState(() => ({ snapshot: localPresets(), revision: 0 }));
   const [loading, setLoading] = useState<'catalog' | 'file' | null>(canSwitch && !presetsOnly ? 'catalog' : null);
   const [error, setError] = useState<string | null>(null);

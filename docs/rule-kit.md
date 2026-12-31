@@ -39,6 +39,16 @@ Call `request.references()` while checking a rectangular board to read the activ
 
 If a check fails, throw or reject. Kit reports a check error for an active board and discards responses for abandoned boards. It never asks a second worker to interpret a failure. A bound checker supplies the verdict only. Worker-specific explanations, hints, editing operations and file conversion remain separate.
 
+A host that already has the numbered example file can pass a fourth argument to `bindProgramCheck`. This function receives an abort signal and returns the complete `Uint8Array` or a promise for it. Kit checks the file against the installed digest and builds the example's board. Only that verified example can use the original binding. A copied object, a separate installation, and an imported variant do not inherit it. A missing or invalid response fails the load.
+
+### Preparing checks for the rules view
+
+An application that mounts the rules view from source can provide a stable `installChecks` callback to `RuleDatabaseApp`. The default application leaves it unset. The callback runs after loading a complete installation that contains the Engine manifest. It receives the runtime used by the editors, the original manifest text in `engineManifest`, and an abort signal for this installation.
+
+Verify the manifest against the trusted release and prepare all resources before binding programs. Check the signal before installation and release any partial bindings on failure. The editor supplies a separate signal for each subsequent board check. Keep persistent resources scoped to the view.
+
+Reopening an identical installation in the same view reuses its bindings. A changed manifest or a new view creates a new runtime. If preparation fails, the editors remain available and the next load retries. Imported files, board state, and query parameters cannot register a callback.
+
 ### Built-in solver
 
 Choose **Standard puzzles** or open `/rules/?source=presets`. When no

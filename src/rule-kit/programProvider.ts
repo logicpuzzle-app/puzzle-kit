@@ -81,10 +81,13 @@ export interface ProgramCheckRequest {
  * rule check can report clear without having found any solution. */
 export type ProgramChecker = (input: ProgramCheckRequest) => ProgramVerdict | Promise<ProgramVerdict>;
 
+export type ProgramExamples = (signal: AbortSignal) => Uint8Array | Promise<Uint8Array>;
+
 type Binding = {
   runtime: RuleRuntime;
   key: string;
   checker: ProgramChecker;
+  readExamples?: ProgramExamples;
   plan: InstalledProgram['board'];
   inputs: InstalledProgram['inputs'];
 };
@@ -93,12 +96,36 @@ type Binding = {
 // A saved file, another runtime and a variant cannot install or inherit code.
 const installed = new WeakMap<InstalledProgram, Binding>();
 
-export function hasProgramCheck(program: InstalledProgram) {
-  return installed.has(program);
+// A verified numbered example has its own sample and board plan. Keep
+// its installation by identity, outside all serializable program data.
+const examples = new WeakMap<InstalledProgram, {
+  source: InstalledProgram;
+  board: InstalledProgram['board'];
+  digest: string;
+}>();
+
+/** Internal to the numbered example reader after file and plan validation. */
+export function numberedProgram(source: InstalledProgram, board: NonNullable<InstalledProgram['board']>, digest: string) {
+  const example = { ...source, board };
+  examples.set(example, { source, board, digest });
+  return example;
 }
 
-function programKey({ doc, constraints }: InstalledProgram) {
-  return structuralKey([doc.key, doc.id, constraints]);
+function currentExample(program: InstalledProgram) {
+  const example = examples.get(program);
+  if (!example) return true;
+  const { source, board, digest } = example;
+  return !program.branch && !program.collection && program.board === board &&
+    program.doc === source.doc && program.constraints === source.constraints && program.inputs === source.inputs &&
+    program.exampleDigest === digest && source.exampleDigest === digest;
+}
+
+export function hasProgramCheck(program: InstalledProgram) {
+  return currentExample(program) && installed.has(examples.get(program)?.source ?? program);
+}
+
+function programKey({ doc, constraints, exampleDigest }: InstalledProgram) {
+  return structuralKey([doc.key, doc.id, constraints, exampleDigest ?? null]);
 }
 
 function matches(program: InstalledProgram, binding: Binding) {
@@ -109,9 +136,11 @@ function matches(program: InstalledProgram, binding: Binding) {
 
 /** Register before mounting the program editor. Release when unmounting
  * the installation. A stale release handle cannot remove a later binding. */
-export function bindProgramCheck(runtime: RuleRuntime, program: InstalledProgram, checker: ProgramChecker) {
-  const binding = { runtime, checker, key: programKey(program), plan: program.board, inputs: program.inputs };
-  if (typeof checker !== 'function' || !matches(program, binding))
+export function bindProgramCheck(runtime: RuleRuntime, program: InstalledProgram, checker: ProgramChecker,
+  readExamples?: ProgramExamples) {
+  const binding = { runtime, checker, readExamples, key: programKey(program), plan: program.board, inputs: program.inputs };
+  if (typeof checker !== 'function' || (readExamples !== undefined && typeof readExamples !== 'function') ||
+      !matches(program, binding))
     throw Error('Unrecognized program');
   if (installed.has(program)) throw Error('Program already has a checker');
   installed.set(program, binding);
@@ -120,13 +149,36 @@ export function bindProgramCheck(runtime: RuleRuntime, program: InstalledProgram
   };
 }
 
+/** A trusted installation may already have the complete file. Keep the
+ * digest and board validation in the same reader as ordinary examples. */
+export function installedExamples(program: InstalledProgram, signal: AbortSignal) {
+  const binding = installed.get(program);
+  if (!binding?.readExamples) return;
+  const current = () => {
+    signal.throwIfAborted();
+    if (installed.get(program) !== binding || !matches(program, binding))
+      throw Error('Inactive program examples');
+  };
+  current();
+  const bytes = Promise.resolve(binding.readExamples(signal)).then(value => {
+    current();
+    if (!ArrayBuffer.isView(value) || Object.prototype.toString.call(value) !== '[object Uint8Array]' ||
+        value.byteLength > 2_000_000)
+      throw Error('Invalid example file');
+    return new Uint8Array(value).buffer;
+  });
+  return { bytes, current };
+}
+
 /** No provider is the only case that selects the default worker. A bad
  * reply, an abort or a changed installation must not start another check. */
 export function installedCheck(program: InstalledProgram, board: ProgramCheckBoard,
   op: ProgramCheckRequest['op'], signal: AbortSignal, read: ProgramCheckRequest['references']): Promise<ProgramVerdict> | undefined {
-  const binding = installed.get(program);
+  const source = examples.get(program)?.source ?? program;
+  const binding = installed.get(source);
   if (!binding) return;
-  const current = () => !signal.aborted && installed.get(program) === binding && matches(program, binding);
+  const current = () => !signal.aborted && installed.get(source) === binding &&
+    currentExample(program) && matches(source, binding);
   if (!current() || board.currentSchemaId !== null) throw Error('Inactive program check');
   // Do not expose store actions to a service that only needs board data.
   const { grid, puzzle, topology, useTopology, currentSchemaId, workspaceGeometry, workspaceHexRooms } = board;
@@ -136,7 +188,7 @@ export function installedCheck(program: InstalledProgram, board: ProgramCheckBoa
     if (!active || !current()) throw Error('Stale program check');
     return read();
   };
-  const request = Object.freeze({ program, board: snapshot, op, signal, references });
+  const request = Object.freeze({ program: source, board: snapshot, op, signal, references });
   return invoke();
 
   async function invoke() {
