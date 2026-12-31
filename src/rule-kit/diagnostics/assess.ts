@@ -1,3 +1,6 @@
+import { lattice } from '../../constraints/helpers/lattice';
+import { getLitsBorders } from '../../constraints/helpers/litsBorders';
+import { installedCheck, type ProgramReferences } from '../programProvider';
 import { checkProjection, checkRequest, type CheckMode } from '../programCheck';
 import { explainProgram, type ProgramViolation } from '../programViolations';
 import type { InstalledProgram } from '../runtime';
@@ -75,15 +78,42 @@ function prepare(program: InstalledProgram, board: Board, { request, rows }: Pro
 }
 
 type Result = {
+  ok?: never;
+  partial: 'clear' | 'violation';
+  detail?: never;
+} | {
   ok: boolean;
+  partial?: never;
   detail?: Promise<ProgramViolation | RelationViolation | undefined>;
 };
 
-/** The verdict always comes from the installed worker. Provider diagnostics
- * require a complete report. For the additional relations a local proof can
- * explain a negative verdict without requesting an unsupported report. */
+/** Resolve identifiers in this board's selected reference mode. No worker
+ * request, constraint projection or answer conversion is needed. */
+function readReferences(board: Board): ProgramReferences | null {
+  if (board.useTopology && !board.topology) return null;
+  const referenceMode = board.useTopology ? 'topology' as const : 'grid' as const;
+  const ctx = { grid: board.grid, puzzle: board.puzzle, topology: board.topology, referenceMode };
+  const cells = lattice(ctx);
+  if (!cells) return null;
+  const borders = () => getLitsBorders(ctx, cells);
+  return {
+    referenceMode, lattice: cells,
+    vertexRows: () => vertexRows(board.grid, board),
+    roomEdges: borders,
+    linkEdges: () => borders()?.edges ?? null,
+  };
+}
+
+/** A bound checker owns this verdict. Worker diagnostics apply only to the
+ * original worker's projection and must never be mixed with another check. */
 export async function assessProgram(program: InstalledProgram, board: Board, op: CheckMode, signal: AbortSignal,
   details = true): Promise<Result> {
+  const external = installedCheck(program, board, op, signal, () => readReferences(board));
+  if (external) {
+    const verdict = await external;
+    if (verdict === 'clear' || verdict === 'violation') return { partial: verdict };
+    return { ok: verdict === 'correct' || verdict === 'possible' };
+  }
   const view = checkProjection(program, board, op);
   const local = details && relationProfile(program);
   let explain: ReturnType<typeof prepare>;
