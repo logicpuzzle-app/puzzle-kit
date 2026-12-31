@@ -54,9 +54,18 @@ async function fetchManifest(signal: AbortSignal, family: RuntimeFamily) {
   return response.text();
 }
 
+/** Supplied by the application, never by an imported catalog or board.
+ * The signal covers installation only. Per-board requests have their own
+ * lifetime. Check the manifest before attaching any program bindings. */
+export type InstallProgramChecks = (input: {
+  readonly runtime: RuleRuntime;
+  readonly engineManifest: string;
+  readonly signal: AbortSignal;
+}) => void | Promise<void>;
+
 /** Recheck the installation on every open. Only identical, complete responses
  * in this view can share an index. A file never supplies an executable pack. */
-export function createRuntimeLoader(providers: readonly RuntimeFamily[]) {
+export function createRuntimeLoader(providers: readonly RuntimeFamily[], installChecks?: InstallProgramChecks) {
   const families = [...providers];
   let cached: { sources: string[]; runtime: RuleRuntime } | undefined;
   return async (signal: AbortSignal) => {
@@ -94,6 +103,18 @@ export function createRuntimeLoader(providers: readonly RuntimeFamily[]) {
     signal.throwIfAborted();
     const complete = hasVocabulary && parts.length === families.length;
     const runtime = parts.length ? combineRuleRuntimes(parts, puzzleKitHost) : undefined;
+    const engine = families.indexOf('engine');
+    if (installChecks && complete && runtime && engine >= 0) {
+      try {
+        await installChecks({ runtime, engineManifest: sources[engine], signal });
+      } catch {
+        signal.throwIfAborted();
+        // Keep the installed editors available. A retry must not reuse a
+        // runtime whose optional checks failed to initialize.
+        return { runtime, complete: false };
+      }
+      signal.throwIfAborted();
+    }
     if (complete && runtime && sources.every(s => s.length <= maxBytes)) cached = { sources, runtime };
     return { runtime, complete };
   };

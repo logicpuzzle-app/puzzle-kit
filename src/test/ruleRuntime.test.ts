@@ -55,6 +55,68 @@ describe('reopening a file with installed rules', () => {
   const signal = new AbortController().signal;
   afterEach(() => vi.unstubAllGlobals());
 
+  it('attaches checks to the displayed runtime once per manifest and view, with an optional Tapa pack', async () => {
+    let text = JSON.stringify(engine, null, 2);
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      url === '/rule-tapa/manifest.json' ? Response.json(tapa) : new Response(text)));
+    const attach = vi.fn();
+    const load = createRuntimeLoader(['tapa', 'engine'], attach);
+    const first = await load(signal);
+    expect(first.complete).toBe(true);
+    expect(attach.mock.calls[0][0].runtime).toBe(first.runtime);
+    expect(attach.mock.calls[0][0].engineManifest).toBe(text);
+    expect(attach.mock.calls[0][0].signal).toBe(signal);
+    expect((await load(signal)).runtime).toBe(first.runtime);
+    expect(attach).toHaveBeenCalledTimes(1);
+    text += '\n';
+    const second = await load(signal);
+    expect(second.runtime).not.toBe(first.runtime);
+    expect(attach.mock.calls[1][0].runtime).toBe(second.runtime);
+    expect(attach.mock.calls[1][0].engineManifest).toBe(text);
+    const other = await createRuntimeLoader(['engine'], attach)(signal);
+    expect(attach.mock.calls[2][0].runtime).toBe(other.runtime);
+    expect(other.runtime).not.toBe(second.runtime);
+    await createRuntimeLoader(['tapa'], attach)(signal);
+    expect(attach).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not offer an incomplete installation or cache a failed checker', async () => {
+    const attach = vi.fn().mockRejectedValueOnce(Error('missing'));
+    const load = createRuntimeLoader(['engine'], attach);
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(Response.json({ ...engine, inputs: 'invalid' }))
+      .mockResolvedValueOnce(Response.json(engine))
+      .mockResolvedValueOnce(Response.json(engine)));
+    expect((await load(signal)).complete).toBe(false);
+    expect(attach).not.toHaveBeenCalled();
+    const first = await load(signal);
+    expect(first.complete).toBe(false);
+    expect(first.runtime?.programs.map(p => p.doc.id)).toEqual(['first']);
+    const retry = await load(signal);
+    expect(retry.complete).toBe(true);
+    expect(retry.runtime).not.toBe(first.runtime);
+    expect(attach).toHaveBeenCalledTimes(2);
+  });
+
+  it('discards an aborted checker without displacing a newer installation', async () => {
+    const previous = new AbortController();
+    let resume!: () => void;
+    let start!: () => void;
+    const entered = new Promise<void>(resolve => { start = resolve; });
+    const waiting = new Promise<void>(resolve => { resume = resolve; });
+    const attach = vi.fn().mockImplementationOnce(() => { start(); return waiting; });
+    const load = createRuntimeLoader(['engine'], attach);
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json(engine)));
+    const old = load(previous.signal);
+    await entered;
+    previous.abort();
+    const next = await load(signal);
+    resume();
+    await expect(old).rejects.toMatchObject({ name: 'AbortError' });
+    expect((await load(signal)).runtime).toBe(next.runtime);
+    expect(attach).toHaveBeenCalledTimes(2);
+  });
+
   it('refetches both manifests and reuses the index only for identical contents in this view', async () => {
     const load = createRuntimeLoader(['engine', 'tapa']);
     let current = engine;
