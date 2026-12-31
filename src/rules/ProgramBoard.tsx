@@ -35,6 +35,7 @@ import { Check, Circle, Sailboat, Square, Star, Tent, X } from 'lucide-react';
 import type { ProgramSession } from '../rule-kit/session';
 import type { RuleLanguage } from '../rule-kit/catalog';
 import type { CheckMode } from '../rule-kit/programCheck';
+import { hasProgramCheck } from '../rule-kit/programProvider';
 import { assessProgram } from '../rule-kit/diagnostics/assess';
 import { relatedRules } from '../rule-kit/diagnostics/guide';
 import { relationProfile } from '../rule-kit/diagnostics/profiles';
@@ -388,7 +389,7 @@ function ClueTools({ session }: Props) {
   </div>;
 }
 
-const results = ['checking', 'possible', 'conflict', 'correct', 'incorrect', 'checkError', 'incompleteBorder'] as const;
+const results = ['checking', 'noViolation', 'hasViolation', 'possible', 'conflict', 'correct', 'incorrect', 'checkError', 'incompleteBorder'] as const;
 type Result = typeof results[number];
 
 type Choice = ProgramSession['controls']['choices'][number];
@@ -433,6 +434,7 @@ function AnswerTools({ session }: Props) {
   const messages = new Set(choices.map(choice => choice.hint));
   if (reasons) for (const reason of reasons.keys()) messages.add('ruleDb.violation.' + reason);
   for (const result of results) {
+    if ((result === 'noViolation' || result === 'hasViolation') && !hasProgramCheck(program)) continue;
     if (result !== 'incompleteBorder' || session.plan.region) messages.add('ruleDb.' + result);
   }
   useEffect(() => {
@@ -464,8 +466,12 @@ function AnswerTools({ session }: Props) {
     setMessage('checking');
     try {
       const state = useBoard.getState();
-      const { ok, detail } = await assessProgram(program, state, op, controller.signal, !!setIssue);
+      const { ok, detail, partial } = await assessProgram(program, state, op, controller.signal, !!setIssue);
       if (controller.signal.aborted) return;
+      if (partial) {
+        setMessage(partial === 'clear' ? 'noViolation' : 'hasViolation');
+        return;
+      }
       setMessage(op === 'check' ? (ok ? 'possible' : 'conflict') : (ok ? 'correct' : 'incorrect'));
       if (!ok && detail && setIssue) {
         const violation = await detail;

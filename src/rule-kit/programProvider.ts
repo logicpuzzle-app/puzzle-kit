@@ -1,0 +1,152 @@
+import type { InstalledProgram, RuleRuntime } from './runtime.js';
+import { structuralKey } from './sets.js';
+
+/** The host resolves these opaque references through its own board APIs.
+ * The rule library does not bring a store, renderer or worker into this entry point. */
+export interface ProgramCheckBoard {
+  readonly grid: object;
+  readonly topology: object | null;
+  readonly useTopology: boolean;
+  readonly puzzle: Readonly<{ problem: object; answer: object }>;
+  readonly currentSchemaId: string | null;
+  readonly workspaceGeometry?: string;
+  readonly workspaceHexRooms?: true;
+}
+
+interface CheckCell {
+  readonly id: string;
+  readonly row: number;
+  readonly col: number;
+  readonly neighbors: readonly string[];
+}
+
+interface CheckEdge {
+  readonly id: string;
+  readonly from: string;
+  readonly to: string;
+  readonly cells: readonly string[];
+}
+
+interface CheckWall {
+  id: string;
+  edgeId: string;
+  from: string;
+  to: string;
+  fromType: 'vertex';
+  toType: 'vertex';
+  layer: 'problem';
+  lineTarget: 'edge' | 'wall';
+  style: 'solid';
+  thickness: 'normal' | 'thick';
+  color: string;
+}
+
+/** Logical positions and actual incidence for this request only. */
+export interface ProgramReferences {
+  readonly referenceMode: 'grid' | 'topology';
+  readonly lattice: {
+    readonly w: number;
+    readonly h: number;
+    readonly top: number;
+    readonly left: number;
+    readonly cells: ReadonlyMap<string, CheckCell>;
+    readonly excluded: ReadonlySet<string>;
+    readonly rows: readonly (readonly string[])[];
+    cell(row: number, col: number): CheckCell | undefined;
+  };
+  vertexRows(): readonly (readonly string[])[];
+  roomEdges(): {
+    readonly edges: ReadonlyMap<string, CheckEdge>;
+    resolveLines(lines: CheckWall[]): readonly (readonly CheckEdge[])[] | null;
+  } | null;
+  linkEdges(): ReadonlyMap<string, CheckEdge> | null;
+}
+
+export type ProgramVerdict =
+  | 'clear' | 'violation'
+  | 'possible' | 'impossible'
+  | 'correct' | 'incorrect';
+
+export interface ProgramCheckRequest {
+  readonly program: InstalledProgram;
+  /** Original references in the current board's own reference mode. */
+  readonly board: ProgramCheckBoard;
+  readonly op: 'check' | 'judge';
+  readonly signal: AbortSignal;
+  /** Only available during this check. Nonrectangular boards return null. */
+  references(): ProgramReferences | null;
+}
+
+/** Only a completion proof may report possible or impossible. A partial
+ * rule check can report clear without having found any solution. */
+export type ProgramChecker = (input: ProgramCheckRequest) => ProgramVerdict | Promise<ProgramVerdict>;
+
+type Binding = {
+  runtime: RuleRuntime;
+  key: string;
+  checker: ProgramChecker;
+  plan: InstalledProgram['board'];
+  inputs: InstalledProgram['inputs'];
+};
+
+// Bind the actual installation, never a name, record ID or serialized field.
+// A saved file, another runtime and a variant cannot install or inherit code.
+const installed = new WeakMap<InstalledProgram, Binding>();
+
+export function hasProgramCheck(program: InstalledProgram) {
+  return installed.has(program);
+}
+
+function programKey({ doc, constraints }: InstalledProgram) {
+  return structuralKey([doc.key, doc.id, constraints]);
+}
+
+function matches(program: InstalledProgram, binding: Binding) {
+  return !program.branch && program.board === binding.plan && program.inputs === binding.inputs &&
+    binding.runtime.programs.includes(program) && binding.runtime.index.resolve(program.constraints) === program &&
+    programKey(program) === binding.key;
+}
+
+/** Register before mounting the program editor. Release when unmounting
+ * the installation. A stale release handle cannot remove a later binding. */
+export function bindProgramCheck(runtime: RuleRuntime, program: InstalledProgram, checker: ProgramChecker) {
+  const binding = { runtime, checker, key: programKey(program), plan: program.board, inputs: program.inputs };
+  if (typeof checker !== 'function' || !matches(program, binding))
+    throw Error('Unrecognized program');
+  if (installed.has(program)) throw Error('Program already has a checker');
+  installed.set(program, binding);
+  return () => {
+    if (installed.get(program) === binding) installed.delete(program);
+  };
+}
+
+/** No provider is the only case that selects the default worker. A bad
+ * reply, an abort or a changed installation must not start another check. */
+export function installedCheck(program: InstalledProgram, board: ProgramCheckBoard,
+  op: ProgramCheckRequest['op'], signal: AbortSignal, read: ProgramCheckRequest['references']): Promise<ProgramVerdict> | undefined {
+  const binding = installed.get(program);
+  if (!binding) return;
+  const current = () => !signal.aborted && installed.get(program) === binding && matches(program, binding);
+  if (!current() || board.currentSchemaId !== null) throw Error('Inactive program check');
+  // Do not expose store actions to a service that only needs board data.
+  const { grid, puzzle, topology, useTopology, currentSchemaId, workspaceGeometry, workspaceHexRooms } = board;
+  const snapshot = Object.freeze({ grid, puzzle, topology, useTopology, currentSchemaId, workspaceGeometry, workspaceHexRooms });
+  let active = true;
+  const references = () => {
+    if (!active || !current()) throw Error('Stale program check');
+    return read();
+  };
+  const request = Object.freeze({ program, board: snapshot, op, signal, references });
+  return invoke();
+
+  async function invoke() {
+    let verdict: ProgramVerdict;
+    try { verdict = await binding!.checker(request); }
+    finally { active = false; }
+    if (!current()) throw Error('Stale program check');
+    if (op === 'judge' ? verdict === 'correct' || verdict === 'incorrect' :
+      verdict === 'clear' || verdict === 'violation' || verdict === 'possible' || verdict === 'impossible')
+      return verdict;
+    throw Error('Invalid program verdict');
+  }
+}

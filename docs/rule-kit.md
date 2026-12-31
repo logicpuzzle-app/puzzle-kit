@@ -12,6 +12,33 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 Open the Tapa preset in a clean checkout, then repeat with the packs installed. The clue palette accepts runs of numbers. The optional Tapa program adds the variant collection. The chosen branch determines the board geometry, givens and answer layers. A missing branch never substitutes the base puzzle.
 
+### Using an installed checker in the program editor
+
+An embedding application can select a checker for one installed program before mounting its board. Both the editor and the binding must come from the same Kit module instance.
+
+```ts
+import { bindProgramCheck, type ProgramChecker, type RuleRuntime } from 'puzzle-kit/rule-kit'
+
+function connect(runtime: RuleRuntime, check: ProgramChecker) {
+  const program = runtime.programs[0]
+  return bindProgramCheck(runtime, program, check)
+}
+```
+
+Use the program selected by your verified installation. The example selects its first entry. The returned function releases that binding when the board is unmounted. A second installation and a variant with the same name keep their original worker. Saving the puzzle never serializes a checker.
+
+The checker receives `{ program, board, op, signal }`. Use the current grid or topology to resolve the problem and answer. IDs are opaque within a board, reference mode and element kind. Keep all reads scoped to the request and honor the abort signal. Return a verdict directly or in a promise.
+
+| Operation | Result | Meaning |
+| --- | --- | --- |
+| `check` | `clear`, `violation` | Inspect the current marks against the rules. A clear board can still have no solution. |
+| `check` | `possible`, `impossible` | A solver has determined whether a completion exists. |
+| `judge` | `correct`, `incorrect` | Grade the submitted board, including the program's treatment of blanks. |
+
+Call `request.references()` while checking a rectangular board to read the active lattice and resolve vertices or room and link edges. These references use the current grid or topology. Treat IDs as opaque keys and use the returned incidence and position information. Check for a null result and discard references when the check ends.
+
+If a check fails, throw or reject. Kit reports a check error for an active board and discards responses for abandoned boards. It never asks a second worker to interpret a failure. A bound checker supplies the verdict only. Worker-specific explanations, hints, editing operations and file conversion remain separate.
+
 ### Built-in solver
 
 Choose **Standard puzzles** or open `/rules/?source=presets`. When no

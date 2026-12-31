@@ -668,6 +668,8 @@ export const en = {
   'ruleDb.submit': 'Submit answer',
   'ruleDb.blankWhite': 'Unmarked cells count as white on submission.',
   'ruleDb.checking': 'Checking…',
+  'ruleDb.noViolation': 'No violations found. A solution may still be impossible.',
+  'ruleDb.hasViolation': 'These marks violate a rule.',
   'ruleDb.possible': 'At least one solution matches these marks.',
   'ruleDb.conflict': 'No solution matches these marks.',
   'ruleDb.correct': 'Correct.',

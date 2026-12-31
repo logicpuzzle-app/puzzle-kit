@@ -260,7 +260,7 @@
 .rule-board-tools span { @apply px-1 text-office-text-secondary; }
 .rule-board-tools [data-piece-stock], .rule-board-tools [data-board-list] :is([data-piece-stock], details) span { padding-inline: 0; }
 .rule-board-tools [data-result="correct"], .rule-board-tools [data-result="possible"] { @apply font-semibold text-emerald-800; }
-.rule-board-tools [data-result="incompleteBorder"],
+.rule-board-tools [data-result="hasViolation"], .rule-board-tools [data-result="incompleteBorder"],
 .rule-board-tools [data-result="checkError"], .rule-board-tools [data-result="conflict"], .rule-board-tools [data-result="incorrect"] { @apply font-semibold text-red-800; }
 /* Size one grid cell to the localized hints and verdicts. A shorter
  * verdict must not rewrap the controls and move the board under a tap. */
