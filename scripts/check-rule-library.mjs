@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  ConstraintIndex, addCondition, branchProgram, namedSet, readRuleRuntime,
+  ConstraintIndex, addCondition, bindProgramCheck, branchProgram, namedSet, readRuleRuntime,
 } from 'puzzle-kit/rule-kit';
 
 const set = namedSet('One black cell', [
@@ -31,7 +31,8 @@ const manifest = {
     variantSamples: [{ nodeId: node.id, number: 2, condition: 'full', sample: record.boardSample }],
   }],
 };
-const { programs, variantTrees } = readRuleRuntime(manifest, host);
+const runtime = readRuleRuntime(manifest, host);
+const { programs, variantTrees } = runtime;
 const [base] = programs;
 assert.equal(base.board?.answer, 'path');
 assert.deepEqual(base.board?.sample, record.boardSample);
@@ -39,5 +40,8 @@ const selected = branchProgram(base, variantTrees[0].nodes[0], 2);
 assert.equal(selected?.branch?.condition, 'full');
 assert.match(selected?.branch?.text.en.at(-1) ?? '', /every grid point/);
 assert.equal(base.branch, undefined);
+const release = bindProgramCheck(runtime, base, ({ op }) => op === 'judge' ? 'incorrect' : 'clear');
+assert.throws(() => bindProgramCheck(runtime, { ...base }, () => 'possible'));
+release();
 assert.equal(branchProgram(base, node, 1), undefined);
 console.log('puzzle-kit/rule-kit passed the ESM consumer checks.');
