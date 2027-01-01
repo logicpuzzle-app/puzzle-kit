@@ -1,6 +1,6 @@
 // No UI, database credentials, or worker initialization in this entry point.
-export { bindProgramCheck } from '../rule-kit/programProvider.js';
-export type { ProgramCheckBoard, ProgramChecker, ProgramCheckRequest, ProgramExamples, ProgramReferences, ProgramVerdict } from '../rule-kit/programProvider.js';
+export { bindPresetCheck, bindProgramCheck } from '../rule-kit/programProvider.js';
+export type { PresetChecker, PresetCheckRequest, ProgramCheckBoard, ProgramChecker, ProgramCheckRequest, ProgramExamples, ProgramReferences, ProgramVerdict } from '../rule-kit/programProvider.js';
 export { parseRuleCatalog } from '../rule-kit/catalog.js';
 export type { RuleDocument, RuleElement, RuleGroup, RuleLanguage, RuleRecord, RuleRefs, RuleValue } from '../rule-kit/catalog.js';
 export { createRuleAdapters, listRulePresets, resolveRule, selectRuleSolver } from '../rule-kit/bindings.js';

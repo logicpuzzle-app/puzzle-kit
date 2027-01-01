@@ -1,3 +1,6 @@
+import { isPresetBoard } from '../rule-kit/diagnostics/assess';
+import { hasPresetCheck } from '../rule-kit/programProvider';
+import { PresetChecks } from './PresetChecks';
 import { InputsProvider } from './shared/InputsProvider';
 import { writePresetFile } from '../rule-kit/presetFile';
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
@@ -35,6 +38,8 @@ export function RuleWorkspace({ session, initialMode, imported, runtime, onClose
   const { store: useBoard, modals, schema } = session;
   const drawingTools = 'manual' in session ? <ManualTools session={session} /> :
     'plan' in session ? <ProgramTools session={session} /> : undefined;
+  const preset = useBoard(state => !!schema && !!runtime && !imported && isPresetBoard(state, schema) &&
+    hasPresetCheck(runtime, schema));
   const active = useMemo(() => 'program' in session && session.program
     ? { program: session.program, schemaId: session.schema?.pid ?? null } : null, [session]);
   useEffect(() => () => {
@@ -119,7 +124,9 @@ export function RuleWorkspace({ session, initialMode, imported, runtime, onClose
           <ModalStoreProvider store={modals}>
             <RuleSolverContext.Provider value={active}>
               <InputsProvider session={'plan' in session ? session : undefined}>
-              {mode === 'edit' ? <EditApp temporary drawingTools={drawingTools} compactSolver={shortScreen && ('plan' in session || !!schema && preview)} /> : <PlayerApp temporary drawingTools={drawingTools} />}
+              {mode === 'edit' ? <EditApp temporary drawingTools={drawingTools} compactSolver={shortScreen && ('plan' in session || !!schema && preview)} /> :
+                <PlayerApp temporary drawingTools={drawingTools} answerChecks={preset && runtime && schema ?
+                  <PresetChecks runtime={runtime} schema={schema} store={useBoard} /> : undefined} />}
               </InputsProvider>
             </RuleSolverContext.Provider>
           </ModalStoreProvider>

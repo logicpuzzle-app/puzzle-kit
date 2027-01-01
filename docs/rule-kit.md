@@ -49,6 +49,24 @@ Verify the manifest against the trusted release and prepare all resources before
 
 Reopening an identical installation in the same view reuses its bindings. A changed manifest or a new view creates a new runtime. If preparation fails, the editors remain available and the next load retries. Imported files, board state, and query parameters cannot register a callback.
 
+### Checking a built-in preset
+
+A preset uses a schema from the installed catalog. If your application has a checker for one of these schemas, register it in the same `installChecks` callback. Use the catalog object that supplies the editor.
+
+```ts
+import { bindPresetCheck, type PresetChecker, type RuleHost, type RuleRuntime } from 'puzzle-kit/rule-kit'
+
+function connectPreset(runtime: RuleRuntime, host: RuleHost, check: PresetChecker) {
+  const schema = host.catalog.getSchema('slither')
+  if (!schema) throw Error('Missing Slitherlink schema')
+  return bindPresetCheck(runtime, schema, check)
+}
+```
+
+The request includes the schema, the current board data, the operation, an abort signal and a function for reading references. It uses the same verdicts as the program editor. Look up references during the request. Do not retain them across edits. The binding belongs to the exact runtime and schema objects. The returned function releases it.
+
+In play mode the rule workspace shows the two actions on that preset. Editing the answer, switching modes or leaving the board cancels a pending request. On a rejected check the editor displays an error without submitting the same board a second time. Imported boards, solver previews, custom validation overrides and presets without a binding retain the application's own check.
+
 ### Built-in solver
 
 Choose **Standard puzzles** or open `/rules/?source=presets`. When no
