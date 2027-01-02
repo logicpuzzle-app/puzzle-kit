@@ -31,6 +31,7 @@ export function symbolItems(
   [x, y]: Point,
   cell: number,
   s: Settings,
+  textStyle: { size: number; font: Settings['clueFont']; k: number },
 ): Item[] {
   const items: Item[] = [];
   const role = m.kind === 'symbol' ? m.name : m.kind === 'arrow' ? 'arrow'
@@ -53,14 +54,14 @@ export function symbolItems(
   if (m.kind === 'specialNumber' || m.kind === 'arrow') {
     const layout = m.kind === 'arrow' ? 'arrow' : m.layout;
     const digit = (value: string, a: number, b: number, scale: number, width = 1) => {
-      const size = Math.min(s.clueSize, cell * scale);
+      const size = Math.min(textStyle.size, cell * scale);
       items.push({
         type: 'text',
         role,
-        k: ink,
+        k: m.kind === 'arrow' && m.white ? 0 : textStyle.k,
         x: x + cell * a,
         y: y + cell * b + size * (s.fullWidthDigits && value !== '?' ? 0.4 : 0.36),
-        font: s.clueFont,
+        font: textStyle.font,
         anchor: 'middle',
         size,
         ...digitStyle(value, size, s, layout, width * cell),

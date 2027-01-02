@@ -65,7 +65,7 @@ export function SettingsPanel({ value: s, update, notify, reset }: Props) {
       {k && number(k, t('print.ink', { label }))}
     </div>
   );
-  const font = (field: 'labelFont' | 'clueFont', label: string) => (
+  const font = (field: 'labelFont' | 'clueFont' | 'solutionFont', label: string) => (
     <label className="sx-row">
       <span>{t('print.font')}</span>
       <select
@@ -251,6 +251,12 @@ export function SettingsPanel({ value: s, update, notify, reset }: Props) {
               {font('clueFont', t('print.clue'))}
               {row(t('print.clueSize'), 'clueSize')}
               {row(t('print.clueK'), 'clueK')}
+            </section>
+            <section>
+              <h3>{t('print.solutionText')}</h3>
+              {font('solutionFont', t('print.solution'))}
+              {row(t('print.solutionSize'), 'solutionSize')}
+              {row(t('print.solutionK'), 'solutionK')}
               <p>{t('print.sizeHint')}</p>
             </section>
             <section>
