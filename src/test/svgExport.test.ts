@@ -432,6 +432,36 @@ describe('Penpa+ print geometry', () => {
     }
   });
 
+  it('distinguishes written answers from givens in playable cells only', () => {
+    const answer = { number: { 15: ['2', 1, '1'] } };
+    const mixed = importBoard(url({ number: { 14: ['A', 1, '1'] } }, answer));
+    expect(suggestedSettings(mixed)).toMatchObject({ clueK: 100, solutionK: 60, solutionSize: 21 });
+    expect(suggestedSettings({ ...mixed, missing: new Set([0]) }).solutionK).toBe(100);
+    expect(suggestedSettings(importBoard(url({ number: { 13: ['A', 1, '1'] } }, answer))).solutionK).toBe(100);
+    expect(suggestedSettings(importBoard(url({ numberS: { 203: ['A', 1] } }, answer))).solutionK).toBe(100);
+  });
+
+  it('keeps clue and solution text independent, with white text and corner labels preserved', () => {
+    const board = importBoard(url(
+      { number: { 14: ['1', 1, '1'] } },
+      { number: { 15: ['2', 1, '1'], 20: ['B', 1, '1'], 21: ['3', 4, '1'] }, numberS: { 203: ['A', 1] } },
+    ));
+    const settings = updateSettings(suggestedSettings(board), {
+      clueK: 88, solutionK: 45, solutionFont: 'IPAexMincho', solutionSize: 16,
+    });
+    const [problem, solution] = draw(board, settings, true).layers;
+    expect(problem.items.find((i) => i.type === 'text')).toMatchObject({ k: 88, font: 'IPAexGothic', size: 21 });
+    const text = solution.items.filter((i) => i.type === 'text');
+    for (const value of ['２', 'B']) {
+      expect(text.find((i) => i.text === value)).toMatchObject({ k: 45, font: 'IPAexMincho', size: 16 });
+    }
+    expect(text.find((i) => i.text === '３')?.k).toBe(0);
+    expect(text.find((i) => i.text === 'A')).toMatchObject({ k: 100, size: 9 });
+    expect(updateSettings(settings, { cell: 12 })).toMatchObject({ clueSize: 25, solutionSize: 16 });
+    expect(updateSettings({ ...settings, clueSize: 14, solutionSize: 21 }, { cell: 8 }))
+      .toMatchObject({ clueSize: 14, solutionSize: 17 });
+  });
+
   it('fits circled digits and preserves the dash phase across editable cell edges', () => {
     const board = importBoard(
       url({
@@ -502,6 +532,13 @@ describe('Penpa+ print geometry', () => {
     const load = (patch: object) =>
       parseSettings(JSON.stringify({ version: 1, settings: { ...defaults, ...patch } }));
     expect(load({})).toEqual(defaults);
+    expect(load({
+      clueFont: 'IPAexMincho', clueSize: 19, clueK: 80,
+      solutionFont: undefined, solutionSize: undefined, solutionK: undefined,
+    })).toMatchObject({ solutionFont: 'IPAexMincho', solutionSize: 19, solutionK: 80 });
+    expect(() => load({ solutionFont: 'constructor' })).toThrow();
+    expect(() => load({ solutionSize: 0 })).toThrow();
+    expect(() => load({ solutionK: 101 })).toThrow();
     expect(load({ pdfGrouping: undefined })).toEqual(defaults);
     expect(load({ arrowStyle: undefined })).toEqual(defaults);
     expect(load({ arrowStyle: 'long' }).arrowStyle).toBe('long');

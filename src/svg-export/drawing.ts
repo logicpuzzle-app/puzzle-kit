@@ -313,6 +313,9 @@ export function draw(board: Board, s: Settings, includeSolution: boolean): Drawi
     return { points, moves, broken: moves.size > 0 };
   }
   function paint(layer: Layer, items: Item[], answer: boolean) {
+    const textStyle = answer
+      ? { size: s.solutionSize, font: s.solutionFont, k: s.solutionK }
+      : { size: s.clueSize, font: s.clueFont, k: s.clueK };
     const edge: Segment[] = [],
       center: Segment[] = [];
     const circles: Item[] = [],
@@ -329,7 +332,7 @@ export function draw(board: Board, s: Settings, includeSolution: boolean): Drawi
       }
       const [x, y] = pos(m.at);
       if (m.kind === 'symbol' || m.kind === 'specialNumber' || m.kind === 'arrow') {
-        const shapes = symbolItems(m, [x, y], cell, s);
+        const shapes = symbolItems(m, [x, y], cell, s, textStyle);
         if (m.kind === 'symbol') circles.push(...shapes);
         else {
           if (m.kind === 'arrow') {
@@ -370,7 +373,7 @@ export function draw(board: Board, s: Settings, includeSolution: boolean): Drawi
         const radius = radii.get(m.at);
         const digits = /^\d+$/.test(m.text);
         let size =
-          corner === undefined ? s.clueSize : m.white ? Math.min(s.labelSize, 0.32 * cell) : s.labelSize;
+          corner === undefined ? textStyle.size : m.white ? Math.min(s.labelSize, 0.32 * cell) : s.labelSize;
         if (corner === undefined && digits && radius) {
           // Use the same height as a single digit, even for a longer clue.
           size = Math.min(size, (radius * cell * 1.68) / Math.hypot(0.74, 0.63));
@@ -399,8 +402,8 @@ export function draw(board: Board, s: Settings, includeSolution: boolean): Drawi
           mark,
           ...style,
           size,
-          font: corner === undefined ? s.clueFont : s.labelFont,
-          k: m.white ? 0 : corner === undefined ? s.clueK : s.labelK,
+          font: corner === undefined ? textStyle.font : s.labelFont,
+          k: m.white ? 0 : corner === undefined ? textStyle.k : s.labelK,
           anchor: corner === undefined ? 'middle' : corner % 2 ? 'end' : 'start',
           x: corner === undefined ? x + offset : x + (corner % 2 ? cornerShift : -cornerShift),
           y:

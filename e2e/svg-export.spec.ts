@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
+import { PDFDict, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from 'pdf-lib';
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 
@@ -144,6 +145,49 @@ test('digit width and outline can be overridden, saved, and reset', async ({ pag
   expect(readFileSync(await svg.path(), 'utf8')).toMatch(
     /<text [^>]*stroke-width="0.35"[^>]*>[0-9]+<\/text>/,
   );
+});
+
+test('given and solution text have separate settings in the preview and exports', async ({ page }) => {
+  const source = [
+    'square,2,2,38,0,1,1', '[0,0,0,0]', '{}',
+    JSON.stringify({ number: { 14: ['1', 1, '1'] } }),
+    JSON.stringify({ number: { 15: ['2', 1, '1'] } }), '[14,1,5,1]',
+  ].join('\n');
+  await page.goto('/svg-export');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await page.locator('#sx-url').fill('https://swaroopg92.github.io/penpa-edit/#m=edit&p=' + deflateRawSync(source).toString('base64'));
+  await button('読み込む').click();
+  await button('文字').click();
+  const clue = page.locator('#problem-clue text');
+  const answer = page.locator('#solution-clue text');
+  await expect(clue).toHaveAttribute('fill', '#000000');
+  await expect(answer).toHaveAttribute('fill', '#666666');
+  await page.getByLabel('解答のK濃度', { exact: true }).fill('40');
+  await page.getByLabel('解答のサイズ').fill('15');
+  await page.getByLabel('解答の書体').selectOption('IPAexMincho');
+  await expect(answer).toHaveAttribute('fill', '#999999');
+  await expect(answer).toHaveAttribute('stroke', '#999999');
+  await expect(answer).toHaveAttribute('font-size', '15');
+  await expect(answer).toHaveAttribute('font-family', 'IPAexMincho');
+  await expect(clue).toHaveAttribute('font-size', '21');
+  await expect(clue).toHaveAttribute('font-family', 'IPAexGothic');
+  const [layout] = await Promise.all([page.waitForEvent('download'), button('設定を保存').click()]);
+  await button('初期化').click();
+  await expect(answer).toHaveAttribute('fill', '#666666');
+  await page.getByLabel('設定JSON').setInputFiles(await layout.path());
+  await expect(answer).toHaveAttribute('fill', '#999999');
+  const [svg] = await Promise.all([page.waitForEvent('download'), button('SVG').click()]);
+  expect(readFileSync(await svg.path(), 'utf8')).toContain('fill="#999999"');
+  const [pdf] = await Promise.all([page.waitForEvent('download'), button('PDFを保存').click()]);
+  const doc = await PDFDocument.load(readFileSync(await pdf.path()));
+  const forms = doc.getPage(0).node.Resources()!.lookup(PDFName.of('XObject'), PDFDict);
+  const stream = (name: string) => {
+    const form = forms.lookup(PDFName.of(name));
+    if (!(form instanceof PDFRawStream)) throw new Error(`Missing PDF layer: ${name}`);
+    return new TextDecoder().decode(decodePDFRawStream(form).decode());
+  };
+  expect(stream('solution')).toContain('BT /IPAexMincho 15 Tf 2 Tr 0 0 0 0.4 k');
+  expect(stream('problem')).toContain('BT /IPAexGothic 21 Tf 2 Tr 0 0 0 1 k');
 });
 
 test('standalone arrows default to short and restore older saved styles', async ({ page }) => {

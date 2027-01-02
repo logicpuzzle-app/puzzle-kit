@@ -1,4 +1,4 @@
-import type { Board, Point } from './import';
+import type { Board, Mark, Point } from './import';
 
 export const fonts = {
   IPAexMincho: { labelKey: 'print.font.mincho', file: '/fonts/ipa/ipaexm.ttf' },
@@ -46,6 +46,8 @@ export const fields = {
   problemK: ink(100),
   clueSize: size(recommendedSize(8)),
   clueK: ink(100),
+  solutionSize: size(recommendedSize(8)),
+  solutionK: ink(100),
   digitOutline: [recommendedOutline(8), 0, 2, 0.01, 'pt'],
   labelSize: size(9),
   labelK: ink(100),
@@ -63,6 +65,7 @@ export type Settings = Record<Field, number> & {
   fullWidthDigits: boolean;
   autoDigitOutline: boolean;
   clueFont: keyof typeof fonts;
+  solutionFont: keyof typeof fonts;
   labelFont: keyof typeof fonts;
 };
 export const defaults: Settings = {
@@ -77,6 +80,7 @@ export const defaults: Settings = {
   fullWidthDigits: true,
   autoDigitOutline: true,
   clueFont: 'IPAexGothic',
+  solutionFont: 'IPAexGothic',
   labelFont: 'IPAexMincho',
 };
 
@@ -105,6 +109,13 @@ export function suggestedSettings(board: Board): Settings {
   else if (marks.some((m) => m.kind === 'shade')) preset = 'shade';
   else if (marks.some((m) => m.kind === 'symbol' || m.kind === 'circle' || (m.kind === 'arrow' && !m.value))) preset = 'symbol';
   const written = marks.filter((m) => m.kind === 'clue');
+  // Distinguish entries from givens in playable cells. Outside clues and
+  // corner labels do not compete visually with the completed grid.
+  const inGrid = (mark: Mark) => {
+    if (mark.kind !== 'clue' || mark.white) return false;
+    const [x, y] = mark.at.map(Math.floor);
+    return x >= 0 && x < board.cols && y >= 0 && y < board.rows && !board.missing?.has(y * board.cols + x);
+  };
   const cell = !written.length
     ? 8
     : written.some((m) => 'text' in m && /\p{Script=Han}/u.test(m.text))
@@ -115,6 +126,8 @@ export function suggestedSettings(board: Board): Settings {
     ...presetChanges(preset),
     cell,
     clueSize: recommendedSize(cell),
+    solutionSize: recommendedSize(cell),
+    solutionK: written.some(inGrid) && board.problem.marks.some(inGrid) ? 60 : defaults.solutionK,
     digitOutline: recommendedOutline(cell),
   };
 }
@@ -126,12 +139,12 @@ export function updateSettings(current: Settings, patch: Partial<Settings>): Set
     if (patch.preset === 'write' && current.cell === 8) next.cell = 10;
     else if (current.preset === 'write' && current.cell === 10) next.cell = 8;
   }
-  if (
-    patch.clueSize === undefined &&
-    next.cell !== current.cell &&
-    current.clueSize === recommendedSize(current.cell)
-  ) {
-    next.clueSize = recommendedSize(next.cell);
+  if (next.cell !== current.cell) {
+    for (const key of ['clueSize', 'solutionSize'] as const) {
+      if (patch[key] === undefined && current[key] === recommendedSize(current.cell)) {
+        next[key] = recommendedSize(next.cell);
+      }
+    }
   }
   if (patch.digitOutline !== undefined && patch.autoDigitOutline === undefined) next.autoDigitOutline = false;
   if (next.autoDigitOutline) next.digitOutline = recommendedOutline(next.cell);
@@ -143,6 +156,12 @@ export function parseSettings(text: string): Settings {
   if (settings && typeof settings === 'object') {
     if (!Object.hasOwn(settings, 'pdfGrouping')) settings.pdfGrouping = defaults.pdfGrouping;
     if (!Object.hasOwn(settings, 'arrowStyle')) settings.arrowStyle = defaults.arrowStyle;
+    // Older layouts shared a single text style across both layers.
+    if (!['solutionSize', 'solutionK', 'solutionFont'].some((key) => Object.hasOwn(settings, key))) {
+      settings.solutionSize = settings.clueSize;
+      settings.solutionK = settings.clueK;
+      settings.solutionFont = settings.clueFont;
+    }
   }
   // Older layouts used the input digits without an outline.
   if (
@@ -168,9 +187,11 @@ export function parseSettings(text: string): Settings {
     typeof settings.preset !== 'string' ||
     typeof settings.labelFont !== 'string' ||
     typeof settings.clueFont !== 'string' ||
+    typeof settings.solutionFont !== 'string' ||
     !Object.hasOwn(presets, settings.preset) ||
     !Object.hasOwn(fonts, settings.labelFont) ||
     !Object.hasOwn(fonts, settings.clueFont) ||
+    !Object.hasOwn(fonts, settings.solutionFont) ||
     typeof settings.dashed !== 'boolean' ||
     typeof settings.align !== 'boolean' ||
     Object.keys(settings).length !== Object.keys(defaults).length
